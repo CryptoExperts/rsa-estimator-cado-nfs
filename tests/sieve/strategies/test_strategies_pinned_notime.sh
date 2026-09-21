@@ -29,6 +29,10 @@
 
 set -e
 
+# Everything below compares text, which the locale can change under our
+# feet.
+export LC_ALL=C
+
 : ${CADO_NFS_SOURCE_DIR:?missing}
 : ${CADO_NFS_BINARY_DIR:?missing}
 : ${wdir:?missing}

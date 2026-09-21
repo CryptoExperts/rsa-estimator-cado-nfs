@@ -17,6 +17,10 @@
 
 set -e
 
+# Everything below compares text and sorts file names, both of which the
+# locale can change under our feet.
+export LC_ALL=C
+
 : ${CADO_NFS_SOURCE_DIR:?missing}
 : ${CADO_NFS_BINARY_DIR:?missing}
 : ${wdir:?missing}
@@ -123,8 +127,16 @@ label $(for p in $pinned_pairs ; do echo mat/strategies_$p ; done) > matrix.txt
 compare matrix.txt matrix.txt
 
 # the whole matrix, as one digest: too large to pin verbatim, but a
-# change anywhere in it should still be noticed.
-( cd mat && cat $(ls | sort) ) | sha256sum | cut -d' ' -f1 > matrix.sha256
+# change anywhere in it should still be noticed. The file list is built
+# in numeric order rather than by sorting names, so that the digest does
+# not depend on how the locale collates them.
+for r0 in $(seq 0 $mfb) ; do
+    for r1 in $(seq 0 $mfb) ; do
+        echo "strategies_${r0}_${r1}"
+    done
+done > matrix.list
+( cd mat && cat $(cat ../matrix.list) ) | sha256sum | cut -d' ' -f1 \
+    > matrix.sha256
 compare matrix.sha256 matrix.sha256
 
 ############################################################
