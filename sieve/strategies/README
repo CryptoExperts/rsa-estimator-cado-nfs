@@ -7,6 +7,16 @@ Some binaries are available in this directory :
   2- benchfm
   3- gst
   4- finalst
+  5- list_factorization_patterns
+
+The fifth one stands apart from the pipeline the rest of this file
+describes. It lists the ways a cofactor of a given size can factor, by the
+bit sizes of its prime factors, with an estimate of how many cofactors
+factor each way -- which is what gst needs to know in order to tell how
+likely a strategy is to succeed. "gst -gdc" writes exactly the same thing;
+the standalone binary also has a -compare switch that shows the two ways of
+estimating those counts side by side. Run it with no arguments for the
+usage text.
 
 For an example of what is described in this README, you can have a look
 at the create_strat_file.sh script that does all the steps described
