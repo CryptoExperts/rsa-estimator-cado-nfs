@@ -1,4 +1,6 @@
-== strategies_21_21
+# build_cofactoring_strategies (no mode switch), same cells as pairs.txt
+# regenerate: REGEN=1 test_strategies_pinned.sh
+# strategies_21_21
 1 2 0 0 1
 1 2 0 0 0
 Probability: 0.0000000000
@@ -52,7 +54,7 @@ Time: 31.596989
 4 2 150 3000 0
 Probability: 0.9999999999
 Time: 31.816993
-== strategies_21_26
+# strategies_21_26
 1 2 0 0 1
 1 2 0 0 0
 Probability: 0.0000000000
@@ -145,7 +147,7 @@ Time: 36.545229
 4 2 150 3000 0
 Probability: 0.9999430512
 Time: 36.765222
-== strategies_24_25
+# strategies_24_25
 1 2 0 0 1
 1 2 0 0 0
 Probability: 0.0000000000
@@ -250,7 +252,7 @@ Time: 36.736911
 4 2 150 3000 0
 Probability: 0.9999874956
 Time: 36.837192
-== strategies_26_26
+# strategies_26_26
 1 2 0 0 1
 1 2 0 0 0
 Probability: 0.0000000000

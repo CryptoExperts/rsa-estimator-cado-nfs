@@ -54,11 +54,20 @@ rc=0
 # drop the third |-delimited field, which holds the measured timings
 strip_timings() { awk -F'|' '{print $1 "|" $2 "|"}' "$1" ; }
 
-compare() { # <name> <actual>
-    local name="$1" actual="$2"
+compare() { # <name> <actual> <how it was produced>
+    local name="$1" actual="$2" how="$3"
+    # The reference carries a header saying how it was made, written from
+    # the same place that runs the command, so the two cannot drift apart.
+    # It is a comment in the format being pinned, so the reference stays
+    # valid input for the reader that produced it.
+    { echo "# $how"
+      echo "# regenerate: REGEN=1 $(basename "$0")"
+      cat "$actual"
+    } > "annotated_$name"
+
     if [ "$REGEN" ] ; then
         mkdir -p "$ref"
-        cp "$actual" "$ref/$name"
+        cp "annotated_$name" "$ref/$name"
         echo "REGEN: wrote $ref/$name"
         return
     fi
@@ -67,7 +76,7 @@ compare() { # <name> <actual>
         rc=1
         return
     fi
-    if ! diff -u "$ref/$name" "$actual" > "diff_$name.txt" ; then
+    if ! diff -u "$ref/$name" "annotated_$name" > "diff_$name.txt" ; then
         echo "$name: output differs from the pinned reference" >&2
         head -40 "diff_$name.txt" >&2
         rc=1
@@ -79,13 +88,15 @@ echo "### survey_cofactoring_methods, one family at a time, timings stripped"
 for m in PM1 PP1-27 ECM-M12 ECM-M16 ECM-B12 ; do
     $SURVEY -lb 16 -ub 19 -m $m $region -seed 1 -out survey_$m
     strip_timings survey_$m > survey_$m.notime
-    compare survey_$m.notime survey_$m.notime
+    compare survey_$m.notime survey_$m.notime \
+        "survey_cofactoring_methods -lb 16 -ub 19 -m $m $region -seed 1, timings stripped"
 done
 
 ############################################################
 echo "### survey_cofactoring_methods -fch (convex hull of a pinned file)"
 $SURVEY -fch -fch_in "$sample" -fch_out survey_fch.txt > /dev/null
-compare survey_fch.txt survey_fch.txt
+compare survey_fch.txt survey_fch.txt \
+    "survey_cofactoring_methods -fch -fch_in sample_methods.txt"
 
 ############################################################
 echo "### survey_cofactoring_methods -ch (smoke only, see the header)"
@@ -106,13 +117,15 @@ done < <(cut -d'|' -f1 survey_ch.txt)
 ############################################################
 echo "### bench_cofactoring_methods -p (probabilities only: no measurement in the output)"
 $BENCH -in "$sample" -p -lb 10 -N 200 -seed 2 -out bench_p.txt
-compare bench_p.txt bench_p.txt
+compare bench_p.txt bench_p.txt \
+    "bench_cofactoring_methods -in sample_methods.txt -p -lb 10 -N 200 -seed 2"
 
 ############################################################
 echo "### bench_cofactoring_methods -p -t, timings stripped"
 $BENCH -in "$sample" -p -t -lb 10 -N 200 -seed 2 -out bench_pt
 strip_timings bench_pt > bench_pt.notime
-compare bench_pt.notime bench_pt.notime
+compare bench_pt.notime bench_pt.notime \
+    "bench_cofactoring_methods -in sample_methods.txt -p -t -lb 10 -N 200 -seed 2, timings stripped"
 
 # -p alone and -p -t must agree on the probabilities they measure: same
 # seed, same input, and the timing pass does not touch them.
@@ -125,6 +138,7 @@ fi
 ############################################################
 echo "### bench_cofactoring_methods -f (filtering a pinned file)"
 $BENCH -in "$sample" -f 3 -lb 10 -out bench_f3.txt
-compare bench_f3.txt bench_f3.txt
+compare bench_f3.txt bench_f3.txt \
+    "bench_cofactoring_methods -in sample_methods.txt -f 3 -lb 10"
 
 exit $rc

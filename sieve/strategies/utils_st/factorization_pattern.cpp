@@ -61,6 +61,10 @@ std::istream & operator>>(std::istream & is, factorization_pattern_list & t)
             break;
         if (!is.good())
             return is;
+        if (is.peek() == '#') {
+            is.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            continue;
+        }
         factorization_pattern P;
         /* Without this check a malformed record loops here forever: the
          * failed stream never reaches eof, and every turn appends another

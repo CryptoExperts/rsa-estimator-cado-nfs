@@ -3,6 +3,7 @@
 #include <cctype>
 
 #include <istream>
+#include <limits>
 #include <ostream>
 #include <utility>
 
@@ -68,6 +69,10 @@ std::istream & operator>>(std::istream & is, cofactoring_strategy_list & t)
             break;
         if (!is.good())
             return is;
+        if (is.peek() == '#') {
+            is.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            continue;
+        }
         cofactoring_strategy s;
         if (!(is >> s))
             return is;

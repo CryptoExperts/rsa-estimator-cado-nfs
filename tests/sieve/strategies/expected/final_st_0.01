@@ -1,3 +1,5 @@
+# choose_cofactoring_strategies -st <that matrix> -dist <fixed> -t 0.01 -mfb0 26 -mfb1 26
+# regenerate: REGEN=1 test_strategies_pinned.sh
 [r0=21, r1=21] : (p = 1.000000, t = 31.376984)
 [S1: PM1, 100, 1000 ] [S1: ECM-B12, 100, 1000 ] [S1: ECM-M12, 150, 3000 ] [S1: ECM-M12, 150, 3000 ] [S0: PM1, 100, 1000 ] [S0: ECM-B12, 100, 1000 ] [S0: ECM-M12, 150, 3000 ] [S0: ECM-M12, 150, 3000 ] 
 [r0=21, r1=23] : (p = 0.999998, t = 31.970660)

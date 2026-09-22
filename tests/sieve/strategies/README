@@ -7,10 +7,11 @@ one line per factoring method,
 
     m c B1 B2 | p proba_p proba_(p+1) ... | c1 c2 c3 c4 |
 
-(see sieve/strategies/README for the meaning of the columns). Note that the
-format has no comment syntax -- a '#' line makes the reader abort -- which
-is why the provenance of each file is recorded here rather than in the file
-itself.
+(see sieve/strategies/README for the meaning of the columns). A line
+starting with '#' is a comment, in this format and in the two others that
+this directory reads -- the factorization patterns and the strategies --
+so the references under expected/ label each of their sections with one
+and remain valid input for the reader that produced them.
 
 They are pinned rather than produced on the fly because
 bench_cofactoring_methods measures wall-clock time, so the
@@ -57,37 +58,33 @@ expected/ -- the pinned outputs
 ===============================
 
 test_strategies_pinned.sh and test_strategies_pinned_notime.sh compare what
-the binaries produce against the references in expected/. Both scripts take
-REGEN=1 to rewrite those references in place, which is how they were made
-and how they should be remade after a deliberate change of behaviour; read
-the diff before committing it.
+the binaries produce against the references in expected/. Each reference
+begins with a comment naming the command that produced it, written by the
+script from the same place that runs that command, so the two cannot drift
+apart; there is deliberately no list of them here. Both scripts take REGEN=1
+to rewrite the references in place, which is how they were made and how they
+should be remade after a deliberate change of behaviour -- read the diff
+before committing it.
 
-Everything below is for one small instance, chosen so that the whole thing
-runs in well under a second:
+The instance is small enough that the whole thing runs in well under a
+second. One thing about it is worth stating here because no single file
+shows it: fbb = ceil(log2(lim+1)) = 11 for the lim used, so a cofactor of
+fewer than 2*fbb-1 = 21 bits is taken to be prime and gets a trivial
+strategy. The band [21, 26] is where the generator does work, and it is
+where the references are taken.
 
-    lim0 = lim1 = 1024     lpb0 = lpb1 = 16     mfb0 = mfb1 = 26
-    ncurves = 3            methods = sample_methods.txt
+Two things are deliberately not pinned:
 
-fbb = ceil(log2(lim+1)) = 11 here, so build_cofactoring_strategies treats a cofactor of fewer than
-2*fbb-1 = 21 bits as prime and hands it a trivial strategy. The band
-[21, 26] is where the generator actually does work, and it is where the
-references are taken.
+  - survey_cofactoring_methods -ch. The convex hull ranks methods by
+    (probability, time), so timing noise changes which methods survive:
+    eight runs at one seed gave three different answers, with hulls of two
+    different sizes. It is smoke-checked only, and the same hull code is
+    pinned through -fch, which reads a fixed file.
 
-  decomps.txt      build_cofactoring_strategies -patterns -lim0 1024 -mfb0 r, for r in [21, 26],
-                   concatenated with each section labelled by its file name
-  oneside.txt      build_cofactoring_strategies -oneside -lim0 1024 -lpb0 16 -r0 r -ncurves 3
-                   -in sample_methods.txt, for r in [21, 26]
-  pairs.txt        build_cofactoring_strategies -merge -r0 a -r1 b, for the four pairs 21_21, 21_26,
-                   24_25 and 26_26 -- the two ends of the diagonal, one
-                   cell off it, and one strongly asymmetric cell
-  matrix.txt       the same four cells, from build_cofactoring_strategies with no mode switch,
-                   which computes the whole matrix in one go
-  matrix.sha256    a digest over all 27*27 cells of that matrix: too large
-                   to pin verbatim, but a change anywhere in it is noticed
-  final_st_0.01    choose_cofactoring_strategies -st <that matrix> -dist <a fixed distribution
-  final_st_100     over the 16 pairs with r0, r1 in {21, 23, 24, 26}>
-                   -t 0.01 and -t 100, two points of the slope selection
-                   in compute_best_strategy()
+  - the timing columns of anything survey_cofactoring_methods or
+    bench_cofactoring_methods writes. Those are wall-clock measurements and
+    never come out the same twice; the references with a .notime suffix have
+    them stripped before the comparison.
 
 The second script covers survey_cofactoring_methods and bench_cofactoring_methods, which measure wall-clock time and
 so never write the same bytes twice. Its references are compared with the

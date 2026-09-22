@@ -65,6 +65,21 @@ int main()
         }
     }
 
+    /* comments are skipped, so that a file with the section labels that
+     * the pinned test fixtures carry is still valid input */
+    {
+        std::istringstream is("# decomp_1024_21\n"
+                              "[ 11 11 ]: 3844.62\n"
+                              "# decomp_1024_22\n"
+                              "[ 11 11 ]: 5798.8\n"
+                              "[ 11 12 ]: 14024.1\n");
+        factorization_pattern_list t4;
+        if (!(is >> t4) || t4.size() != 3) {
+            fmt::print(stderr, "error with the test(8)!!!\n");
+            return EXIT_FAILURE;
+        }
+    }
+
     /* a malformed record must fail the stream, not abort */
     {
         std::istringstream is("[ 1 2 3 ; 1000\n");

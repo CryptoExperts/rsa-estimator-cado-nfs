@@ -1,4 +1,6 @@
-== strategies1024_21
+# build_cofactoring_strategies -oneside -lim0 1024 -lpb0 16 -r0 <r> -ncurves 3 -in sample_methods.txt, r in [21, 26]
+# regenerate: REGEN=1 test_strategies_pinned.sh
+# strategies1024_21
 1 2 0 0 0
 Probability: 0.0000000000
 Time: 0.000000
@@ -23,7 +25,7 @@ Time: 15.688492
 4 2 150 3000 0
 Probability: 0.9999999999
 Time: 15.908497
-== strategies1024_22
+# strategies1024_22
 1 2 0 0 0
 Probability: 0.0000000000
 Time: 0.000000
@@ -61,7 +63,7 @@ Time: 16.234212
 4 2 150 3000 0
 Probability: 0.9999999989
 Time: 25.834947
-== strategies1024_23
+# strategies1024_23
 1 2 0 0 0
 Probability: 0.0000000000
 Time: 0.000000
@@ -86,7 +88,7 @@ Time: 16.282205
 4 2 150 3000 0
 Probability: 0.9999997862
 Time: 16.796983
-== strategies1024_24
+# strategies1024_24
 1 2 0 0 0
 Probability: 0.0000000000
 Time: 0.000000
@@ -118,7 +120,7 @@ Time: 17.622236
 4 2 150 3000 0
 Probability: 0.9999990661
 Time: 17.722518
-== strategies1024_25
+# strategies1024_25
 1 2 0 0 0
 Probability: 0.0000000000
 Time: 0.000000
@@ -166,7 +168,7 @@ Time: 18.928691
 4 2 150 3000 0
 Probability: 0.9999884295
 Time: 19.114879
-== strategies1024_26
+# strategies1024_26
 1 2 0 0 0
 Probability: 0.0000000000
 Time: 0.000000

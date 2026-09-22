@@ -106,6 +106,22 @@ int main()
         }
     }
 
+    /* comments are skipped, so that a file with the section labels that
+     * the pinned test fixtures carry is still valid input */
+    {
+        std::istringstream is("# strategies1024_21\n"
+                              "1 2 0 0 0\n"
+                              "Probability: 0.0000000000\n"
+                              "Time: 0.000000\n"
+                              "# strategies1024_22\n"
+                              "1 2 100 1000 0\n"
+                              "Probability: 0.5000000000\n"
+                              "Time: 1.000000\n");
+        cofactoring_strategy_list t;
+        if (!(is >> t) || t.size() != 2)
+            fail("a commented, labelled strategy file did not parse");
+    }
+
     /* malformed input fails the stream rather than killing the process */
     {
         std::istringstream is("1 0 315 2205 0\nProbability: oops\n");

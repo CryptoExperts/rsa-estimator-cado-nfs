@@ -1,3 +1,5 @@
+# survey_cofactoring_methods -lb 16 -ub 19 -m ECM-M12 -b1min 100 -b1max 400 -b1step 100 -cmin 10 -cmax 40 -cstep 10 -seed 1, timings stripped
+# regenerate: REGEN=1 test_strategies_pinned_notime.sh
 4 2 0 0 | 16 0.000000 |
 4 2 100 1000 | 16 0.739645 |
 4 2 200 2000 | 16 0.815661 |

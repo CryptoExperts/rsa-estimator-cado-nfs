@@ -49,11 +49,20 @@ pinned_pairs="21_21 21_26 24_25 26_26"
 cd "$wdir"
 rc=0
 
-compare() { # <name> <actual>
-    local name="$1" actual="$2"
+compare() { # <name> <actual> <how it was produced>
+    local name="$1" actual="$2" how="$3"
+    # The reference carries a header saying how it was made, written from
+    # the same place that runs the command, so the two cannot drift apart.
+    # It is a comment in the format being pinned, so the reference stays
+    # valid input for the reader that produced it.
+    { echo "# $how"
+      echo "# regenerate: REGEN=1 $(basename "$0")"
+      cat "$actual"
+    } > "annotated_$name"
+
     if [ "$REGEN" ] ; then
         mkdir -p "$ref"
-        cp "$actual" "$ref/$name"
+        cp "annotated_$name" "$ref/$name"
         echo "REGEN: wrote $ref/$name"
         return
     fi
@@ -62,7 +71,7 @@ compare() { # <name> <actual>
         rc=1
         return
     fi
-    if ! diff -u "$ref/$name" "$actual" > "diff_$name.txt" ; then
+    if ! diff -u "$ref/$name" "annotated_$name" > "diff_$name.txt" ; then
         echo "$name: output differs from the pinned reference" >&2
         head -40 "diff_$name.txt" >&2
         rc=1
@@ -70,9 +79,12 @@ compare() { # <name> <actual>
 }
 
 label() { # concatenate files, each preceded by its basename
+    # The label is a comment in the format being concatenated, so that
+    # each reference below is still valid input for the reader that
+    # produced it, and not merely something to diff against.
     local f
     for f in "$@" ; do
-        echo "== $(basename "$f")"
+        echo "# $(basename "$f")"
         cat "$f"
     done
 }
@@ -84,7 +96,8 @@ for r in $(seq $rmin $mfb) ; do
     $BUILD_ST -patterns -lim0 $lim -mfb0 $r -out dec/decomp_${lim}_$r
 done
 label dec/decomp_${lim}_* > decomps.txt
-compare decomps.txt decomps.txt
+compare decomps.txt decomps.txt \
+    "build_cofactoring_strategies -patterns -lim0 $lim -mfb0 <r>, r in [$rmin, $mfb]"
 
 ############################################################
 echo "### build_cofactoring_strategies -oneside"
@@ -99,7 +112,8 @@ for r in $(seq 0 $((rmin-1))) ; do
         -in "$sample" -decomp /dev/null -out pre
 done
 label $(for r in $(seq $rmin $mfb) ; do echo pre/strategies${lim}_$r ; done) > oneside.txt
-compare oneside.txt oneside.txt
+compare oneside.txt oneside.txt \
+    "build_cofactoring_strategies -oneside -lim0 $lim -lpb0 $lpb -r0 <r> -ncurves $ncurves -in sample_methods.txt, r in [$rmin, $mfb]"
 
 ############################################################
 echo "### build_cofactoring_strategies -merge (one pair at a time)"
@@ -110,7 +124,8 @@ for r0 in $(seq $rmin $mfb) ; do
     done
 done
 label $(for p in $pinned_pairs ; do echo pair/strategies_$p ; done) > pairs.txt
-compare pairs.txt pairs.txt
+compare pairs.txt pairs.txt \
+    "build_cofactoring_strategies -merge -lim0 $lim -lim1 $lim -r0 <a> -r1 <b>, for $pinned_pairs"
 
 ############################################################
 echo "### build_cofactoring_strategies, default mode (whole matrix in one go)"
@@ -124,7 +139,8 @@ if [ "$n" != $(( (mfb+1) * (mfb+1) )) ] ; then
     rc=1
 fi
 label $(for p in $pinned_pairs ; do echo mat/strategies_$p ; done) > matrix.txt
-compare matrix.txt matrix.txt
+compare matrix.txt matrix.txt \
+    "build_cofactoring_strategies (no mode switch), same cells as pairs.txt"
 
 # the whole matrix, as one digest: too large to pin verbatim, but a
 # change anywhere in it should still be noticed. The file list is built
@@ -137,7 +153,8 @@ for r0 in $(seq 0 $mfb) ; do
 done > matrix.list
 ( cd mat && cat $(cat ../matrix.list) ) | sha256sum | cut -d' ' -f1 \
     > matrix.sha256
-compare matrix.sha256 matrix.sha256
+compare matrix.sha256 matrix.sha256 \
+    "sha256 over all $(( (mfb+1) * (mfb+1) )) cells of that matrix"
 
 ############################################################
 echo "### the two routes to a pair must agree on the method chains"
@@ -172,7 +189,8 @@ done > cofactors.stats
 for t in 0.01 100 ; do
     $CHOOSE_ST -st mat -dist cofactors.stats -t $t -mfb0 $mfb -mfb1 $mfb \
         -out final_st_$t > /dev/null
-    compare final_st_$t final_st_$t
+    compare final_st_$t final_st_$t \
+        "choose_cofactoring_strategies -st <that matrix> -dist <fixed> -t $t -mfb0 $mfb -mfb1 $mfb"
 done
 
 exit $rc
