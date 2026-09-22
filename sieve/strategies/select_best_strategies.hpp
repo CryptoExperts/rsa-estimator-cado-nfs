@@ -29,9 +29,6 @@ best_strategies compute_best_strategy(strategy_matrix const & matrix_strat,
                                       unsigned int len_abs,
                                       unsigned int len_ord, double C0);
 
-// to print our final strategies
-void strategy_fprint_design(std::ostream & os, cofactoring_strategy const & t);
-
 void fprint_final_strategy(std::ostream & os, best_strategies const & res,
                            unsigned int len_abs, unsigned int len_ord);
 

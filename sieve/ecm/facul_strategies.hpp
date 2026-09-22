@@ -25,6 +25,21 @@ std::string facul_method_name(facul_method::parameters const & p);
 std::ostream & operator<<(std::ostream & os,
                           facul_method::parameters_with_side const & m);
 
+/* One entry of a strategy file: the cofactor sizes that select it, the
+ * chain of methods to run on them, and what the generator predicted for
+ * that chain.
+ *
+ * The chain is exactly what strategy_file maps each size tuple to, which
+ * is what this format exists to carry. The two predictions are not part
+ * of that map: the generator computes them, the file records them, and
+ * the parser reads them and drops them, since the cofactorization itself
+ * has no use for them. */
+void write_strategy_file_entry(
+        std::ostream & os,
+        std::vector<unsigned int> const & sizes,
+        std::vector<facul_method::parameters_with_side> const & chain,
+        double proba, double time);
+
 /* All prime factors in the input number must be > fb. A factor of the 
    input number is assumed to be prime if it is < fb^2.
    The input number is taken to be not smooth if it has a 

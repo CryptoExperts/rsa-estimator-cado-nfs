@@ -242,22 +242,6 @@ best_strategies compute_best_strategy(strategy_matrix const & matrix_strat,
 /*                  DESIGN OUR RESULT                                   */
 /************************************************************************/
 
-/* Print the strategies chosen for each pair (r0,r1) that las actually
- * met in the distribution of cofactors. */
-void strategy_fprint_design(std::ostream & os, cofactoring_strategy const & t)
-{
-    for (auto const & step: t.steps) {
-        /* las has no name for the zero method, and skips an empty
-         * chain */
-        if (step.method.is_zero())
-            continue;
-        /* the writer lives next to the parser in sieve/ecm, so that the
-         * two halves of this file format cannot drift apart */
-        os << step.parameters();
-    }
-    os << "\n";
-}
-
 void fprint_final_strategy(std::ostream & os, best_strategies const & res,
                            unsigned int len_abs, unsigned int len_ord)
 {
@@ -265,9 +249,9 @@ void fprint_final_strategy(std::ostream & os, best_strategies const & res,
         for (unsigned int r1 = 0; r1 < len_ord; r1++) {
             if (!res[r0][r1])
                 continue;
-            fmt::print(os, "[r0={}, r1={}] : (p = {:f}, t = {:f})\n", r0, r1,
-                       res[r0][r1]->proba, res[r0][r1]->time);
-            strategy_fprint_design(os, *res[r0][r1]);
+            /* the whole format lives next to its parser, in sieve/ecm */
+            write_strategy_file_entry(os, {r0, r1}, res[r0][r1]->as_chain(),
+                                      res[r0][r1]->proba, res[r0][r1]->time);
         }
     }
 }

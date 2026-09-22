@@ -239,6 +239,20 @@ std::ostream & operator<<(std::ostream & os,
                              facul_method_name(m), m.B1, m.B2);
 }
 
+void write_strategy_file_entry(
+        std::ostream & os,
+        std::vector<unsigned int> const & sizes,
+        std::vector<facul_method::parameters_with_side> const & chain,
+        double proba, double time)
+{
+    for (size_t i = 0; i < sizes.size(); i++)
+        os << (i ? ", " : "[") << fmt::format("r{}={}", i, sizes[i]);
+    os << fmt::format("] : (p = {:f}, t = {:f})\n", proba, time);
+    for (auto const & m: chain)
+        os << m;
+    os << "\n";
+}
+
 struct strategy_file_parser {/*{{{*/
     using key_type = std::vector<unsigned int>;
     using value_type = std::vector<facul_method::parameters_with_side>;

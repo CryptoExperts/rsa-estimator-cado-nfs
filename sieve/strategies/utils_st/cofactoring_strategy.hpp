@@ -51,6 +51,23 @@ struct cofactoring_strategy {
 
     size_t size() const { return steps.size(); }
     bool empty() const { return steps.empty(); }
+
+    /* The chain, in the form las ends up holding: this is what
+     * facul_strategies::strategy_file maps each pair of cofactor sizes
+     * to. Everything a step carries beyond it -- what the benchmark
+     * measured about the method -- is scaffolding for the search, and is
+     * already gone by the time a strategy has been written to a file.
+     * So are the zero methods, which las has no name for: a strategy
+     * made only of them is an empty chain, which las skips. */
+    std::vector<facul_method::parameters_with_side> as_chain() const
+    {
+        std::vector<facul_method::parameters_with_side> v;
+        v.reserve(steps.size());
+        for (auto const & s: steps)
+            if (!s.method.is_zero())
+                v.push_back(s.parameters());
+        return v;
+    }
 };
 
 using cofactoring_strategy_list = std::vector<cofactoring_strategy>;

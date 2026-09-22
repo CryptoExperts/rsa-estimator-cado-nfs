@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include <map>
 #include <sstream>
 #include <string>
 #include <exception>
@@ -15,6 +16,7 @@
 #include "ecm/facul_method.hpp"
 #include "ecm/facul_strategies.hpp"
 #include "macros.h"
+#include "utils_cxx.hpp"
 
 /* The strategy file is written by choose_cofactoring_strategies, in sieve/strategies, and read
  * back here. Until now only the reading half was tested. This writes one
@@ -41,23 +43,29 @@ int main()
         rc = EXIT_FAILURE;
     };
 
-    auto const methods = every_family();
+    /* What choose_cofactoring_strategies produces is a strategy_file:
+     * a chain of methods for each pair of cofactor sizes. Build one,
+     * write it the way that binary does, and read it back through the
+     * parser las uses. */
+    facul_strategies::strategy_file wanted;
+    wanted[{30, 30}] = every_family();
+    wanted[{28, 31}] = {
+        facul_method::parameters_with_side(0, PM1_METHOD, 315UL, 2205UL),
+        facul_method::parameters_with_side(1, EC_METHOD, 105UL, 3255UL,
+                                           MONTYTWED12, 2UL, 1),
+    };
 
     /* every family must have a name, and they must all differ */
-    for (size_t i = 0; i < methods.size(); i++)
-        for (size_t j = i + 1; j < methods.size(); j++)
-            if (facul_method_name(methods[i]) == facul_method_name(methods[j]))
+    auto const & families = wanted[{30, 30}];
+    for (size_t i = 0; i < families.size(); i++)
+        for (size_t j = i + 1; j < families.size(); j++)
+            if (facul_method_name(families[i]) == facul_method_name(families[j]))
                 fail(fmt::format("two families share the name {}",
-                                 facul_method_name(methods[i])));
+                                 facul_method_name(families[i])));
 
-    /* write a one-entry strategy file the way choose_cofactoring_strategies does */
     std::ostringstream os;
-    os << "[r0=30, r1=30] : (p = 0.500000, t = 1.000000)\n";
-    for (auto const & m: methods)
-        os << m;
-    os << "\n";
-
-    /* and read it back through the real parser */
+    for (auto const & [sizes, chain]: wanted)
+        write_strategy_file_entry(os, sizes, chain, 0.5, 1.0);
     std::string const text = os.str();
 
     // coverity[secure_temp]
@@ -72,21 +80,22 @@ int main()
 
     try {
         auto const F = facul_strategies(B, lpb, mfb, true, f, 0);
-        std::vector<unsigned int> const index {30, 30};
-        auto const & chain = F(index);
-        if (chain.size() != methods.size()) {
-            fail(fmt::format("wrote {} methods, read back {}", methods.size(),
-                             chain.size()));
-        } else {
-            for (size_t i = 0; i < methods.size(); i++) {
-                auto const & w = methods[i];
-                auto const & r = chain[i];
-                if (r.side != w.side)
-                    fail(fmt::format("method {}: side {} became {}", i, w.side,
-                                     r.side));
-                if (r.method->method != w.method)
-                    fail(fmt::format("method {}: {} did not survive the round trip",
-                                     i, facul_method_name(w)));
+        for (auto const & [sizes, chain]: wanted) {
+            auto const & got = F(sizes);
+            if (got.size() != chain.size()) {
+                fail(fmt::format("[{}]: wrote {} methods, read back {}",
+                                 join(sizes, ", "), chain.size(), got.size()));
+                continue;
+            }
+            for (size_t i = 0; i < chain.size(); i++) {
+                if (got[i].side != chain[i].side)
+                    fail(fmt::format("[{}] method {}: side {} became {}",
+                                     join(sizes, ", "), i, chain[i].side,
+                                     got[i].side));
+                if (got[i].method->method != chain[i].method)
+                    fail(fmt::format(
+                        "[{}] method {}: {} did not survive the round trip",
+                        join(sizes, ", "), i, facul_method_name(chain[i])));
             }
         }
     } catch (std::exception const & e) {
