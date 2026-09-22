@@ -5,8 +5,6 @@
 #include <algorithm>
 
 #include "convex_hull.hpp"
-#include "point.hpp"
-#include "tab_point.hpp"
 
 /* The hull is walked from the leftmost point to the rightmost one. */
 

@@ -10,8 +10,6 @@
 #include "fmt/base.h"
 #include <gmp.h>
 
-#include "point.hpp"
-#include "tab_point.hpp"
 #include "convex_hull.hpp"
 #include "params.hpp"
 #include "random_distributions.hpp"

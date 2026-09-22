@@ -15,12 +15,11 @@
 #include "facul_ecm.h"
 #include "facul_method.hpp"
 #include "facul_strategies.hpp"
-#include "finding_good_strategy.hpp"
-#include "fm.hpp"
+#include "select_best_strategies.hpp"
+#include "factoring_method.hpp"
 #include "macros.h"
 #include "utils_cxx.hpp"
 #include "strategy.hpp"
-#include "tab_strategy.hpp"
 
 // #define STATS
 /* if defined then print in a file 'result_strat' the different values of
@@ -83,7 +82,7 @@ cofactor_distribution extract_matrix_C(std::istream & is, unsigned int len_abs,
 /*          SEARCH THE BEST STRATEGIES TO MAXIMIZE Y/T                  */
 /************************************************************************/
 
-static unsigned int subroutine_dicho(tabular_strategy const & tab_strat,
+static unsigned int subroutine_dicho(strategy_list const & tab_strat,
                                      double s, unsigned int ind_min,
                                      unsigned int ind_max, double slope_min,
                                      double slope_max)
@@ -110,7 +109,7 @@ static unsigned int subroutine_dicho(tabular_strategy const & tab_strat,
 }
 
 static unsigned int
-subroutine_compute_slope_yt_dicho(tabular_strategy const & tab_strat, double s)
+subroutine_compute_slope_yt_dicho(strategy_list const & tab_strat, double s)
 {
     if (tab_strat.size() == 1)
         return 0;
@@ -245,7 +244,7 @@ best_strategies compute_best_strategy(strategy_matrix const & matrix_strat,
 
 /* Print the strategies chosen for each pair (r0,r1) that las actually
  * met in the distribution of cofactors. */
-void strategy_fprint_design(std::ostream & os, strategy_t const & t)
+void strategy_fprint_design(std::ostream & os, strategy const & t)
 {
     for (size_t i = 0; i < t.tab_fm.size(); i++) {
         /* las has no name for the zero method, and skips an empty

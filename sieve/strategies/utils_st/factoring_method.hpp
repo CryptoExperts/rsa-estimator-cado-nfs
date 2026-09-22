@@ -1,5 +1,5 @@
-#ifndef CADO_FM_HPP
-#define CADO_FM_HPP
+#ifndef CADO_FACTORING_METHOD_HPP
+#define CADO_FACTORING_METHOD_HPP
 
 #include <istream>
 #include <ostream>
@@ -91,4 +91,31 @@ template <> struct formatter<factoring_method> : ostream_formatter {
 };
 } // namespace fmt
 
-#endif /* CADO_FM_HPP */
+using factoring_method_list = std::vector<factoring_method>;
+
+/* The methods of one family. curve is ignored unless method is
+ * EC_METHOD. */
+factoring_method_list extract_fm_method(factoring_method_list const & t, facul_method_code method,
+                             ec_parameterization_t curve);
+
+/* Positive if el1 sorts after el2. Beware: this is not a strict weak
+ * ordering -- it never reports two methods as equivalent, and it sums
+ * signed differences rather than comparing them. It is exposed only so
+ * that a test can pin the order that sort_by_proba produces. */
+int fm_compare_by_proba(factoring_method const & el1,
+                        factoring_method const & el2);
+
+/* Sort by increasing probability, zero methods first. */
+void sort_by_proba(factoring_method_list & t);
+
+std::istream & operator>>(std::istream & is, factoring_method_list &);
+std::ostream & operator<<(std::ostream & os, factoring_method_list const &);
+
+namespace fmt
+{
+template <> struct formatter<factoring_method_list> : ostream_formatter {
+};
+} // namespace fmt
+
+
+#endif /* CADO_FACTORING_METHOD_HPP */

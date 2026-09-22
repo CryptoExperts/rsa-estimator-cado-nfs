@@ -16,10 +16,11 @@
 #include "cxx_mpz.hpp"
 #include "facul.hpp"
 #include "facul_ecm.h"
-#include "fm.hpp"
-#include "generate_factoring_method.hpp"
+#include "factoring_method.hpp"
+#include "factoring_method_bench.hpp"
 #include "random_distributions.hpp"
 #include "macros.h"
+#include "strategy.hpp"
 #include "arith/modredc_15ul.h" // MODREDC15UL_MAXBITS
 #include "arith/modredc_2ul2.h" // MODREDC2UL2_MAXBITS
 #include "arith/modredc_ul.h"   // MODREDCUL_MAXBITS
@@ -241,7 +242,7 @@ double bench_time_fm_onelength(facul_strategy_oneside const & method,
   from 'len_p_min' until the probability become null.
 */
 
-void bench_proba(gmp_randstate_t state, tabular_fm & fm, int len_p_min,
+void bench_proba(gmp_randstate_t state, factoring_method_list & fm, int len_p_min,
                  int p_max, size_t nb_test_max)
 {
     if (p_max == 0)
@@ -281,7 +282,7 @@ void bench_proba(gmp_randstate_t state, tabular_fm & fm, int len_p_min,
   bits size (MODREDCUL_MAXBITS, MODREDC15UL_MAXBITS,
   MODREDC2UL2_MAXBITS and MODREDC2UL2_MAXBITS+30).
 */
-void bench_time(gmp_randstate_t state, tabular_fm & fm, size_t nb_test)
+void bench_time(gmp_randstate_t state, factoring_method_list & fm, size_t nb_test)
 {
     if (nb_test == 0)
         nb_test = 100000;
@@ -445,7 +446,7 @@ bench_proba_time_pset_onefm(facul_strategy_oneside const & strategy,
   given by 'param_region' or, if it's equal to nullptr, use the default sieve.
 */
 
-tabular_fm bench_proba_time_pset(facul_method_code method,
+factoring_method_list bench_proba_time_pset(facul_method_code method,
                                      ec_parameterization_t curve,
                                      gmp_randstate_t state, int len_p_min,
                                      int len_p_max, int len_n,
@@ -491,7 +492,7 @@ tabular_fm bench_proba_time_pset(facul_method_code method,
     }
     //}}
 
-    tabular_fm tab_fusion;
+    factoring_method_list tab_fusion;
 
     // add zero method
     {
@@ -544,14 +545,14 @@ tabular_fm bench_proba_time_pset(facul_method_code method,
   region of parameters for B1 and B2. Note that an option 'opt_ch'
   allows to apply the selection by convex hull.
 */
-tabular_fm generate_factoring_methods_mc(
+factoring_method_list generate_factoring_methods_mc(
     gmp_randstate_t state, int len_p_min, int len_p_max, int len_n,
     facul_method_code method, ec_parameterization_t curve, int opt_ch,
     int const * param_sieve)
 {
     ASSERT(len_p_min <= len_p_max);
 
-    tabular_fm collect = bench_proba_time_pset(
+    factoring_method_list collect = bench_proba_time_pset(
         method, curve, state, len_p_min, len_p_max, len_n, param_sieve);
 
     if (opt_ch)
@@ -564,12 +565,12 @@ tabular_fm generate_factoring_methods_mc(
   for each one of our functions.
 */
 
-tabular_fm generate_factoring_methods(gmp_randstate_t state, int len_p_min,
+factoring_method_list generate_factoring_methods(gmp_randstate_t state, int len_p_min,
                                       int len_p_max, int len_n, int opt_ch,
                                       int const * param_sieve)
 {
 
-    tabular_fm gfm;
+    factoring_method_list gfm;
 
     // we begin by the first method:
     int ind_method = 0;
@@ -581,7 +582,7 @@ tabular_fm generate_factoring_methods(gmp_randstate_t state, int len_p_min,
 
         printf("method = %d, curve = %d\n", method[ind_method],
                curve[ind_curve]);
-        tabular_fm const res = generate_factoring_methods_mc(
+        factoring_method_list const res = generate_factoring_methods_mc(
             state, len_p_min, len_p_max, len_n, method[ind_method],
             curve[ind_curve], opt_ch, param_sieve);
 
@@ -604,13 +605,13 @@ tabular_fm generate_factoring_methods(gmp_randstate_t state, int len_p_min,
   This function collects factoring methods from the file 'file_in'
   and make a selection by convex hull and prints them in file_out.
  */
-tabular_fm convex_hull_from_file(std::istream & in, std::ostream & out)
+factoring_method_list convex_hull_from_file(std::istream & in, std::ostream & out)
 {
-    tabular_fm all_st;
+    factoring_method_list all_st;
     if (!(in >> all_st))
         throw cado::error("Cannot read the factoring methods");
 
-    tabular_fm res = convex_hull_fm(all_st);
+    factoring_method_list res = convex_hull_fm(all_st);
 
     if (!(out << res))
         throw cado::error("Cannot write the factoring methods");
@@ -628,7 +629,7 @@ methods of differents probabilities. With a classic version, the
 remaining methods tend to have very high probabilities, and it's not
 necessarily that we want!
 */
-tabular_fm filtering(tabular_fm const & tab, int final_nb_methods)
+factoring_method_list filtering(factoring_method_list const & tab, int final_nb_methods)
 {
     size_t const nb_methods = tab.size();
 
@@ -726,7 +727,7 @@ tabular_fm filtering(tabular_fm const & tab, int final_nb_methods)
                 x = 0;
     }
 
-    tabular_fm res;
+    factoring_method_list res;
     for (size_t i = 0; i < nb_methods; i++)
         if (is_removed[i] != -1)
             res.push_back(tab[i]);
@@ -742,7 +743,7 @@ tabular_fm filtering(tabular_fm const & tab, int final_nb_methods)
 
 /* The factoring methods on the trade-off frontier: those for which no
  * other method is both more likely to succeed and faster. */
-tabular_fm convex_hull_fm(tabular_fm const & t)
+factoring_method_list convex_hull_fm(factoring_method_list const & t)
 {
     return pareto_reduce(t, [](factoring_method const & fm) {
         return std::make_pair(fm.proba[0], fm.time[0]);

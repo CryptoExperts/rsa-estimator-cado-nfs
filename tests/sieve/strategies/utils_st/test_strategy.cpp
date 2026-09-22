@@ -8,10 +8,8 @@
 
 #include "fmt/base.h"
 
-#include "fm.hpp"
+#include "factoring_method.hpp"
 #include "strategy.hpp"
-#include "tab_fm.hpp"
-#include "tab_strategy.hpp"
 
 static factoring_method make(unsigned long method, unsigned long curve,
                              unsigned long B1, unsigned long B2)
@@ -25,7 +23,7 @@ static factoring_method make(unsigned long method, unsigned long curve,
 
 /* The file format keeps only the method, the curve, the bounds and the
  * side, so that is all a round trip can preserve. */
-static bool same_chain(strategy_t const & a, strategy_t const & b)
+static bool same_chain(strategy const & a, strategy const & b)
 {
     if (a.tab_fm.size() != b.tab_fm.size())
         return false;
@@ -48,7 +46,7 @@ int main()
 
     /* a strategy with no side decided yet prints side 0 */
     {
-        strategy_t s;
+        strategy s;
         s.add_fm(make(PM1_METHOD, 0, 315, 2205));
         s.add_fm(make(EC_METHOD, MONTY12, 105, 3255));
         if (s.has_sides())
@@ -59,7 +57,7 @@ int main()
 
     /* adding with a side keeps the two arrays in step */
     {
-        strategy_t s;
+        strategy s;
         s.add_fm(make(PM1_METHOD, 0, 315, 2205), 1);
         s.add_fm(make(EC_METHOD, MONTY12, 105, 3255), 0);
         if (!s.has_sides())
@@ -70,7 +68,7 @@ int main()
 
     /* mixing the two: the methods added without a side stay on side 0 */
     {
-        strategy_t s;
+        strategy s;
         s.add_fm(make(PM1_METHOD, 0, 315, 2205));
         s.add_fm(make(EC_METHOD, MONTY12, 105, 3255), 1);
         if (!s.has_sides())
@@ -81,16 +79,16 @@ int main()
 
     /* round trip through the stream operators */
     {
-        tabular_strategy t;
+        strategy_list t;
 
-        strategy_t s1;
+        strategy s1;
         s1.add_fm(make(PM1_METHOD, 0, 315, 2205), 0);
         s1.add_fm(make(EC_METHOD, MONTY12, 105, 3255), 1);
         s1.proba = 0.75;
         s1.time = 123.5;
         t.push_back(s1);
 
-        strategy_t s2;
+        strategy s2;
         s2.add_fm(make(EC_METHOD, MONTY16, 0, 0), 1);
         s2.proba = 0;
         s2.time = 0;
@@ -99,7 +97,7 @@ int main()
         std::ostringstream os;
         os << t;
 
-        tabular_strategy back;
+        strategy_list back;
         std::istringstream is(os.str());
         if (!(is >> back))
             fail("could not read back what we just wrote");
@@ -122,7 +120,7 @@ int main()
     /* malformed input fails the stream rather than killing the process */
     {
         std::istringstream is("1 0 315 2205 0\nProbability: oops\n");
-        tabular_strategy t;
+        strategy_list t;
         if (is >> t)
             fail("a malformed strategy was accepted");
     }
@@ -130,7 +128,7 @@ int main()
     /* an empty input is an empty table, not a failure */
     {
         std::istringstream is("");
-        tabular_strategy t;
+        strategy_list t;
         if (!(is >> t) || !t.empty())
             fail("an empty input was not read as an empty table");
     }

@@ -4,10 +4,9 @@
 
 #include "fmt/base.h"
 
-#include "fm.hpp"
-#include "generate_factoring_method.hpp"
+#include "factoring_method.hpp"
+#include "factoring_method_bench.hpp"
 #include "gmp_aux.h"
-#include "tab_fm.hpp"
 
 // coverity[root_function]
 int main()
@@ -16,7 +15,7 @@ int main()
     gmp_randseed_ui(state, 42);
 
     // We exercise the code, without really checking that it works
-    tabular_fm tab;
+    factoring_method_list tab;
     tab.push_back(factoring_method::from_fields(PM1_METHOD, 0, 20, 100));
 
     bench_proba(state, tab, 20, 20, 5);

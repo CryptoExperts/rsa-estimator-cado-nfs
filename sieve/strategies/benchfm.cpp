@@ -5,11 +5,11 @@
 #include <fstream>
 #include <gmp.h>
 
-#include "tab_fm.hpp"
-#include "generate_factoring_method.hpp"
+#include "factoring_method_bench.hpp"
 #include "params.hpp"
 #include "cado_main.hpp"
 #include "utils_cxx.hpp"
+#include "factoring_method.hpp"
 
 static void declare_usage(cxx_param_list & pl)
 {
@@ -75,7 +75,7 @@ static int main_(int argc, char const * argv[])
     if (pl.parse("seed", seed))
         gmp_randseed_ui(state, seed);
 
-    tabular_fm c;
+    factoring_method_list c;
     {
         std::ifstream file_in(pathname_in);
         if (!file_in || !(file_in >> c))

@@ -1,5 +1,5 @@
-#ifndef STRATEGY_HPP
-#define STRATEGY_HPP
+#ifndef CADO_STRATEGY_HPP
+#define CADO_STRATEGY_HPP
 
 #include <cstddef>
 
@@ -10,8 +10,8 @@
 #include "fmt/base.h"
 #include "fmt/ostream.h"
 
-#include "fm.hpp"
-#include "tab_fm.hpp"
+#include "factoring_method.hpp"
+#include "strategy.hpp"
 
 /* A chain of factoring methods, with the probability that it finds a
  * non-trivial factor and the average time it takes to do so.
@@ -19,8 +19,8 @@
  * TODO: this is very nearly a std::vector<facul_method::parameters_with_side>
  * carrying a (probability, time) pair.
  */
-struct strategy_t {
-    tabular_fm tab_fm;
+struct strategy {
+    factoring_method_list tab_fm;
     double proba = 0;
     double time = 0;
 
@@ -44,13 +44,25 @@ struct strategy_t {
     int side_of(size_t i) const { return has_sides() ? side[i] : 0; }
 };
 
-std::istream & operator>>(std::istream & is, strategy_t &);
-std::ostream & operator<<(std::ostream & os, strategy_t const &);
+std::istream & operator>>(std::istream & is, strategy &);
+std::ostream & operator<<(std::ostream & os, strategy const &);
 
 namespace fmt
 {
-template <> struct formatter<strategy_t> : ostream_formatter {
+template <> struct formatter<strategy> : ostream_formatter {
 };
 } // namespace fmt
 
-#endif /* STRATEGY_HPP */
+using strategy_list = std::vector<strategy>;
+
+std::istream & operator>>(std::istream & is, strategy_list &);
+std::ostream & operator<<(std::ostream & os, strategy_list const &);
+
+namespace fmt
+{
+template <> struct formatter<strategy_list> : ostream_formatter {
+};
+} // namespace fmt
+
+
+#endif /* CADO_STRATEGY_HPP */

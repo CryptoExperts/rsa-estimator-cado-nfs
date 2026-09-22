@@ -30,18 +30,16 @@
 #include "facul_ecm.h"
 #include "facul_method.hpp"
 #include "facul_strategies.hpp"
-#include "finding_good_strategy.hpp"
-#include "fm.hpp"
-#include "generate_factoring_method.hpp"
-#include "generate_strategies.hpp"
+#include "select_best_strategies.hpp"
+#include "factoring_method.hpp"
+#include "factoring_method_bench.hpp"
+#include "build_strategies.hpp"
 #include "gmp_aux.h"
 #include "macros.h"
 #include "misc.h"
 #include "arith/modredc_ul.h"
 #include "params.hpp"
 #include "strategy.hpp"
-#include "tab_fm.hpp"
-#include "tab_strategy.hpp"
 #include "timing.h"
 #include "cado_main.hpp"
 #include "utils_cxx.hpp"
@@ -57,11 +55,11 @@
 // int CONST_TEST_R = 55;
 
 #ifdef COMPILE_DEAD_CODE
-static MAYBE_UNUSED tabular_fm generate_methods_cado(unsigned int const lpb)
+static MAYBE_UNUSED factoring_method_list generate_methods_cado(unsigned int const lpb)
 {
     /* we set mfb = 3*lpb to avoid the special case of 2 large primes */
     int const n = nb_curves(lpb, 3 * lpb);
-    tabular_fm res;
+    factoring_method_list res;
 
     /* run one P-1 curve with B1=315 and B2=2205 */
     res.push_back(factoring_method::from_fields(PM1_METHOD, 0, 315, 2205));
@@ -98,11 +96,11 @@ This function generates the strategy of cado and computes the
   'r' bits with the bound fbb and lpb.  This strategy is the
   concatenation of all methods in 'methods'.
 */
-static tabular_strategy
-generate_strategy_cado(tabular_fm const & methods, factorization_pattern_list const & tab_dec,
+static strategy_list
+generate_strategy_cado(factoring_method_list const & methods, factorization_pattern_list const & tab_dec,
                        unsigned int fbb, unsigned int lpb, unsigned int r)
 {
-    strategy_t strat;
+    strategy strat;
 
     unsigned int const lim = 2 * fbb - 1;
 
@@ -127,7 +125,7 @@ generate_strategy_cado(tabular_fm const & methods, factorization_pattern_list co
         strat.time = compute_time_strategy(tab_dec, strat, r);
     }
 
-    tabular_strategy tab_strat;
+    strategy_list tab_strat;
     tab_strat.push_back(std::move(strat));
     return tab_strat;
 }
@@ -138,7 +136,7 @@ generate_strategy_cado(tabular_fm const & methods, factorization_pattern_list co
 
 static strategy_matrix
 generate_matrix_cado(char const * pattern_dir,
-                     tabular_fm const & methods, unsigned long lim0,
+                     factoring_method_list const & methods, unsigned long lim0,
                      unsigned int lpb0, unsigned int mfb0, unsigned long lim1,
                      unsigned int lpb1, unsigned int mfb1)
 {
@@ -163,13 +161,13 @@ generate_matrix_cado(char const * pattern_dir,
     };
 
     /* Side 0 is precomputed for every size; side 1 is computed as we go. */
-    std::vector<tabular_strategy> data_rat(mfb0 + 1);
+    std::vector<strategy_list> data_rat(mfb0 + 1);
     for (unsigned int r0 = 0; r0 <= mfb0; r0++)
         data_rat[r0] = generate_strategy_cado(
             methods, read_patterns(lim0, r0, 2 * fbb0 - 1), fbb0, lpb0, r0);
 
     for (unsigned int r1 = 0; r1 <= mfb1; r1++) {
-        tabular_strategy const strat_r1 = generate_strategy_cado(
+        strategy_list const strat_r1 = generate_strategy_cado(
             methods, read_patterns(lim1, r1, 2 * fbb1 - 1), fbb1, lpb1, r1);
 
         for (unsigned int r0 = 0; r0 <= mfb0; r0++)
@@ -186,11 +184,11 @@ generate_matrix_cado(char const * pattern_dir,
 // problem if tab_edc == nullptr;
 static double
 compute_time_strategy_ileav(std::array<factorization_pattern_list, 2> const & init_tab,
-                            strategy_t * strat, unsigned int * fbb,
+                            strategy * strat, unsigned int * fbb,
                             unsigned int * lpb, unsigned int * r)
 {
     unsigned int const nb_fm = strat->tab_fm.size();
-    tabular_fm tab_fm = strat->tab_fm;
+    factoring_method_list tab_fm = strat->tab_fm;
 
     //{{
     unsigned int last_method_side[2] = {0, 0};
@@ -310,11 +308,11 @@ compute_time_strategy_ileav(std::array<factorization_pattern_list, 2> const & in
     return time_average / all;
 }
 
-static strategy_t * gen_strat_r0_r1_ileav_st_rec(
-    strategy_t const * strat_r0,
-    unsigned int index_r0, strategy_t const * strat_r1, unsigned int index_r1,
+static strategy * gen_strat_r0_r1_ileav_st_rec(
+    strategy const * strat_r0,
+    unsigned int index_r0, strategy const * strat_r1, unsigned int index_r1,
     std::array<factorization_pattern_list, 2> const & init_tab, unsigned int * fbb,
-    unsigned int * lpb, unsigned int * r, strategy_t * current_st,
+    unsigned int * lpb, unsigned int * r, strategy * current_st,
     int current_index)
 {
     unsigned int const len_r0 = strat_r0->tab_fm.size();
@@ -331,13 +329,13 @@ static strategy_t * gen_strat_r0_r1_ileav_st_rec(
         /* scratch space, indexed directly: it is filled in as the
          * recursion goes down and only the prefix of length
          * current_index is meaningful. */
-        current_st = new strategy_t();
+        current_st = new strategy();
         current_index = 0;
         current_st->tab_fm.resize(max_len);
         current_st->side.resize(max_len);
     }
 
-    strategy_t *tmp0 = nullptr, *tmp1 = nullptr;
+    strategy *tmp0 = nullptr, *tmp1 = nullptr;
 
     if (index_r0 < len_r0) {
         if (index_r0 < 5) {
@@ -388,7 +386,7 @@ static strategy_t * gen_strat_r0_r1_ileav_st_rec(
     // end of the recursion!
 
     if (tmp0 == nullptr && tmp1 == nullptr) {
-        auto * final_st = new strategy_t();
+        auto * final_st = new strategy();
         // copy the current strategy!
         for (int i = 0; i < current_index; i++)
             final_st->add_fm(current_st->tab_fm[i], current_st->side[i]);
@@ -419,8 +417,8 @@ static strategy_t * gen_strat_r0_r1_ileav_st_rec(
     }
 }
 
-static MAYBE_UNUSED strategy_t *
-gen_strat_r0_r1_ileav_st(strategy_t * strat_r0, strategy_t * strat_r1,
+static MAYBE_UNUSED strategy *
+gen_strat_r0_r1_ileav_st(strategy * strat_r0, strategy * strat_r1,
                          std::array<factorization_pattern_list, 2> const & init_tab,
                          unsigned int * fbb, unsigned int * lpb,
                          unsigned int * r)
@@ -429,7 +427,7 @@ gen_strat_r0_r1_ileav_st(strategy_t * strat_r0, strategy_t * strat_r1,
     unsigned int const len_r1 = strat_r1->tab_fm.size();
     int const max_len = len_r0 + len_r1;
 
-    auto * st = new strategy_t();
+    auto * st = new strategy();
     unsigned int index_r0 = 0, index_r1 = 0;
     int i = 0;
     int sequence = 2;
@@ -454,13 +452,13 @@ gen_strat_r0_r1_ileav_st(strategy_t * strat_r0, strategy_t * strat_r1,
     return st;
 }
 
-static tabular_strategy 
-gen_strat_r0_r1_ileav(tabular_strategy const & strat_r0,
-                      tabular_strategy const & strat_r1,
+static strategy_list 
+gen_strat_r0_r1_ileav(strategy_list const & strat_r0,
+                      strategy_list const & strat_r1,
                       std::array<factorization_pattern_list, 2> const & init_tab,
                       unsigned int * fbb, unsigned int * lpb, unsigned int * r)
 {
-    tabular_strategy res;
+    strategy_list res;
     unsigned int const len0 = strat_r0.size();
     unsigned int const len1 = strat_r1.size();
     // printf ("r0 = %u, r1=%u\n", r[0], r[1]);
@@ -469,10 +467,10 @@ gen_strat_r0_r1_ileav(tabular_strategy const & strat_r0,
     //   strategy_print (res->tab[0]);
     for (unsigned int r0 = 0; r0 < len0; r0++)
         for (unsigned int r1 = 0; r1 < len1; r1++) {
-            /* strategy_t* st1 = gen_strat_r0_r1_ileav_st(strat_r0->tab[r0], */
+            /* strategy* st1 = gen_strat_r0_r1_ileav_st(strat_r0->tab[r0], */
             /* 					   strat_r1->tab[r1], */
             /* 					   init_tab, fbb, lpb, r); */
-            strategy_t * st2 = gen_strat_r0_r1_ileav_st_rec(
+            strategy * st2 = gen_strat_r0_r1_ileav_st_rec(
                 &strat_r0[r0], 0, &strat_r1[r1], 0, init_tab, fbb, lpb,
                 r, nullptr, 0);
             // printf ("INTERL proba=%lf, time=%lf\n", st->proba, st->time);
@@ -508,7 +506,7 @@ gen_strat_r0_r1_ileav(tabular_strategy const & strat_r0,
   Test an interleaving with cado!!
  */
 static MAYBE_UNUSED strategy_matrix  generate_matrix_cado_ileav(
-    char const * pattern_dir, tabular_fm methods,
+    char const * pattern_dir, factoring_method_list methods,
     unsigned long lim0, unsigned int lpb0, unsigned int mfb0,
     unsigned long lim1, unsigned int lpb1, unsigned int mfb1)
 {
@@ -525,7 +523,7 @@ static MAYBE_UNUSED strategy_matrix  generate_matrix_cado_ileav(
        for all strategies.  Whereas, for each r1, the values will be
        computed sequentially.
      */
-    std::vector<tabular_strategy> data_rat(mfb0 + 1);
+    std::vector<strategy_list> data_rat(mfb0 + 1);
 
     unsigned int lim = 2 * fbb0 - 1;
     for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
@@ -559,7 +557,7 @@ static MAYBE_UNUSED strategy_matrix  generate_matrix_cado_ileav(
             }
         }
 
-        tabular_strategy strat_r1 =
+        strategy_list strat_r1 =
             generate_strategy_cado(methods, patterns, fbb1, lpb1, r1);
 
         for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
@@ -609,7 +607,7 @@ generate_matrix_ileav(const char * pattern_dir,
        for all strategies.  Whereas, for each r1, the values will be
        computed sequentially.
      */
-    std::vector<tabular_strategy> data_rat(mfb0 + 1);
+    std::vector<strategy_list> data_rat(mfb0 + 1);
 
     unsigned int lim = 2 * fbb0 - 1;
     for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
@@ -641,7 +639,7 @@ generate_matrix_ileav(const char * pattern_dir,
         // get back the best strategies for r1!
         auto const name = fmt::format("{}/strategies{}_{}",
                                       name_directory_str, lim1, r1);
-        tabular_strategy strat_r1;
+        strategy_list strat_r1;
         std::ifstream is2(name);
         if (!is2 || !(is2 >> strat_r1))
             throw cado::error("Parser error: can't read the file '{}'", name);
@@ -744,9 +742,9 @@ static MAYBE_UNUSED weighted_success bench_proba_time_st(
 #endif /* COMPILE_DEAD_CODE */
 
 #ifdef COMPILE_DEAD_CODE
-// convert type: from strategy_t to facul_strategy_t.
+// convert type: from strategy to facul_strategy_t.
 static facul_strategy_oneside
-convert_strategy_to_facul_strategy(strategy_t * t, unsigned long lim,
+convert_strategy_to_facul_strategy(strategy * t, unsigned long lim,
                                    unsigned int lpb, int side)
 {
     std::vector<facul_method::parameters> mps;
@@ -772,7 +770,7 @@ convert_strategy_to_facul_strategy(strategy_t * t, unsigned long lim,
 
 #ifdef COMPILE_DEAD_CODE
 static facul_strategies convert_strategy_to_facul_strategies(
-    strategy_t * t, const unsigned int * r, const unsigned long * fbb,
+    strategy * t, const unsigned int * r, const unsigned long * fbb,
     const unsigned int * lpb, const unsigned int * mfb,
     gmp_randstate_ptr rstate)
 {
@@ -820,7 +818,7 @@ static facul_strategies convert_strategy_to_facul_strategies(
 
 #ifdef COMPILE_DEAD_CODE
 static MAYBE_UNUSED weighted_success
-bench_proba_time_st_both(gmp_randstate_t state, strategy_t * t,
+bench_proba_time_st_both(gmp_randstate_t state, strategy * t,
                          std::array<factorization_pattern_list, 2> const & init_tab,
                          const unsigned int * r, const unsigned long * fbb,
                          const unsigned int * lpb, const unsigned int * mfb)
@@ -1005,14 +1003,14 @@ static int main_(int argc, char const * argv[])
     }
 
     //{{just to obtain our matrix
-    /* tabular_fm* methods = generate_methods_cado(lpb0); */
-    /* tabular_strategy* tab = tabular_strategy_create (); */
-    /* strategy_t* st = strategy_create (); */
+    /* factoring_method_list* methods = generate_methods_cado(lpb0); */
+    /* strategy_list* tab = tabular_strategy_create (); */
+    /* strategy* st = strategy_create (); */
     /* int len = 3+nb_curves(lpb0); */
     /* for (int i = 0; i < len; i++) */
     /*   st->add_fm(methods->tab[i]); */
     /* tabular_strategy_add_strategy (tab, st); */
-    /* tabular_strategy* res=  generate_strategy_r0_r1 (tab, tab); */
+    /* strategy_list* res=  generate_strategy_r0_r1 (tab, tab); */
     /* FILE* filee = fopen("strategy_check_28_33_66_99","w"); */
     /* for (unsigned int r0 = 0; r0 <= mfb0; r0++) */
     /*   for (unsigned int r1 = 0; r1 <= mfb1; r1++) */
@@ -1068,7 +1066,7 @@ static int main_(int argc, char const * argv[])
     cxx_gmp_randstate state;
 
     // select our methods
-    // tabular_fm methods = generate_methods_cado(lpb);
+    // factoring_method_list methods = generate_methods_cado(lpb);
     // benchmark
     // bench_proba(state, methods, fbb, 0, 0);
     // bench_time(state, methods, 0);
@@ -1078,7 +1076,7 @@ static int main_(int argc, char const * argv[])
     char const * name_file_fm = pl.lookup_old("fm");
     if (name_file_fm == nullptr)
         pl.fail("Error: parameter -fm is mandatory\n");
-    tabular_fm methods;
+    factoring_method_list methods;
     {
         std::ifstream file_in(name_file_fm);
         if (!file_in || !(file_in >> methods))
@@ -1118,7 +1116,7 @@ static int main_(int argc, char const * argv[])
     /* /\* tabular_decomp_print (init_tab0); *\/ */
     /* //}}} */
     /* //  } */
-    /* strategy_t* strat1 = strategy_create(); */
+    /* strategy* strat1 = strategy_create(); */
     /* for (int i = 0; i < methods->index; i++) */
     /*   strategy_add_fm (strat1, methods->tab[i]); */
     /* /\* strategy_add_fm (strat1, methods->tab[0]); *\/ */
@@ -1128,7 +1126,7 @@ static int main_(int argc, char const * argv[])
     /* /\* strategy_add_fm (strat1, methods->tab[4]); *\/ */
     /* /\* strategy_add_fm (strat1, methods->tab[5]); *\/ */
     /* /\* strategy_add_fm (strat1, methods->tab[6]); *\/ */
-    /* strategy_t* strat2 = strategy_create(); */
+    /* strategy* strat2 = strategy_create(); */
     /* for (int i = 0; i < methods->index; i++) */
     /*   strategy_add_fm (strat2, methods->tab[i]); */
 
@@ -1167,10 +1165,10 @@ static int main_(int argc, char const * argv[])
     /* /\* double temps = compute_time_strategy_ileav(init_tab, strat1, fbb,
      * lpb, r); *\/ */
     /* /\* printf ("temps %lf\n", temps); *\/ */
-    /* /\* strategy_t *res = gen_strat_r0_r1_ileav_st(strat1, strat2, init_tab,
+    /* /\* strategy *res = gen_strat_r0_r1_ileav_st(strat1, strat2, init_tab,
      * *\/ */
     /* /\* 					       fbb, lpb, r); *\/ */
-    /* strategy_t* res = gen_strat_r0_r1_ileav_st_rec(strat1, 0, */
+    /* strategy* res = gen_strat_r0_r1_ileav_st_rec(strat1, 0, */
     /* 						   strat2, 0, */
     /* 						   init_tab, fbb, lpb, r, */
     /* 						   nullptr, 0); */
@@ -1270,7 +1268,7 @@ static int main_(int argc, char const * argv[])
     strategy_matrix  matrix = generate_matrix_cado_ileav(
         pattern_dir, methods, lim0, lpb0, mfb0, lim1, lpb1, mfb1);
 
-    strategy_t *** matrix_strat_res =
+    strategy *** matrix_strat_res =
         compute_best_strategy(matrix, distrib_C, mfb0 + 1, mfb1 + 1, C0);
 
     char const * pathname_output;

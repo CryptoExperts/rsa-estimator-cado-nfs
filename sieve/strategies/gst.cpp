@@ -12,14 +12,13 @@
 
 #include "facul_ecm.h"
 #include "facul_method.hpp"
-#include "fm.hpp"
+#include "factoring_method.hpp"
 #include "factorization_patterns.hpp"
-#include "generate_strategies.hpp"
+#include "build_strategies.hpp"
 #include "macros.h"
 #include "params.hpp"
 #include "cado_main.hpp"
-#include "tab_fm.hpp"
-#include "tab_strategy.hpp"
+#include "strategy.hpp"
 
 /************************************************************************/
 /*                            USAGE                                     */
@@ -116,13 +115,13 @@ template <typename T> void write_to(std::string const & filename, T const & x)
 /* The six families gst knows about, extracted from one methods file.
  * They are what the strategy generator chains together. */
 struct method_families {
-    tabular_fm pm1;
-    tabular_fm pp1;
-    tabular_fm ecm;
+    factoring_method_list pm1;
+    factoring_method_list pp1;
+    factoring_method_list ecm;
 
     method_families(cxx_param_list & pl, std::string const & filename)
     {
-        auto const all = read_from<tabular_fm>(filename);
+        auto const all = read_from<factoring_method_list>(filename);
 
         auto const pp1_27 = extract_fm_method(all, PP1_27_METHOD, BRENT12);
         auto const pp1_65 = extract_fm_method(all, PP1_65_METHOD, BRENT12);
@@ -138,7 +137,7 @@ struct method_families {
          * hull. A family the input file does not mention at all is a user
          * error, not something we can paper over. */
         struct {
-            tabular_fm const & data;
+            factoring_method_list const & data;
             char const * name;
         } const check[] = {
             {pm1, "PM1"},
@@ -155,7 +154,7 @@ struct method_families {
         /* Every family needs a zero method, so that the generator can
          * leave a slot empty. */
         auto const zero = factoring_method::from_fields(0, 0, 0, 0);
-        auto with_zero = [&zero](tabular_fm t) {
+        auto with_zero = [&zero](factoring_method_list t) {
             if (t[0].params.B1 != 0)
                 t.push_back(zero);
             return t;
@@ -237,9 +236,9 @@ void subcommand_gst(cxx_param_list & pl, std::string const & dir_out,
     if (r0 != -1 && r1 != -1) {
         // just one pair
         auto const strat_r0 =
-            read_from<tabular_strategy>(oneside_filename(dir_in, lim0, r0));
+            read_from<strategy_list>(oneside_filename(dir_in, lim0, r0));
         auto const strat_r1 =
-            read_from<tabular_strategy>(oneside_filename(dir_in, lim1, r1));
+            read_from<strategy_list>(oneside_filename(dir_in, lim1, r1));
         write_to(pair_filename(dir_out, r0, r1),
                  generate_strategy_r0_r1(strat_r0, strat_r1));
         return;
@@ -250,14 +249,14 @@ void subcommand_gst(cxx_param_list & pl, std::string const & dir_out,
     if (mfb1 == -1)
         pl.fail("Error: parameter -mfb1 is mandatory\n");
 
-    std::vector<tabular_strategy> data_rat(mfb0 + 1);
+    std::vector<strategy_list> data_rat(mfb0 + 1);
     for (int r = 0; r <= mfb0; r++)
         data_rat[r] =
-            read_from<tabular_strategy>(oneside_filename(dir_in, lim0, r));
+            read_from<strategy_list>(oneside_filename(dir_in, lim0, r));
 
     for (int b = 0; b <= mfb1; b++) {
         auto const strat_r1 =
-            read_from<tabular_strategy>(oneside_filename(dir_in, lim1, b));
+            read_from<strategy_list>(oneside_filename(dir_in, lim1, b));
         for (int a = 0; a <= mfb0; a++)
             write_to(pair_filename(dir_out, a, b),
                      generate_strategy_r0_r1(data_rat[a], strat_r1));

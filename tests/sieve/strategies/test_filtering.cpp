@@ -5,13 +5,12 @@
 
 #include "fmt/base.h"
 
-#include "fm.hpp"
-#include "generate_factoring_method.hpp"
+#include "factoring_method.hpp"
+#include "factoring_method_bench.hpp"
 #include "gmp_aux.h"
-#include "tab_fm.hpp"
 
 /* check that the spread of the remaining methods is homogeneous */
-static bool check_filt(tabular_fm const & res, unsigned int init_nb_method)
+static bool check_filt(factoring_method_list const & res, unsigned int init_nb_method)
 {
     size_t const len = res.size();
     if (len <= 2) // fewer than two points is not representative
@@ -37,7 +36,7 @@ int main()
     unsigned int const nb_fm = 10;
     unsigned int const final_nb_fm = 4;
 
-    tabular_fm tab;
+    factoring_method_list tab;
     for (unsigned int i = 0; i < nb_fm; i++) {
         factoring_method fm = factoring_method::from_fields(
             i, 0, i * (1 + gmp_urandomm_ui(state, 10)),
@@ -52,7 +51,7 @@ int main()
         tab.push_back(std::move(fm));
     }
 
-    tabular_fm const res = filtering(tab, final_nb_fm);
+    factoring_method_list const res = filtering(tab, final_nb_fm);
 
     if (!check_filt(res, nb_fm)) {
         fmt::print(stderr, "the remaining methods are not spread out\n");

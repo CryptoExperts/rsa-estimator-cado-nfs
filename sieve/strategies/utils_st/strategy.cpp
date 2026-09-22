@@ -11,7 +11,7 @@
 #include "strategy.hpp"
 #include "utils_cxx.hpp"
 
-std::ostream & operator<<(std::ostream & os, strategy_t const & s)
+std::ostream & operator<<(std::ostream & os, strategy const & s)
 {
     for (size_t i = 0; i < s.tab_fm.size(); i++) {
         auto const & p = s.tab_fm[i].params;
@@ -23,9 +23,9 @@ std::ostream & operator<<(std::ostream & os, strategy_t const & s)
     return os;
 }
 
-std::istream & operator>>(std::istream & is, strategy_t & s)
+std::istream & operator>>(std::istream & is, strategy & s)
 {
-    strategy_t r;
+    strategy r;
 
     for (;;) {
         is >> std::ws;
@@ -49,5 +49,28 @@ std::istream & operator>>(std::istream & is, strategy_t & s)
         return is;
 
     s = std::move(r);
+    return is;
+}
+
+std::ostream & operator<<(std::ostream & os, strategy_list const & t)
+{
+    for (auto const & s: t)
+        os << s;
+    return os;
+}
+
+std::istream & operator>>(std::istream & is, strategy_list & t)
+{
+    for (;;) {
+        is >> std::ws;
+        if (is.eof())
+            break;
+        if (!is.good())
+            return is;
+        strategy s;
+        if (!(is >> s))
+            return is;
+        t.push_back(std::move(s));
+    }
     return is;
 }

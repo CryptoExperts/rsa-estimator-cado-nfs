@@ -1,11 +1,12 @@
 #include "cado.h" // IWYU pragma: keep
-#include "generate_factoring_method.hpp"
+#include "factoring_method_bench.hpp"
 
 #include <cstdlib>
 #include <cstdio>
 #include <vector>
 
 #include "gmp_aux.h"
+#include "factoring_method.hpp"
 
 /*
   This program tests the following funtions:

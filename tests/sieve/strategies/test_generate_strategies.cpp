@@ -19,21 +19,19 @@
 #include "facul_ecm.h"
 #include "facul_method.hpp"
 #include "facul_strategies.hpp"
-#include "fm.hpp"
-#include "generate_factoring_method.hpp"
-#include "generate_strategies.hpp"
+#include "factoring_method.hpp"
+#include "factoring_method_bench.hpp"
+#include "build_strategies.hpp"
 #include "macros.h"
 #include "random_distributions.hpp"
 #include "strategy.hpp"
-#include "tab_fm.hpp"
-#include "tab_strategy.hpp"
 #include "fmt/base.h"
 #include "timing.h"
 
 static double EPSILON_DBL = LDBL_EPSILON;
 
-// convert type: from strategy_t to facul_strategy_oneside.
-facul_strategy_oneside convert_strategy_to_facul_strategy(strategy_t const & t,
+// convert type: from strategy to facul_strategy_oneside.
+facul_strategy_oneside convert_strategy_to_facul_strategy(strategy const & t,
                                                           gmp_randstate_ptr state)
 {
     facul_strategy_oneside strategy;
@@ -161,7 +159,7 @@ int get_nb_word(int r)
  * length. In fact, i remove the unnecessary computation to reduce the
  * cost of this binary.
  */
-void bench_time_mini(gmp_randstate_t state, tabular_fm & fm, int r)
+void bench_time_mini(gmp_randstate_t state, factoring_method_list & fm, int r)
 {
     // precompute 4 arrays for our bench_time!
     //{{
@@ -202,7 +200,7 @@ void bench_time_mini(gmp_randstate_t state, tabular_fm & fm, int r)
   reduce the cost of this binary.
 */
 
-static void bench_proba_mini(gmp_randstate_t state, tabular_fm & fm,
+static void bench_proba_mini(gmp_randstate_t state, factoring_method_list & fm,
                              unsigned int const * val_p, unsigned int len_val_p,
                              unsigned int len_p_min)
 {
@@ -265,7 +263,7 @@ int main()
     unsigned int const val_factor[4] = {15, 17, 18, 20};
 
     // fm
-    tabular_fm tab;
+    factoring_method_list tab;
     tab.push_back(factoring_method::from_fields(PM1_METHOD, 0, 50, 500));
     tab.push_back(factoring_method::from_fields(PP1_65_METHOD, 0, 70, 700));
     tab.push_back(factoring_method::from_fields(EC_METHOD, BRENT12, 80, 1000));
@@ -274,7 +272,7 @@ int main()
     bench_proba_mini(state, tab, val_factor, len_val_factor, fbb);
 
     // generate some examples of strategies!
-    strategy_t strat1;
+    strategy strat1;
     strat1.add_fm(tab[0]); // pm1
     strat1.add_fm(tab[1]); // pp1
     strat1.add_fm(tab[2]); // ecm
@@ -299,7 +297,7 @@ int main()
     const int param[6] = {
         (int)tab[0].B1(), (int)tab[0].B1(), 1, c, c, 1};
 
-    tabular_fm const tmp = bench_proba_time_pset(
+    factoring_method_list const tmp = bench_proba_time_pset(
         tab[0].method(), tab[0].params.parameterization,
         state, 17, 20, 18 * 3, param);
 
@@ -318,18 +316,18 @@ int main()
     //{{
     strat1.proba = 0.4;
     strat1.time = 40;
-    tabular_strategy strat_r0;
-    tabular_strategy strat_r1;
+    strategy_list strat_r0;
+    strategy_list strat_r1;
 
     // firstly, create the zero strategy!
-    strategy_t zero_st;
+    strategy zero_st;
     zero_st.add_fm(factoring_method::from_fields(PM1_METHOD, 0, 0, 0));
     zero_st.proba = 0.0;
 
     strat_r0.push_back(zero_st);
     strat_r0.push_back(strat1);
     strat_r1.push_back(zero_st);
-    tabular_strategy const res2 = generate_strategy_r0_r1(strat_r0, strat_r1);
+    strategy_list const res2 = generate_strategy_r0_r1(strat_r0, strat_r1);
 
     // check proba + time!
     if (!(res2.size() == 1 && res2[0].proba < EPSILON_DBL &&
@@ -338,7 +336,7 @@ int main()
         return EXIT_FAILURE;
     }
     strat_r1[0].proba = 1.0;
-    tabular_strategy const res3 = generate_strategy_r0_r1(strat_r0, strat_r1);
+    strategy_list const res3 = generate_strategy_r0_r1(strat_r0, strat_r1);
 
     // check proba + time!
     if (!(res3.size() == 2 && res3[0].proba < EPSILON_DBL &&

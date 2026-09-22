@@ -5,10 +5,9 @@
 
 #include <fstream>
 
-#include "finding_good_strategy.hpp"
+#include "select_best_strategies.hpp"
 #include "params.hpp"
 #include "strategy.hpp"
-#include "tab_strategy.hpp"
 #include "macros.h"
 #include "cado_main.hpp"
 #include "utils_cxx.hpp"

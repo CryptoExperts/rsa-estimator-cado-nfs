@@ -14,11 +14,12 @@
 #include "params.hpp"
 #include "facul_ecm.h"
 #include "facul_method.hpp"
-#include "generate_factoring_method.hpp"
+#include "factoring_method_bench.hpp"
 #include "macros.h"
-#include "tab_fm.hpp"
 #include "cado_main.hpp"
 #include "utils_cxx.hpp"
+#include "factoring_method.hpp"
+#include "convex_hull.hpp"
 
 static void declare_usage(cxx_param_list & pl)
 {
@@ -178,7 +179,7 @@ static int main_(int argc, char const * argv[])
                    */
 	}
 
-	tabular_fm const res = (method == NO_METHOD)
+	factoring_method_list const res = (method == NO_METHOD)
 	    ? generate_factoring_methods
 		(state, lb, ub, len_n, opt_ch, param_sieve)
 	    : generate_factoring_methods_mc

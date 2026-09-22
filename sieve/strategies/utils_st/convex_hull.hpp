@@ -1,10 +1,17 @@
-#ifndef CONVEX_HULL_HPP
-#define CONVEX_HULL_HPP
+#ifndef CADO_CONVEX_HULL_HPP
+#define CADO_CONVEX_HULL_HPP
 
 #include <vector>
 
-#include "point.hpp"
-#include "tab_point.hpp"
+/* A point of the frontier: the two coordinates being traded off, and
+ * the index of the element they were read from. */
+struct point {
+    unsigned int number;
+    double x;
+    double y;
+};
+
+using tabular_point = std::vector<point>;
 
 /* The lower convex hull of a set of (x, y) points, walked from the
  * leftmost point rightwards.
@@ -40,4 +47,4 @@ std::vector<T> pareto_reduce(std::vector<T> const & v, XY xy)
     return res;
 }
 
-#endif /* CONVEX_HULL_HPP */
+#endif /* CADO_CONVEX_HULL_HPP */
