@@ -18,7 +18,7 @@
 /*                      To generate numbers n=pq*/
 /************************************************************************/
 
-double *distribution_prime_number(int min, int max);
+std::vector<double> distribution_prime_number(int min, int max);
 
 cxx_mpz generate_prime_factor(gmp_randstate_t state, int lenFact);
 
@@ -26,14 +26,10 @@ cxx_mpz
 generate_composite_integer(gmp_randstate_t state,
 			   int lenFact1, int lenFactall);
 
-int
-select_random_index_according_dist(double const * dist, int len,
-                                   gmp_randstate_ptr state);
-
 cxx_mpz
 generate_composite_integer_interval(gmp_randstate_t state,
-				    double const * dist, int lenFact1_min,
-				    int lenFact1_max, int lenFactall);
+				    std::vector<double> const & dist,
+				    int lenFact1_min, int lenFactall);
 
 /************************************************************************/
 /*                To model our factoring methods                        */

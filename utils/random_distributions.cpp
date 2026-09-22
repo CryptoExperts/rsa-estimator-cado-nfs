@@ -7,12 +7,14 @@
 #include <cstring>
 
 #include <utility>
+#include <vector>
 
 #include <gmp.h>
 
 #include "gmp_aux.h"
-#include "random_distributions.hpp"
+
 #include "macros.h"
+#include "random_distributions.hpp"
 
 #ifndef M_PI
 #error "Uh, on a posix platform, we should have M_PI defined"
@@ -32,6 +34,18 @@ double random_uniform(gmp_randstate_t rstate)
     mpf_clear(x);
     return y;
     */
+}
+
+unsigned int random_categorical(gmp_randstate_t rstate,
+                                std::vector<double> const & pmf)
+{
+    ASSERT_ALWAYS(!pmf.empty());
+    double const draw = random_uniform(rstate);
+    double cumulative = pmf[0];
+    unsigned int i = 0;
+    while (i + 1 < pmf.size() && draw > cumulative)
+        cumulative += pmf[++i];
+    return i;
 }
 
 double random_normal_standard(cxx_gmp_randstate & rstate)

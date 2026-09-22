@@ -4,6 +4,7 @@
 #include <cstdio>
 
 #include <memory>
+#include <vector>
 
 #include "gmp_aux.h"
 
@@ -11,6 +12,11 @@
  */
 
 double random_uniform(gmp_randstate_t rstate);
+
+/* Pick an index in [0, pmf.size()) with probability pmf[i]. The weights
+ * are expected to sum to 1; any shortfall lands on the last index. */
+unsigned int random_categorical(gmp_randstate_t rstate,
+                                std::vector<double> const & pmf);
 
 double random_normal_standard(cxx_gmp_randstate & rstate);
 

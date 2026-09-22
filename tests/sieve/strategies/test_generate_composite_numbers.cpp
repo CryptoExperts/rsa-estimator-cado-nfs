@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "gmp_aux.h"
+#include "random_distributions.hpp"
 #include "factoring_method.hpp"
 
 /*
@@ -25,14 +26,12 @@ int main ()
     double precision = 0.00001;
     int len_p_min = 10;
     int len_p_max = 10;
-    double *dist = distribution_prime_number(len_p_min, len_p_max);
+    auto dist = distribution_prime_number(len_p_min, len_p_max);
     if (dist[0] > (1+precision) || dist[0] < (1-precision))
 	{
 	    fprintf (stderr, "error with the test(1)\n");
-	    free (dist);
 	    return EXIT_FAILURE;
 	}
-    free (dist);
     
     len_p_min = 10;
     len_p_max = 14;
@@ -43,8 +42,7 @@ int main ()
 	    if (dist[i] < dist[i+1])
 		{
 		    fprintf (stderr, "error with the test(2)\n");
-		    free (dist);
-		    return EXIT_FAILURE;
+			    return EXIT_FAILURE;
 		}
 	    check_sum+=dist[i+1];
 	}
@@ -53,7 +51,6 @@ int main ()
 	    fprintf (stderr, "error with the test(3)\n");
             fprintf (stderr, "check_sum=%f precision=%f\n",
                      check_sum, precision);
-	    free (dist);
 	    return EXIT_FAILURE;
 	}
 
@@ -64,7 +61,7 @@ int main ()
     int nb_test = 10000;
     for (int i = 0; i < nb_test; i++)
 	{
-	    int index = select_random_index_according_dist(dist, len, state);
+	    unsigned int index = random_categorical(state, dist);
 	    dist_test[index]+=1;
 	}
     //check the similarity!!!
@@ -79,9 +76,8 @@ int main ()
                 fprintf (stderr, "dist_test[i]/nb_test - dist[i]=%f\n",
                          dist_test[i]/nb_test - dist[i]);
                 fprintf (stderr, "precision=%f\n", precision);
-		free (dist);
+
 		return EXIT_FAILURE;
 	    }
-    free (dist);
     return EXIT_SUCCESS;
 }

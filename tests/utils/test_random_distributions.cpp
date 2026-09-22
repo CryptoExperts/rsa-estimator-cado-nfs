@@ -200,6 +200,38 @@ static void test_arbitrary(cxx_gmp_randstate & rstate, unsigned long iter)
     }
 }
 
+/* Draw from a known categorical distribution and check that the observed
+ * frequencies match it, and that the degenerate cases behave. */
+static void test_random_categorical(cxx_gmp_randstate & rstate,
+                                    unsigned long iter)
+{
+    std::vector<double> const pmf {0.5, 0.25, 0.125, 0.125};
+
+    std::vector<unsigned long> seen(pmf.size(), 0);
+    for (unsigned long i = 0; i < iter; i++) {
+        unsigned int const k = random_categorical(rstate, pmf);
+        ASSERT_ALWAYS(k < pmf.size());
+        seen[k]++;
+    }
+    for (size_t k = 0; k < pmf.size(); k++) {
+        double const observed = double(seen[k]) / double(iter);
+        /* a few standard deviations of a binomial with n = iter */
+        double const tol = 5 * sqrt(pmf[k] * (1 - pmf[k]) / double(iter));
+        ASSERT_ALWAYS(fabs(observed - pmf[k]) < tol);
+    }
+
+    /* a single outcome is always picked */
+    for (unsigned long i = 0; i < 16; i++)
+        ASSERT_ALWAYS(random_categorical(rstate, {1.0}) == 0);
+
+    /* weights that fall short of 1 put the remainder on the last index,
+     * rather than running off the end */
+    for (unsigned long i = 0; i < 1000; i++)
+        ASSERT_ALWAYS(random_categorical(rstate, {0.0, 0.0}) == 1);
+
+    fmt::print("checks passed\n");
+}
+
 int main(int argc, char const * argv[])
 {
     unsigned long iter = 20000;
@@ -214,6 +246,8 @@ int main(int argc, char const * argv[])
     test_random_normal_constrained(rstate, 4242.0, 1717.0, 0, ULONG_MAX, iter,
                                    2); // F->ncols);
     test_random_poisson(rstate, 4242.0, ULONG_MAX, iter, 2);
+
+    test_random_categorical(rstate, iter);
 
     test_arbitrary(rstate, iter);
 

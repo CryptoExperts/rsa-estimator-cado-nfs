@@ -52,13 +52,12 @@ double const BENCH_MIN_PROBA = 0.03;
   this function allows to compute an array with the probability of
   scoring of each size of prime number in [min, ..., max].
  */
-double * distribution_prime_number(int min, int max)
+std::vector<double> distribution_prime_number(int min, int max)
 {
     int const len = max - min + 1;
     ASSERT(len >= 0);
 
-    double * tab = (double *)malloc(len * sizeof(double));
-    ASSERT(tab != nullptr);
+    std::vector<double> tab(len);
 
     unsigned long elem = pow(2, min);
     int log_elem = min;
@@ -124,33 +123,18 @@ cxx_mpz generate_composite_integer(gmp_randstate_t state, int lenFact1,
     return res;
 }
 
-int select_random_index_according_dist(double const * dist, int len,
-                                      gmp_randstate_ptr state)
-{
-    double const alea = random_uniform(state);
-    int i = 0;
-    double bound = dist[0];
-    while (i < (len - 1) && alea > bound) {
-        i++;
-        bound += dist[i];
-    }
-    return i;
-}
-
 /*
   This function generates in 'res' a random composite number of 'lenFactall'
   bits with a prime factor where this size depends to the distrubution
   of prime numbers (in 'dist')!
 */
 cxx_mpz generate_composite_integer_interval(gmp_randstate_t state,
-                                            double const * dist,
-                                            int lenFact1_min,
-                                            int lenFact1_max, int lenFactall)
+                                            std::vector<double> const & dist,
+                                            int lenFact1_min, int lenFactall)
 {
-    int const len = lenFact1_max - lenFact1_min + 1;
-    int const index = select_random_index_according_dist(dist, len, state);
-    return generate_composite_integer(state, lenFact1_min + index, lenFactall);
-    // return lenFact1_min + index;
+    unsigned int const index = random_categorical(state, dist);
+    return generate_composite_integer(state, lenFact1_min + int(index),
+                                      lenFactall);
 }
 
 /************************************************************************/
@@ -480,15 +464,15 @@ factoring_method_list bench_proba_time_pset(facul_method_code method,
     //{{Will contain the our composite integers!
     int const nb_test_max = 10000;
     std::vector<cxx_mpz> N;
-    double * disp = distribution_prime_number(len_p_min, len_p_max);
+    auto const disp = distribution_prime_number(len_p_min, len_p_max);
     N.reserve(nb_test_max);
     for (int i = 0; i < nb_test_max; i++) {
         /* generation of the integers N[i] (which will be
            factoring). To avoid to waste time, we precompute these
            values only one time
         */
-        N.push_back(generate_composite_integer_interval(state, disp, len_p_min,
-                                                        len_p_max, len_n));
+        N.push_back(
+            generate_composite_integer_interval(state, disp, len_p_min, len_n));
     }
     //}}
 
@@ -528,9 +512,6 @@ factoring_method_list bench_proba_time_pset(facul_method_code method,
             B2 = B1 * c;
         }
     }
-    // free
-    free(disp);
-
     return tab_fusion;
 }
 
