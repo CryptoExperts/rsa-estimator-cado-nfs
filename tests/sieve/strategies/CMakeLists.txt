@@ -2,8 +2,8 @@ set (SUF_SRC ${CADO_NFS_SOURCE_DIR}/sieve/strategies)
 
 set (SUF_UTILS ${SUF_SRC}/utils_st/)
 set (SRC_UTILS
-  ${SUF_UTILS}convex_hull.cpp ${SUF_UTILS}factoring_method.cpp
-  ${SUF_UTILS}strategy.cpp ${SUF_UTILS}factorization_pattern.cpp)
+  ${SUF_UTILS}convex_hull.cpp ${SUF_UTILS}cofactoring_method.cpp
+  ${SUF_UTILS}cofactoring_strategy.cpp ${SUF_UTILS}factorization_pattern.cpp)
 
 set (LIB_EXEC m facul utils)
 
@@ -22,11 +22,11 @@ cado_define_test(
 
 if (HAVE_REGEX_H)
 cado_define_test(test_generate_composite_numbers.cpp
-  ${SUF_SRC}/factoring_method_bench.cpp ${SRC_UTILS}
+  ${SUF_SRC}/cofactoring_method_bench.cpp ${SRC_UTILS}
   LIBRARIES ${LIB_EXEC})
 
 cado_define_test(test_generate_strategies.cpp
-  ${SUF_SRC}/factoring_method_bench.cpp
+  ${SUF_SRC}/cofactoring_method_bench.cpp
   ${SUF_SRC}/build_strategies.cpp
   ${SUF_SRC}/factorization_patterns.cpp
   ${SRC_UTILS}
@@ -34,12 +34,12 @@ cado_define_test(test_generate_strategies.cpp
   TIMEOUT 80)
 
 cado_define_test(test_filtering.cpp
-  ${SUF_SRC}/factoring_method_bench.cpp
+  ${SUF_SRC}/cofactoring_method_bench.cpp
   ${SRC_UTILS}
   LIBRARIES ${LIB_EXEC})
 
 cado_define_test(test_benchfm.cpp
-  ${SUF_SRC}/factoring_method_bench.cpp
+  ${SUF_SRC}/cofactoring_method_bench.cpp
   ${SRC_UTILS}
   LIBRARIES ${LIB_EXEC})
 

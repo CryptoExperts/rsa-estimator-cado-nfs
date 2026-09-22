@@ -19,28 +19,29 @@
 #include "facul_ecm.h"
 #include "facul_method.hpp"
 #include "facul_strategies.hpp"
-#include "factoring_method.hpp"
-#include "factoring_method_bench.hpp"
+#include "cofactoring_method.hpp"
+#include "cofactoring_method_bench.hpp"
 #include "build_strategies.hpp"
 #include "macros.h"
 #include "random_distributions.hpp"
-#include "strategy.hpp"
+#include "cofactoring_strategy.hpp"
 #include "fmt/base.h"
 #include "timing.h"
 
 static double EPSILON_DBL = LDBL_EPSILON;
 
 // convert type: from strategy to facul_strategy_oneside.
-facul_strategy_oneside convert_strategy_to_facul_strategy(strategy const & t,
+facul_strategy_oneside convert_strategy_to_facul_strategy(cofactoring_strategy const & t,
                                                           gmp_randstate_ptr state)
 {
-    facul_strategy_oneside strategy;
+    facul_strategy_oneside cofactoring_strategy;
 
-    strategy.lpb = UINT_MAX;
-    strategy.BB = 0;
-    strategy.BBB = 0;
+    cofactoring_strategy.lpb = UINT_MAX;
+    cofactoring_strategy.BB = 0;
+    cofactoring_strategy.BBB = 0;
 
-    for (auto const & fm : t.tab_fm) {
+    for (auto const & step : t.steps) {
+        auto const & fm = step.method;
         auto const method = fm.params.method;
         auto const curve = fm.params.parameterization;
         unsigned long const B1 = fm.params.B1;
@@ -49,7 +50,7 @@ facul_strategy_oneside convert_strategy_to_facul_strategy(strategy const & t,
         int const verbose = 0;
         if (method == PM1_METHOD || method == PP1_27_METHOD ||
             method == PP1_65_METHOD) {
-            strategy.methods.emplace_back(
+            cofactoring_strategy.methods.emplace_back(
                 facul_method::parameters(method, B1, B2), verbose);
         } else if (method == EC_METHOD) {
             /* the same sigma range as generate_fm(), which uses BOUND_SIGMA */
@@ -57,17 +58,17 @@ facul_strategy_oneside convert_strategy_to_facul_strategy(strategy const & t,
                 curve == MONTY16 ? 1 : (2 + gmp_urandomm_ui(state, 15));
             int const extra_primes = 0;
 
-            strategy.methods.emplace_back(
+            cofactoring_strategy.methods.emplace_back(
                 facul_method::parameters(method, B1, B2, curve, sigma,
                                          extra_primes),
                 verbose);
         } else {
             exit(EXIT_FAILURE);
         }
-        ASSERT_ALWAYS(strategy.methods.back().plan != nullptr);
+        ASSERT_ALWAYS(cofactoring_strategy.methods.back().plan != nullptr);
     }
 
-    return strategy;
+    return cofactoring_strategy;
 }
 
 /* Given an list of decompositions, together with their population count,
@@ -95,7 +96,7 @@ static factorization_pattern pick_decomp_uniform(factorization_pattern_list cons
   duplicated in sieve/strategies/test_strategy_cado.cpp ?? XXX
  */
 weighted_success bench_proba_time_st(gmp_randstate_t state,
-                                     facul_strategy_oneside const & strategy,
+                                     facul_strategy_oneside const & cofactoring_strategy,
                                      factorization_pattern_list const & init_tab, int r,
                                      int lpb)
 {
@@ -116,7 +117,7 @@ weighted_success bench_proba_time_st(gmp_randstate_t state,
         cxx_mpz const N = generate_composite_integer(state, d[0], r);
 
         auto const starttime = microseconds();
-        facul_result const f = facul(N, strategy);
+        facul_result const f = facul(N, cofactoring_strategy);
         auto const endtime = microseconds();
 
         /* time += (end_test.tv_sec - st_test.tv_sec)*1000000L */
@@ -151,7 +152,7 @@ weighted_success bench_proba_time_st(gmp_randstate_t state,
 
 int get_nb_word(int r)
 {
-    return (int) factoring_method::time_index((unsigned int) r);
+    return (int) cofactoring_method::time_index((unsigned int) r);
 }
 
 /*
@@ -159,7 +160,7 @@ int get_nb_word(int r)
  * length. In fact, i remove the unnecessary computation to reduce the
  * cost of this binary.
  */
-void bench_time_mini(gmp_randstate_t state, factoring_method_list & fm, int r)
+void bench_time_mini(gmp_randstate_t state, cofactoring_method_list & fm, int r)
 {
     // precompute 4 arrays for our bench_time!
     //{{
@@ -200,7 +201,7 @@ void bench_time_mini(gmp_randstate_t state, factoring_method_list & fm, int r)
   reduce the cost of this binary.
 */
 
-static void bench_proba_mini(gmp_randstate_t state, factoring_method_list & fm,
+static void bench_proba_mini(gmp_randstate_t state, cofactoring_method_list & fm,
                              unsigned int const * val_p, unsigned int len_val_p,
                              unsigned int len_p_min)
 {
@@ -263,19 +264,19 @@ int main()
     unsigned int const val_factor[4] = {15, 17, 18, 20};
 
     // fm
-    factoring_method_list tab;
-    tab.push_back(factoring_method::from_fields(PM1_METHOD, 0, 50, 500));
-    tab.push_back(factoring_method::from_fields(PP1_65_METHOD, 0, 70, 700));
-    tab.push_back(factoring_method::from_fields(EC_METHOD, BRENT12, 80, 1000));
+    cofactoring_method_list tab;
+    tab.push_back(cofactoring_method::from_fields(PM1_METHOD, 0, 50, 500));
+    tab.push_back(cofactoring_method::from_fields(PP1_65_METHOD, 0, 70, 700));
+    tab.push_back(cofactoring_method::from_fields(EC_METHOD, BRENT12, 80, 1000));
 
     // bench our method
     bench_proba_mini(state, tab, val_factor, len_val_factor, fbb);
 
     // generate some examples of strategies!
-    strategy strat1;
-    strat1.add_fm(tab[0]); // pm1
-    strat1.add_fm(tab[1]); // pp1
-    strat1.add_fm(tab[2]); // ecm
+    cofactoring_strategy strat1;
+    strat1.add(tab[0]); // pm1
+    strat1.add(tab[1]); // pp1
+    strat1.add(tab[2]); // ecm
     const double prob1 = compute_proba_strategy(init_tab, strat1, fbb, lpb);
 
     // Create our strategy to use facul().
@@ -297,14 +298,14 @@ int main()
     const int param[6] = {
         (int)tab[0].B1(), (int)tab[0].B1(), 1, c, c, 1};
 
-    factoring_method_list const tmp = bench_proba_time_pset(
+    cofactoring_method_list const tmp = bench_proba_time_pset(
         tab[0].method(), tab[0].params.parameterization,
         state, 17, 20, 18 * 3, param);
 
     /*check this probability: the probability to find a prime number
     of length 17 or 18 bits must be more than this to find 18 bits and
     less than this for 18 bits.*/
-    factoring_method const & pm1_bis = tmp[1];
+    cofactoring_method const & pm1_bis = tmp[1];
     if (pm1_bis.proba[0] < tab[0].proba[20 - fbb] ||
         pm1_bis.proba[0] > tab[0].proba[17 - fbb]) {
         fmt::print(stderr, "error with the test(2)\n");
@@ -316,18 +317,18 @@ int main()
     //{{
     strat1.proba = 0.4;
     strat1.time = 40;
-    strategy_list strat_r0;
-    strategy_list strat_r1;
+    cofactoring_strategy_list strat_r0;
+    cofactoring_strategy_list strat_r1;
 
     // firstly, create the zero strategy!
-    strategy zero_st;
-    zero_st.add_fm(factoring_method::from_fields(PM1_METHOD, 0, 0, 0));
+    cofactoring_strategy zero_st;
+    zero_st.add(cofactoring_method::from_fields(PM1_METHOD, 0, 0, 0));
     zero_st.proba = 0.0;
 
     strat_r0.push_back(zero_st);
     strat_r0.push_back(strat1);
     strat_r1.push_back(zero_st);
-    strategy_list const res2 = generate_strategy_r0_r1(strat_r0, strat_r1);
+    cofactoring_strategy_list const res2 = generate_strategy_r0_r1(strat_r0, strat_r1);
 
     // check proba + time!
     if (!(res2.size() == 1 && res2[0].proba < EPSILON_DBL &&
@@ -336,7 +337,7 @@ int main()
         return EXIT_FAILURE;
     }
     strat_r1[0].proba = 1.0;
-    strategy_list const res3 = generate_strategy_r0_r1(strat_r0, strat_r1);
+    cofactoring_strategy_list const res3 = generate_strategy_r0_r1(strat_r0, strat_r1);
 
     // check proba + time!
     if (!(res3.size() == 2 && res3[0].proba < EPSILON_DBL &&

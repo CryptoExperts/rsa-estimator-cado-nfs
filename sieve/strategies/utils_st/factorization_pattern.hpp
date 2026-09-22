@@ -7,7 +7,7 @@
 
 #include "fmt/base.h"
 #include "fmt/ostream.h"
-#include "strategy.hpp"
+#include "cofactoring_strategy.hpp"
 
 /* One way a cofactor can factor, described only by the sizes involved:
  * the bit size of each of its prime factors, and an estimate of how many

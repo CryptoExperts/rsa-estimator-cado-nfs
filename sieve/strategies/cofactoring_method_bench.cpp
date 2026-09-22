@@ -16,11 +16,11 @@
 #include "cxx_mpz.hpp"
 #include "facul.hpp"
 #include "facul_ecm.h"
-#include "factoring_method.hpp"
-#include "factoring_method_bench.hpp"
+#include "cofactoring_method.hpp"
+#include "cofactoring_method_bench.hpp"
 #include "random_distributions.hpp"
 #include "macros.h"
-#include "strategy.hpp"
+#include "cofactoring_strategy.hpp"
 #include "arith/modredc_15ul.h" // MODREDC15UL_MAXBITS
 #include "arith/modredc_2ul2.h" // MODREDC2UL2_MAXBITS
 #include "arith/modredc_ul.h"   // MODREDCUL_MAXBITS
@@ -171,10 +171,10 @@ facul_strategy_oneside generate_fm(facul_method_code method, unsigned long B1,
 /*
   This function collects the probability of success to find a prime number
   (of 'len_p' bits) in a composite number (of 'len_n' bits)
-  with the strategy.
+  with this method.
 */
 
-double bench_proba_fm(facul_strategy_oneside const & strategy,
+double bench_proba_fm(facul_strategy_oneside const & method,
                       gmp_randstate_t state, unsigned long len_p,
                       unsigned long len_n, std::vector<cxx_mpz> & N,
                       size_t nb_test_max)
@@ -185,7 +185,7 @@ double bench_proba_fm(facul_strategy_oneside const & strategy,
 
     while (nb_success < nb_success_max && (nb_test < nb_test_max)) {
         /*
-           f will contain the prime factor of N that the strategy
+           f will contain the prime factor of N that the method
            found.  Note that N is composed by two prime factors by the
            previous function.
         */
@@ -193,7 +193,7 @@ double bench_proba_fm(facul_strategy_oneside const & strategy,
         if (nb_test == N.size())
             N.push_back(generate_composite_integer(state, len_p, len_n));
 
-        auto res = facul(N[nb_test], strategy);
+        auto res = facul(N[nb_test], method);
 
         nb_success += res.status != FACUL_MAYBE;
         nb_test++;
@@ -226,7 +226,7 @@ double bench_time_fm_onelength(facul_strategy_oneside const & method,
   from 'len_p_min' until the probability become null.
 */
 
-void bench_proba(gmp_randstate_t state, factoring_method_list & fm, int len_p_min,
+void bench_proba(gmp_randstate_t state, cofactoring_method_list & fm, int len_p_min,
                  int p_max, size_t nb_test_max)
 {
     if (p_max == 0)
@@ -266,7 +266,7 @@ void bench_proba(gmp_randstate_t state, factoring_method_list & fm, int len_p_mi
   bits size (MODREDCUL_MAXBITS, MODREDC15UL_MAXBITS,
   MODREDC2UL2_MAXBITS and MODREDC2UL2_MAXBITS+30).
 */
-void bench_time(gmp_randstate_t state, factoring_method_list & fm, size_t nb_test)
+void bench_time(gmp_randstate_t state, cofactoring_method_list & fm, size_t nb_test)
 {
     if (nb_test == 0)
         nb_test = 100000;
@@ -393,11 +393,11 @@ int * choice_parameters(facul_method_code method, int len_p_min)
 }
 
 /*
-  This function allows to compute the probability and the time of a strategy
+  This function allows to compute the probability and the time of a method
   to find a prime number in an interval [2**len_p_min, 2**len_p_max].
 */
 static weighted_success
-bench_proba_time_pset_onefm(facul_strategy_oneside const & strategy,
+bench_proba_time_pset_onefm(facul_strategy_oneside const & method,
                             std::vector<cxx_mpz> & N, size_t nb_test_max)
 {
     size_t nb_succes_lim = 1000, nb_succes = 0;
@@ -412,7 +412,7 @@ bench_proba_time_pset_onefm(facul_strategy_oneside const & strategy,
         // computes the the time of execution
         f.clear();
         ASSERT_ALWAYS(nb_test < N.size());
-        auto f = facul(N[nb_test], strategy);
+        auto f = facul(N[nb_test], method);
         nb_succes += f.status != FACUL_MAYBE;
         nb_test++;
     }
@@ -430,7 +430,7 @@ bench_proba_time_pset_onefm(facul_strategy_oneside const & strategy,
   given by 'param_region' or, if it's equal to nullptr, use the default sieve.
 */
 
-factoring_method_list bench_proba_time_pset(facul_method_code method,
+cofactoring_method_list bench_proba_time_pset(facul_method_code method,
                                      ec_parameterization_t curve,
                                      gmp_randstate_t state, int len_p_min,
                                      int len_p_max, int len_n,
@@ -476,11 +476,11 @@ factoring_method_list bench_proba_time_pset(facul_method_code method,
     }
     //}}
 
-    factoring_method_list tab_fusion;
+    cofactoring_method_list tab_fusion;
 
     // add zero method
     {
-        factoring_method z = factoring_method::from_fields(method, curve, 0, 0);
+        cofactoring_method z = cofactoring_method::from_fields(method, curve, 0, 0);
         z.len_p_min = len_p_min;
         z.proba = {0};
         z.time = {0};
@@ -501,8 +501,8 @@ factoring_method_list bench_proba_time_pset(facul_method_code method,
                 bench_proba_time_pset_onefm(fm, N, nb_test_max);
             proba = res.prob;
 
-            factoring_method elem =
-                factoring_method::from_fields(method, curve, B1, B2);
+            cofactoring_method elem =
+                cofactoring_method::from_fields(method, curve, B1, B2);
             elem.len_p_min = len_p_min;
             elem.proba = {proba};
             elem.time = {res.time};
@@ -526,14 +526,14 @@ factoring_method_list bench_proba_time_pset(facul_method_code method,
   region of parameters for B1 and B2. Note that an option 'opt_ch'
   allows to apply the selection by convex hull.
 */
-factoring_method_list generate_factoring_methods_mc(
+cofactoring_method_list generate_factoring_methods_mc(
     gmp_randstate_t state, int len_p_min, int len_p_max, int len_n,
     facul_method_code method, ec_parameterization_t curve, int opt_ch,
     int const * param_sieve)
 {
     ASSERT(len_p_min <= len_p_max);
 
-    factoring_method_list collect = bench_proba_time_pset(
+    cofactoring_method_list collect = bench_proba_time_pset(
         method, curve, state, len_p_min, len_p_max, len_n, param_sieve);
 
     if (opt_ch)
@@ -546,12 +546,12 @@ factoring_method_list generate_factoring_methods_mc(
   for each one of our functions.
 */
 
-factoring_method_list generate_factoring_methods(gmp_randstate_t state, int len_p_min,
+cofactoring_method_list generate_factoring_methods(gmp_randstate_t state, int len_p_min,
                                       int len_p_max, int len_n, int opt_ch,
                                       int const * param_sieve)
 {
 
-    factoring_method_list gfm;
+    cofactoring_method_list gfm;
 
     // we begin by the first method:
     int ind_method = 0;
@@ -563,7 +563,7 @@ factoring_method_list generate_factoring_methods(gmp_randstate_t state, int len_
 
         printf("method = %d, curve = %d\n", method[ind_method],
                curve[ind_curve]);
-        factoring_method_list const res = generate_factoring_methods_mc(
+        cofactoring_method_list const res = generate_factoring_methods_mc(
             state, len_p_min, len_p_max, len_n, method[ind_method],
             curve[ind_curve], opt_ch, param_sieve);
 
@@ -586,13 +586,13 @@ factoring_method_list generate_factoring_methods(gmp_randstate_t state, int len_
   This function collects factoring methods from the file 'file_in'
   and make a selection by convex hull and prints them in file_out.
  */
-factoring_method_list convex_hull_from_file(std::istream & in, std::ostream & out)
+cofactoring_method_list convex_hull_from_file(std::istream & in, std::ostream & out)
 {
-    factoring_method_list all_st;
+    cofactoring_method_list all_st;
     if (!(in >> all_st))
         throw cado::error("Cannot read the factoring methods");
 
-    factoring_method_list res = convex_hull_fm(all_st);
+    cofactoring_method_list res = convex_hull_fm(all_st);
 
     if (!(out << res))
         throw cado::error("Cannot write the factoring methods");
@@ -610,7 +610,7 @@ methods of differents probabilities. With a classic version, the
 remaining methods tend to have very high probabilities, and it's not
 necessarily that we want!
 */
-factoring_method_list filtering(factoring_method_list const & tab, int final_nb_methods)
+cofactoring_method_list filtering(cofactoring_method_list const & tab, int final_nb_methods)
 {
     size_t const nb_methods = tab.size();
 
@@ -620,11 +620,11 @@ factoring_method_list filtering(factoring_method_list const & tab, int final_nb_
      * index, not from a bit size; with the usual ten-odd probabilities
      * that always lands on time[0]. It is kept that way, clamped to what
      * time[] actually holds. */
-    auto tradeoff = [](factoring_method const & el) {
+    auto tradeoff = [](cofactoring_method const & el) {
         std::vector<double> c(el.proba.size());
         for (size_t p = 0; p < el.proba.size(); p++) {
             if (el.proba[p] > EPSILON_DBL) {
-                size_t i = factoring_method::time_index((unsigned int) p);
+                size_t i = cofactoring_method::time_index((unsigned int) p);
                 if (i >= el.time.size())
                     i = el.time.size() - 1;
                 c[p] = el.time[i] / el.proba[p];
@@ -691,7 +691,7 @@ factoring_method_list filtering(factoring_method_list const & tab, int final_nb_
                 break;
             if (is_removed[a] != 0 || is_removed[b] != 0)
                 continue;
-            auto ratio_of = [](factoring_method const & el) {
+            auto ratio_of = [](cofactoring_method const & el) {
                 return el.proba[0] < EPSILON_DBL ? 0 : el.time[0] / el.proba[0];
             };
             if (ratio_of(tab[a]) > ratio_of(tab[b])) {
@@ -708,7 +708,7 @@ factoring_method_list filtering(factoring_method_list const & tab, int final_nb_
                 x = 0;
     }
 
-    factoring_method_list res;
+    cofactoring_method_list res;
     for (size_t i = 0; i < nb_methods; i++)
         if (is_removed[i] != -1)
             res.push_back(tab[i]);
@@ -724,9 +724,9 @@ factoring_method_list filtering(factoring_method_list const & tab, int final_nb_
 
 /* The factoring methods on the trade-off frontier: those for which no
  * other method is both more likely to succeed and faster. */
-factoring_method_list convex_hull_fm(factoring_method_list const & t)
+cofactoring_method_list convex_hull_fm(cofactoring_method_list const & t)
 {
-    return pareto_reduce(t, [](factoring_method const & fm) {
+    return pareto_reduce(t, [](cofactoring_method const & fm) {
         return std::make_pair(fm.proba[0], fm.time[0]);
     });
 }

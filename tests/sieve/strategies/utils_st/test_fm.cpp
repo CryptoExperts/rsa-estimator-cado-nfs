@@ -7,32 +7,32 @@
 
 #include "fmt/base.h"
 
-#include "factoring_method.hpp"
+#include "cofactoring_method.hpp"
 #include "gmp_aux.h"
 #include "macros.h"
 #include "random_distributions.hpp"
 
-static factoring_method make(unsigned long method, unsigned long curve,
+static cofactoring_method make(unsigned long method, unsigned long curve,
                              unsigned long B1, unsigned long B2,
                              std::vector<double> proba,
                              std::vector<double> time)
 {
-    factoring_method fm =
-        factoring_method::from_fields(method, curve, B1, B2);
+    cofactoring_method fm =
+        cofactoring_method::from_fields(method, curve, B1, B2);
     fm.len_p_min = 20;
     fm.proba = std::move(proba);
     fm.time = std::move(time);
     return fm;
 }
 
-static bool same(factoring_method const & a, factoring_method const & b)
+static bool same(cofactoring_method const & a, cofactoring_method const & b)
 {
     return a.same_method_as(b) && a.len_p_min == b.len_p_min &&
            a.proba == b.proba && a.time == b.time;
 }
 
 /* is the table sorted the way sort_by_proba() promises? */
-static bool is_sorted_by_proba(factoring_method_list const & t)
+static bool is_sorted_by_proba(cofactoring_method_list const & t)
 {
     for (size_t i = 0; i + 1 < t.size(); i++)
         if (fm_compare_by_proba(t[i], t[i + 1]) > 0)
@@ -87,7 +87,7 @@ int main()
 
     /* round trip through the stream operators */
     {
-        factoring_method_list t;
+        cofactoring_method_list t;
         t.push_back(make(PM1_METHOD, 0, 315, 2205, {0.5, 0.25}, {1, 2, 3, 4}));
         t.push_back(make(EC_METHOD, MONTY12, 105, 3255, {0.9}, {5}));
         t.push_back(make(EC_METHOD, MONTY16, 0, 0, {0}, {0}));
@@ -95,7 +95,7 @@ int main()
         std::ostringstream os;
         os << t;
 
-        factoring_method_list back;
+        cofactoring_method_list back;
         std::istringstream is(os.str());
         if (!(is >> back))
             fail("could not read back what we just wrote");
@@ -113,7 +113,7 @@ int main()
         std::istringstream is("# a comment, with 123 digits in it\n"
                               "1 0 315 2205 | 20 0.500000 | 1.000000 |\n"
                               "# another one\n");
-        factoring_method_list t;
+        cofactoring_method_list t;
         if (!(is >> t))
             fail("a comment line made the reader fail");
         if (t.size() != 1)
@@ -123,14 +123,14 @@ int main()
     /* malformed input fails the stream rather than killing the process */
     {
         std::istringstream is("1 0 315 2205 | 20 0.5 ; 1.0 |\n");
-        factoring_method_list t;
+        cofactoring_method_list t;
         if (is >> t)
             fail("a malformed record was accepted");
     }
 
     /* extract_fm_method picks one family */
     {
-        factoring_method_list t;
+        cofactoring_method_list t;
         t.push_back(make(PM1_METHOD, 0, 315, 2205, {0.5}, {1}));
         t.push_back(make(EC_METHOD, MONTY12, 105, 3255, {0.9}, {1}));
         t.push_back(make(EC_METHOD, MONTY16, 105, 3255, {0.9}, {1}));
@@ -146,7 +146,7 @@ int main()
 
     /* sorting */
     {
-        factoring_method_list t;
+        cofactoring_method_list t;
         t.push_back(make(PM1_METHOD, 0, 315, 2205, {0.9, 0.8, 0.7, 0.6, 0.3}, {1}));
         t.push_back(make(PM1_METHOD, 0, 315, 2205, {0.8999, 0.8001, 0.6999, 0.55, 0.2999}, {1}));
         t.push_back(make(PM1_METHOD, 0, 315, 2205, {0.5, 0.399, 0.19, 0.0006, 0.00003}, {1}));

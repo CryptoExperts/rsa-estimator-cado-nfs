@@ -4,18 +4,18 @@ include_directories (${CMAKE_CURRENT_BINARY_DIR})
 
 set (SUF_UTILS utils_st/)
 set (SRC_UTILS
-    ${SUF_UTILS}convex_hull.cpp ${SUF_UTILS}factoring_method.cpp
-    ${SUF_UTILS}strategy.cpp)
+    ${SUF_UTILS}convex_hull.cpp ${SUF_UTILS}cofactoring_method.cpp
+    ${SUF_UTILS}cofactoring_strategy.cpp)
 
 set (SRC_PATTERNS
     factorization_patterns.cpp ${SUF_UTILS}factorization_pattern.cpp)
 
 set (LIB_EXEC facul utils)
 
-add_executable(gfm gfm.cpp factoring_method_bench.cpp ${SRC_UTILS})
+add_executable(gfm gfm.cpp cofactoring_method_bench.cpp ${SRC_UTILS})
 target_link_libraries(gfm PRIVATE ${LIB_EXEC})
 
-add_executable(benchfm benchfm.cpp factoring_method_bench.cpp ${SRC_UTILS})
+add_executable(benchfm benchfm.cpp cofactoring_method_bench.cpp ${SRC_UTILS})
 target_link_libraries(benchfm PRIVATE ${LIB_EXEC})
 
 add_executable(gst 

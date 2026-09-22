@@ -5,11 +5,11 @@ include_directories(${CADO_NFS_SOURCE_DIR})
 include_directories(${CADO_NFS_SOURCE_DIR}/sieve/ecm)
 include_directories(${CADO_NFS_SOURCE_DIR}/sieve)
 
-cado_define_test(test_fm.cpp ${SUF_SRC}factoring_method.cpp
+cado_define_test(test_fm.cpp ${SUF_SRC}cofactoring_method.cpp
   LIBRARIES utils)
 
 cado_define_test(test_strategy.cpp
-  ${SUF_SRC}strategy.cpp ${SUF_SRC}factoring_method.cpp
+  ${SUF_SRC}cofactoring_strategy.cpp ${SUF_SRC}cofactoring_method.cpp
   LIBRARIES utils)
 
 cado_define_test(test_decomp.cpp ${SUF_SRC}factorization_pattern.cpp

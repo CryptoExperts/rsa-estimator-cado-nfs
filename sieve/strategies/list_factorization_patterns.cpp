@@ -13,7 +13,7 @@
 #include "factorization_pattern.hpp"
 #include "factorization_patterns.hpp"
 #include "params.hpp"
-#include "strategy.hpp"
+#include "cofactoring_strategy.hpp"
 
 static void declare_usage(cxx_param_list & pl)
 {

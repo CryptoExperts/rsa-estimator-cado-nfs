@@ -4,7 +4,7 @@
 #include <ostream>
 
 #include "factorization_pattern.hpp"
-#include "strategy.hpp"
+#include "cofactoring_strategy.hpp"
 
 /* The ways a cofactor of mfb bits, with no prime factor below lim, can
  * factor -- each with an estimate of how many such cofactors factor that

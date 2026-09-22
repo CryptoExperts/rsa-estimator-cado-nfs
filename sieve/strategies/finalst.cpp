@@ -7,7 +7,7 @@
 
 #include "select_best_strategies.hpp"
 #include "params.hpp"
-#include "strategy.hpp"
+#include "cofactoring_strategy.hpp"
 #include "macros.h"
 #include "cado_main.hpp"
 #include "utils_cxx.hpp"

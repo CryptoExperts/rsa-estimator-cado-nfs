@@ -8,24 +8,24 @@
 
 #include "fmt/base.h"
 
-#include "strategy.hpp"
+#include "cofactoring_strategy.hpp"
 #include "utils_cxx.hpp"
 
-std::ostream & operator<<(std::ostream & os, strategy const & s)
+std::ostream & operator<<(std::ostream & os, cofactoring_strategy const & s)
 {
-    for (size_t i = 0; i < s.tab_fm.size(); i++) {
-        auto const & p = s.tab_fm[i].params;
+    for (auto const & step: s.steps) {
+        auto const & p = step.method.params;
         os << p.method << ' ' << p.parameterization << ' ' << p.B1 << ' '
-           << p.B2 << ' ' << s.side_of(i) << '\n';
+           << p.B2 << ' ' << step.side << '\n';
     }
     os << fmt::format("Probability: {:.10f}\n", s.proba);
     os << fmt::format("Time: {:f}\n", s.time);
     return os;
 }
 
-std::istream & operator>>(std::istream & is, strategy & s)
+std::istream & operator>>(std::istream & is, cofactoring_strategy & s)
 {
-    strategy r;
+    cofactoring_strategy r;
 
     for (;;) {
         is >> std::ws;
@@ -40,7 +40,7 @@ std::istream & operator>>(std::istream & is, strategy & s)
         int side;
         if (!(is >> side))
             return is;
-        r.add_fm(factoring_method::from_fields(m[0], m[1], m[2], m[3]), side);
+        r.add(cofactoring_method::from_fields(m[0], m[1], m[2], m[3]), side);
     }
 
     if (!(is >> std::ws >> expect("Probability:") >> r.proba))
@@ -52,14 +52,15 @@ std::istream & operator>>(std::istream & is, strategy & s)
     return is;
 }
 
-std::ostream & operator<<(std::ostream & os, strategy_list const & t)
+std::ostream & operator<<(std::ostream & os,
+                          cofactoring_strategy_list const & t)
 {
     for (auto const & s: t)
         os << s;
     return os;
 }
 
-std::istream & operator>>(std::istream & is, strategy_list & t)
+std::istream & operator>>(std::istream & is, cofactoring_strategy_list & t)
 {
     for (;;) {
         is >> std::ws;
@@ -67,7 +68,7 @@ std::istream & operator>>(std::istream & is, strategy_list & t)
             break;
         if (!is.good())
             return is;
-        strategy s;
+        cofactoring_strategy s;
         if (!(is >> s))
             return is;
         t.push_back(std::move(s));

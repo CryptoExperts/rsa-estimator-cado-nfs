@@ -5,12 +5,12 @@
 
 #include "fmt/base.h"
 
-#include "factoring_method.hpp"
-#include "factoring_method_bench.hpp"
+#include "cofactoring_method.hpp"
+#include "cofactoring_method_bench.hpp"
 #include "gmp_aux.h"
 
 /* check that the spread of the remaining methods is homogeneous */
-static bool check_filt(factoring_method_list const & res, unsigned int init_nb_method)
+static bool check_filt(cofactoring_method_list const & res, unsigned int init_nb_method)
 {
     size_t const len = res.size();
     if (len <= 2) // fewer than two points is not representative
@@ -36,9 +36,9 @@ int main()
     unsigned int const nb_fm = 10;
     unsigned int const final_nb_fm = 4;
 
-    factoring_method_list tab;
+    cofactoring_method_list tab;
     for (unsigned int i = 0; i < nb_fm; i++) {
-        factoring_method fm = factoring_method::from_fields(
+        cofactoring_method fm = cofactoring_method::from_fields(
             i, 0, i * (1 + gmp_urandomm_ui(state, 10)),
             i * (1 + gmp_urandomm_ui(state, 10)));
         fm.len_p_min = 0;
@@ -51,7 +51,7 @@ int main()
         tab.push_back(std::move(fm));
     }
 
-    factoring_method_list const res = filtering(tab, final_nb_fm);
+    cofactoring_method_list const res = filtering(tab, final_nb_fm);
 
     if (!check_filt(res, nb_fm)) {
         fmt::print(stderr, "the remaining methods are not spread out\n");

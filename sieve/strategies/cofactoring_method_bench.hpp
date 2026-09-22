@@ -1,5 +1,5 @@
-#ifndef CADO_FACTORING_METHOD_BENCH_HPP
-#define CADO_FACTORING_METHOD_BENCH_HPP
+#ifndef CADO_COFACTORING_METHOD_BENCH_HPP
+#define CADO_COFACTORING_METHOD_BENCH_HPP
 
 #include <istream>
 #include <ostream>
@@ -10,8 +10,8 @@
 #include "cxx_mpz.hpp"
 #include "facul.hpp"
 #include "facul_ecm.h"
-#include "factoring_method.hpp"
-#include "strategy.hpp"
+#include "cofactoring_method.hpp"
+#include "cofactoring_strategy.hpp"
 #include "convex_hull.hpp"
 
 /************************************************************************/
@@ -35,7 +35,7 @@ generate_composite_integer_interval(gmp_randstate_t state,
 /*                To model our factoring methods                        */
 /************************************************************************/
 
-/* This generate a 1-sided strategy with just one single method, and (for
+/* This generate a 1-sided facul strategy with just one single method, and (for
  * ECM) a parameter sigma drawn from state. extra_primes is set to 1.
  */
 facul_strategy_oneside generate_fm (facul_method_code method,
@@ -50,16 +50,16 @@ facul_strategy_oneside generate_fm (facul_method_code method,
 
 int *choice_parameters(facul_method_code method, int len_p_min);
 
-factoring_method_list bench_proba_time_pset(facul_method_code method, ec_parameterization_t curve,
+cofactoring_method_list bench_proba_time_pset(facul_method_code method, ec_parameterization_t curve,
 				    gmp_randstate_t state,
 				    int len_p_min, int len_p_max,
 				    int len_n, const int *param_region);
 
-factoring_method_list generate_factoring_methods(gmp_randstate_t state, int len_p_min,
+cofactoring_method_list generate_factoring_methods(gmp_randstate_t state, int len_p_min,
 					 int len_p_max, int len_n, int opt_ch,
 					 const int *param_sieve);
 
-factoring_method_list generate_factoring_methods_mc(gmp_randstate_t state,
+cofactoring_method_list generate_factoring_methods_mc(gmp_randstate_t state,
 					    int len_p_min, int len_p_max,
 					    int len_n, facul_method_code method, ec_parameterization_t curve,
 					    int opt_ch,
@@ -69,13 +69,13 @@ factoring_method_list generate_factoring_methods_mc(gmp_randstate_t state,
 /*                      ANALYSE AND FILTER */
 /************************************************************************/
 
-double bench_proba_fm(facul_strategy_oneside const & strategy,
+double bench_proba_fm(facul_strategy_oneside const & method,
         gmp_randstate_t state,
  		      unsigned long len_p, unsigned long len_n,
                       std::vector<cxx_mpz> & N,
 		      size_t nb_test_max);
 
-void bench_proba(gmp_randstate_t state, factoring_method_list & fm, int len_p_min,
+void bench_proba(gmp_randstate_t state, cofactoring_method_list & fm, int len_p_min,
         int p_max, size_t nb_test_max);
 
 
@@ -83,22 +83,22 @@ double bench_time_fm_onelength(facul_strategy_oneside const & method,
                                std::vector<cxx_mpz> & N,
 			       size_t nb_test);
 
-void bench_time(gmp_randstate_t state, factoring_method_list & fm, size_t nb_test);
+void bench_time(gmp_randstate_t state, cofactoring_method_list & fm, size_t nb_test);
 
 
-factoring_method_list filtering(factoring_method_list const & fm, int final_nb_methods);
+cofactoring_method_list filtering(cofactoring_method_list const & fm, int final_nb_methods);
 
 /************************************************************************/
 /*                      CONVEX_HULL_FM                                  */
 /************************************************************************/
 
-factoring_method_list convex_hull_fm(factoring_method_list const & t);
+cofactoring_method_list convex_hull_fm(cofactoring_method_list const & t);
 
 /************************************************************************/
 /*               COMPUTE THE CONVEX_HULL FROM A FILE OF FM              */
 /************************************************************************/
 
-factoring_method_list convex_hull_from_file(std::istream & in, std::ostream & out);
+cofactoring_method_list convex_hull_from_file(std::istream & in, std::ostream & out);
 
 struct weighted_success {
     double prob = 0;

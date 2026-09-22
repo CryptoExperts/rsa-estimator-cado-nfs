@@ -4,8 +4,8 @@
 
 #include "fmt/base.h"
 
-#include "factoring_method.hpp"
-#include "factoring_method_bench.hpp"
+#include "cofactoring_method.hpp"
+#include "cofactoring_method_bench.hpp"
 #include "gmp_aux.h"
 
 // coverity[root_function]
@@ -15,8 +15,8 @@ int main()
     gmp_randseed_ui(state, 42);
 
     // We exercise the code, without really checking that it works
-    factoring_method_list tab;
-    tab.push_back(factoring_method::from_fields(PM1_METHOD, 0, 20, 100));
+    cofactoring_method_list tab;
+    tab.push_back(cofactoring_method::from_fields(PM1_METHOD, 0, 20, 100));
 
     bench_proba(state, tab, 20, 20, 5);
     bench_time(state, tab, 100);

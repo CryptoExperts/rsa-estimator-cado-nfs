@@ -1,5 +1,5 @@
 #include "cado.h" // IWYU pragma: keep
-#include "factoring_method_bench.hpp"
+#include "cofactoring_method_bench.hpp"
 
 #include <cstdlib>
 #include <cstdio>
@@ -7,7 +7,7 @@
 
 #include "gmp_aux.h"
 #include "random_distributions.hpp"
-#include "factoring_method.hpp"
+#include "cofactoring_method.hpp"
 
 /*
   This program tests the following funtions:

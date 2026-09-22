@@ -5,11 +5,11 @@
 #include <fstream>
 #include <gmp.h>
 
-#include "factoring_method_bench.hpp"
+#include "cofactoring_method_bench.hpp"
 #include "params.hpp"
 #include "cado_main.hpp"
 #include "utils_cxx.hpp"
-#include "factoring_method.hpp"
+#include "cofactoring_method.hpp"
 
 static void declare_usage(cxx_param_list & pl)
 {
@@ -75,7 +75,7 @@ static int main_(int argc, char const * argv[])
     if (pl.parse("seed", seed))
         gmp_randseed_ui(state, seed);
 
-    factoring_method_list c;
+    cofactoring_method_list c;
     {
         std::ifstream file_in(pathname_in);
         if (!file_in || !(file_in >> c))

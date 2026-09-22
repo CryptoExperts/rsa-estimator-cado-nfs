@@ -11,11 +11,11 @@
 
 #include "arith/modredc_ul.h" // MODREDCUL_MAXBITS
 
-#include "factoring_method.hpp"
+#include "cofactoring_method.hpp"
 #include "utils_cxx.hpp"
 
 facul_method::parameters
-factoring_method::make_parameters(facul_method_code method,
+cofactoring_method::make_parameters(facul_method_code method,
                                   ec_parameterization_t curve,
                                   unsigned long B1, unsigned long B2)
 {
@@ -33,7 +33,7 @@ factoring_method::make_parameters(facul_method_code method,
     return p;
 }
 
-void factoring_method::put_zero()
+void cofactoring_method::put_zero()
 {
     params.B1 = 0;
     params.B2 = 0;
@@ -43,14 +43,14 @@ void factoring_method::put_zero()
         x = 0;
 }
 
-bool factoring_method::same_method_as(factoring_method const & o) const
+bool cofactoring_method::same_method_as(cofactoring_method const & o) const
 {
     return params.method == o.params.method &&
            params.parameterization == o.params.parameterization &&
            params.B1 == o.params.B1 && params.B2 == o.params.B2;
 }
 
-unsigned int factoring_method::time_index(unsigned int r)
+unsigned int cofactoring_method::time_index(unsigned int r)
 {
     /* We add 0.5 to the length of one word, because our times are
      * measured for an inclusive length: with MODREDCUL_MAXBITS = 64, a
@@ -62,13 +62,13 @@ unsigned int factoring_method::time_index(unsigned int r)
     return number_half_wd < 2 ? 0 : number_half_wd - 1;
 }
 
-double factoring_method::time_for(unsigned int r) const
+double cofactoring_method::time_for(unsigned int r) const
 {
     unsigned int const i = time_index(r);
     return i >= time.size() ? time.back() : time[i];
 }
 
-std::ostream & operator<<(std::ostream & os, factoring_method const & fm)
+std::ostream & operator<<(std::ostream & os, cofactoring_method const & fm)
 {
     /* This has to stay byte-compatible with what gst and benchfm read:
      * four numbers, then the probabilities behind the bit size they
@@ -100,7 +100,7 @@ static bool read_doubles(std::istream & is, std::vector<double> & v)
     return true;
 }
 
-std::istream & operator>>(std::istream & is, factoring_method & fm)
+std::istream & operator>>(std::istream & is, cofactoring_method & fm)
 {
     unsigned long m[4];
     for (auto & x: m)
@@ -122,7 +122,7 @@ std::istream & operator>>(std::istream & is, factoring_method & fm)
     if (!read_doubles(is, time) || !(is >> std::ws >> expect("|")))
         return is;
 
-    fm.params = factoring_method::make_parameters(
+    fm.params = cofactoring_method::make_parameters(
         facul_method_code(m[0]), ec_parameterization_t(m[1]), m[2], m[3]);
     fm.len_p_min = len_p_min;
     fm.proba = std::move(proba);
@@ -132,10 +132,10 @@ std::istream & operator>>(std::istream & is, factoring_method & fm)
 
 static double const EPSILON_DBL = 0.000001;
 
-factoring_method_list extract_fm_method(factoring_method_list const & t, facul_method_code method,
+cofactoring_method_list extract_fm_method(cofactoring_method_list const & t, facul_method_code method,
                              ec_parameterization_t curve)
 {
-    factoring_method_list res;
+    cofactoring_method_list res;
     for (auto const & fm: t) {
         if (fm.params.method != method)
             continue;
@@ -157,8 +157,8 @@ factoring_method_list extract_fm_method(factoring_method_list const & t, facul_m
  * comparing them. Replacing it, or handing it to std::sort, changes
  * which order comes out. It is kept as it was, along with the selection
  * sort below, so that the files this produces do not move. */
-int fm_compare_by_proba(factoring_method const & el1,
-                        factoring_method const & el2)
+int fm_compare_by_proba(cofactoring_method const & el1,
+                        cofactoring_method const & el2)
 {
     if (el1.is_zero())
         return -1;
@@ -174,7 +174,7 @@ int fm_compare_by_proba(factoring_method const & el1,
     return (diff_proba > EPSILON_DBL) ? 1 : -1;
 }
 
-void sort_by_proba(factoring_method_list & t)
+void sort_by_proba(cofactoring_method_list & t)
 {
     for (size_t max = t.size(); max > 0; max--) {
         size_t index_max = 0;
@@ -189,14 +189,14 @@ void sort_by_proba(factoring_method_list & t)
 /*                      I/O                                             */
 /************************************************************************/
 
-std::ostream & operator<<(std::ostream & os, factoring_method_list const & t)
+std::ostream & operator<<(std::ostream & os, cofactoring_method_list const & t)
 {
     for (auto const & fm: t)
         os << fm;
     return os;
 }
 
-std::istream & operator>>(std::istream & is, factoring_method_list & t)
+std::istream & operator>>(std::istream & is, cofactoring_method_list & t)
 {
     for (;;) {
         is >> std::ws;
@@ -208,7 +208,7 @@ std::istream & operator>>(std::istream & is, factoring_method_list & t)
             is.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             continue;
         }
-        factoring_method fm;
+        cofactoring_method fm;
         if (!(is >> fm))
             return is;
         t.push_back(std::move(fm));

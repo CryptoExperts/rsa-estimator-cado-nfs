@@ -1,5 +1,5 @@
-#ifndef CADO_FACTORING_METHOD_HPP
-#define CADO_FACTORING_METHOD_HPP
+#ifndef CADO_COFACTORING_METHOD_HPP
+#define CADO_COFACTORING_METHOD_HPP
 
 #include <istream>
 #include <ostream>
@@ -18,7 +18,7 @@
  * method is instantiated for a bench or for a real factorization, so
  * params.parameter is left at 0 here and carries no meaning.
  */
-struct factoring_method {
+struct cofactoring_method {
     facul_method::parameters params;
 
     /* proba[i] is the probability that this method finds a prime factor
@@ -30,8 +30,8 @@ struct factoring_method {
      * it in bucket i; see time_index() below. */
     std::vector<double> time;
 
-    factoring_method() = default;
-    explicit factoring_method(facul_method::parameters p)
+    cofactoring_method() = default;
+    explicit cofactoring_method(facul_method::parameters p)
         : params(std::move(p))
     {
     }
@@ -43,11 +43,11 @@ struct factoring_method {
                     unsigned long B1, unsigned long B2);
 
     /* from the four numbers of one record of the file format */
-    static factoring_method from_fields(unsigned long method,
+    static cofactoring_method from_fields(unsigned long method,
                                         unsigned long curve, unsigned long B1,
                                         unsigned long B2)
     {
-        return factoring_method(make_parameters(facul_method_code(method),
+        return cofactoring_method(make_parameters(facul_method_code(method),
                                                 ec_parameterization_t(curve),
                                                 B1, B2));
     }
@@ -70,7 +70,7 @@ struct factoring_method {
 
     /* Only the method and its bounds are compared, not the measurements:
      * this answers "are these the same method?". */
-    bool same_method_as(factoring_method const & o) const;
+    bool same_method_as(cofactoring_method const & o) const;
 
     /* time[] is indexed by the number of half-words of the input, the
      * way bench_time() measures it: bucket 0 covers anything up to one
@@ -82,40 +82,40 @@ struct factoring_method {
     double time_for(unsigned int r) const;
 };
 
-std::istream & operator>>(std::istream & is, factoring_method &);
-std::ostream & operator<<(std::ostream & os, factoring_method const &);
+std::istream & operator>>(std::istream & is, cofactoring_method &);
+std::ostream & operator<<(std::ostream & os, cofactoring_method const &);
 
 namespace fmt
 {
-template <> struct formatter<factoring_method> : ostream_formatter {
+template <> struct formatter<cofactoring_method> : ostream_formatter {
 };
 } // namespace fmt
 
-using factoring_method_list = std::vector<factoring_method>;
+using cofactoring_method_list = std::vector<cofactoring_method>;
 
 /* The methods of one family. curve is ignored unless method is
  * EC_METHOD. */
-factoring_method_list extract_fm_method(factoring_method_list const & t, facul_method_code method,
+cofactoring_method_list extract_fm_method(cofactoring_method_list const & t, facul_method_code method,
                              ec_parameterization_t curve);
 
 /* Positive if el1 sorts after el2. Beware: this is not a strict weak
  * ordering -- it never reports two methods as equivalent, and it sums
  * signed differences rather than comparing them. It is exposed only so
  * that a test can pin the order that sort_by_proba produces. */
-int fm_compare_by_proba(factoring_method const & el1,
-                        factoring_method const & el2);
+int fm_compare_by_proba(cofactoring_method const & el1,
+                        cofactoring_method const & el2);
 
 /* Sort by increasing probability, zero methods first. */
-void sort_by_proba(factoring_method_list & t);
+void sort_by_proba(cofactoring_method_list & t);
 
-std::istream & operator>>(std::istream & is, factoring_method_list &);
-std::ostream & operator<<(std::ostream & os, factoring_method_list const &);
+std::istream & operator>>(std::istream & is, cofactoring_method_list &);
+std::ostream & operator<<(std::ostream & os, cofactoring_method_list const &);
 
 namespace fmt
 {
-template <> struct formatter<factoring_method_list> : ostream_formatter {
+template <> struct formatter<cofactoring_method_list> : ostream_formatter {
 };
 } // namespace fmt
 
 
-#endif /* CADO_FACTORING_METHOD_HPP */
+#endif /* CADO_COFACTORING_METHOD_HPP */
