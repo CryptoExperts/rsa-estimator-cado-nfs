@@ -4,7 +4,7 @@ set (SUF_UTILS ${SUF_SRC}/utils_st/)
 set (SRC_UTILS
   ${SUF_UTILS}convex_hull.cpp ${SUF_UTILS}fm.cpp ${SUF_UTILS}tab_fm.cpp
   ${SUF_UTILS}strategy.cpp ${SUF_UTILS}tab_strategy.cpp
-  ${SUF_UTILS}decomp.cpp ${SUF_UTILS}tab_decomp.cpp)
+  ${SUF_UTILS}factorization_pattern.cpp)
 
 set (LIB_EXEC m facul utils)
 
@@ -15,10 +15,9 @@ include_directories(${CADO_NFS_SOURCE_DIR}/sieve/strategies)
 include_directories(${CADO_NFS_SOURCE_DIR}/sieve/strategies/utils_st)
 
 cado_define_test(
-  test_gen_decomp.cpp
-  ${SUF_SRC}/gen_decomp.cpp
-  ${SUF_UTILS}/decomp.cpp
-  ${SUF_UTILS}/tab_decomp.cpp
+  test_factorization_patterns.cpp
+  ${SUF_SRC}/factorization_patterns.cpp
+  ${SUF_UTILS}/factorization_pattern.cpp
   ARGUMENTS 60 800000
   LIBRARIES ${LIB_EXEC})
 
@@ -30,6 +29,7 @@ cado_define_test(test_generate_composite_numbers.cpp
 cado_define_test(test_generate_strategies.cpp
   ${SUF_SRC}/generate_factoring_method.cpp
   ${SUF_SRC}/generate_strategies.cpp
+  ${SUF_SRC}/factorization_patterns.cpp
   ${SRC_UTILS}
   LIBRARIES ${LIB_EXEC}
   TIMEOUT 80)

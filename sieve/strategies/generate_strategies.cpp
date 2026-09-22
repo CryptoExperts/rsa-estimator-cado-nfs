@@ -11,7 +11,7 @@
 #include "fmt/base.h"
 
 #include "convex_hull.hpp"
-#include "decomp.hpp"
+#include "factorization_pattern.hpp"
 #include "facul_ecm.h"
 #include "facul_method.hpp"
 #include "fm.hpp"
@@ -19,7 +19,6 @@
 #include "macros.h"
 #include "point.hpp"
 #include "strategy.hpp"
-#include "tab_decomp.hpp"
 #include "tab_fm.hpp"
 #include "tab_point.hpp"
 #include "tab_strategy.hpp"
@@ -41,7 +40,7 @@ static bool is_pm1_or_pp1(factoring_method const & fm)
 
 /* The probability that 'fm' fails to find a non-trivial factor of a
  * number with this decomposition. */
-double compute_proba_method_one_decomp(decomp const & D,
+double compute_proba_method_one_decomp(factorization_pattern const & D,
                                        factoring_method const & fm)
 {
     double proba_fail = 1;
@@ -56,7 +55,7 @@ double compute_proba_method_one_decomp(decomp const & D,
 
 /* The probability that 'strat' finds a non-trivial factor, averaged over
  * the decompositions that fall within [len_p_min, len_p_max]. */
-double compute_proba_strategy(tabular_decomp const & init_tab,
+double compute_proba_strategy(factorization_pattern_list const & init_tab,
                               strategy_t const & strat,
                               unsigned int len_p_min, unsigned int len_p_max)
 {
@@ -64,7 +63,7 @@ double compute_proba_strategy(tabular_decomp const & init_tab,
     double nb_found_elem = 0;
 
     for (auto const & D: init_tab) {
-        if (is_good_decomp(D, len_p_min, len_p_max)) {
+        if (all_sizes_within(D, len_p_min, len_p_max)) {
             double p_fail_all = 1;
             for (auto const & fm: strat.tab_fm) {
                 double const p_fail_one = compute_proba_method_one_decomp(D, fm);
@@ -72,9 +71,9 @@ double compute_proba_strategy(tabular_decomp const & init_tab,
                 if (is_pm1_or_pp1(fm))
                     p_fail_all = (p_fail_one + p_fail_all) / 2;
             }
-            nb_found_elem += (1 - p_fail_all) * D.nb_elem;
+            nb_found_elem += (1 - p_fail_all) * D.count;
         }
-        all += D.nb_elem;
+        all += D.count;
     }
     if (all < (double)LDBL_EPSILON) // no decomposition at all
         return 0;
@@ -82,7 +81,7 @@ double compute_proba_strategy(tabular_decomp const & init_tab,
 }
 
 /* The average time 'strat' takes on a cofactor of r bits. */
-double compute_time_strategy(tabular_decomp const & init_tab,
+double compute_time_strategy(factorization_pattern_list const & init_tab,
                              strategy_t const & strat, unsigned int r)
 {
     double time_average = 0;
@@ -101,8 +100,8 @@ double compute_time_strategy(tabular_decomp const & init_tab,
                 proba_fail_all = (proba_fail_all + proba_fail_method) / 2;
         }
 
-        time_average += time_dec * D.nb_elem;
-        all += D.nb_elem;
+        time_average += time_dec * D.count;
+        all += D.count;
     }
     if (all < (double)LDBL_EPSILON) // no decomposition at all
         return 0;
@@ -141,7 +140,7 @@ static void add_strategy_without_zero(tabular_strategy & t,
 static void generate_collect_iter_ecm(
     tabular_fm const & ecm, unsigned int ind_ecm, strategy_t & strat,
     unsigned int ind_tab, unsigned int index_iter, unsigned int len_iteration,
-    unsigned int lbucket, tabular_decomp const & init_tab,
+    unsigned int lbucket, factorization_pattern_list const & init_tab,
     tabular_strategy & all_strat, unsigned int fbb, unsigned int lpb,
     unsigned int r, int is_already_used_B12M16)
 {
@@ -198,7 +197,7 @@ static void generate_collect_iter_ecm(
  * and keeps only the convex hull as it goes, so that the collection does
  * not fill the RAM.
  */
-tabular_strategy generate_strategies_oneside(tabular_decomp const & init_tab,
+tabular_strategy generate_strategies_oneside(factorization_pattern_list const & init_tab,
                                              factoring_method const & zero,
                                              tabular_fm const & pm1,
                                              tabular_fm const & pp1,
@@ -310,7 +309,7 @@ tabular_strategy generate_strategy_r0_r1(tabular_strategy const & strat_r0,
 /* The best strategies for each pair of cofactor sizes, from a set of
  * factoring methods whose probabilities and times have already been
  * measured (with gfm). */
-strategy_matrix generate_matrix(std::string const & name_directory_decomp,
+strategy_matrix generate_matrix(std::string const & pattern_dir,
                                 tabular_fm const & pm1, tabular_fm const & pp1,
                                 tabular_fm const & ecm, int ncurves,
                                 unsigned long lim0, unsigned int lpb0,
@@ -326,31 +325,31 @@ strategy_matrix generate_matrix(std::string const & name_directory_decomp,
 
     factoring_method const zero = factoring_method::from_fields(0, 0, 0, 0);
 
-    auto read_decomp = [&](unsigned long lim, unsigned int r,
+    auto read_patterns = [&](unsigned long lim, unsigned int r,
                            unsigned int lim_is_prime) {
-        tabular_decomp tab_decomp;
+        factorization_pattern_list patterns;
         if (r >= lim_is_prime) {
             auto filename =
-                fmt::format("{}/decomp_{}_{}", name_directory_decomp, lim, r);
+                fmt::format("{}/decomp_{}_{}", pattern_dir, lim, r);
             std::ifstream is(filename);
-            if (!(is >> tab_decomp))
+            if (!(is >> patterns))
                 throw cado::error("Cannot read {}", filename);
         }
-        return tab_decomp;
+        return patterns;
     };
 
     /* Side 0 is precomputed for every size; side 1 is computed as we go. */
     std::vector<tabular_strategy> data_rat(mfb0 + 1);
     for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
-        auto const tab_decomp = read_decomp(lim0, r0, 2 * fbb0 - 1);
-        data_rat[r0] = generate_strategies_oneside(tab_decomp, zero, pm1, pp1,
+        auto const patterns = read_patterns(lim0, r0, 2 * fbb0 - 1);
+        data_rat[r0] = generate_strategies_oneside(patterns, zero, pm1, pp1,
                                                    ecm, ncurves, lim0, lpb0, r0);
     }
 
     for (unsigned int r1 = 0; r1 <= mfb1; r1++) {
-        auto const tab_decomp = read_decomp(lim1, r1, 2 * fbb1 - 1);
+        auto const patterns = read_patterns(lim1, r1, 2 * fbb1 - 1);
         tabular_strategy const strat_r1 = generate_strategies_oneside(
-            tab_decomp, zero, pm1, pp1, ecm, ncurves, lim1, lpb1, r1);
+            patterns, zero, pm1, pp1, ecm, ncurves, lim1, lpb1, r1);
 
         for (unsigned int r0 = 0; r0 <= mfb0; r0++)
             matrix[r0][r1] = generate_strategy_r0_r1(data_rat[r0], strat_r1);

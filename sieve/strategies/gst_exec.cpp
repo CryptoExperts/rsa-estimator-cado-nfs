@@ -13,11 +13,10 @@
 #include "facul_ecm.h"
 #include "facul_method.hpp"
 #include "fm.hpp"
-#include "gen_decomp.hpp"
+#include "factorization_patterns.hpp"
 #include "generate_strategies.hpp"
 #include "macros.h"
 #include "params.hpp"
-#include "tab_decomp.hpp"
 #include "cado_main.hpp"
 #include "tab_fm.hpp"
 #include "tab_strategy.hpp"
@@ -42,7 +41,7 @@ static void declare_usage(cxx_param_list & pl)
                           "to precompute the best strategies \n"
                           "\t \t for one bit size cofactor.\n "
                           "\t \t You must specify these options:\n"
-                          "\t \t -lim0, -lpb0, -r0, -ncurves, -decomp\n");
+                          "\t \t -lim0, -lpb0, -r0, -ncurves, -factorization_pattern\n");
     pl.declare_usage("gst",
         "to merge two (or all) precomputing did by the option 'gst_r',\n "
         "\t \t and thus find the best strategie(s) for one (or each) couple "
@@ -186,7 +185,7 @@ void subcommand_gdc(cxx_param_list & pl, unsigned long lim0, int mfb0)
     if (mfb0 == -1)
         pl.fail("Error: parameter -mfb0 is mandatory\n");
 
-    auto const res = generate_all_decomp(mfb0, lim0);
+    auto const res = list_factorization_patterns(mfb0, lim0);
 
     char const * file_out = pl.lookup_old("out");
     if (file_out)
@@ -206,14 +205,14 @@ void subcommand_gst_r(cxx_param_list & pl, std::string const & dir_out,
         pl.fail("Error: parameters -r0 -lim0 -lpb0 -ncurves are mandatories.\n");
 
     unsigned int const fbb0 = ceil(log2((double)(lim0 + 1)));
-    tabular_decomp tab_decomp;
+    factorization_pattern_list patterns;
     if ((unsigned int)r0 >= 2 * fbb0 - 1)
-        tab_decomp = read_from<tabular_decomp>(
+        patterns = read_from<factorization_pattern_list>(
             pl.parse_mandatory<std::string>("decomp"));
 
     auto const zero = factoring_method::from_fields(0, 0, 0, 0);
     auto const res =
-        generate_strategies_oneside(tab_decomp, zero, fam.pm1, fam.pp1,
+        generate_strategies_oneside(patterns, zero, fam.pm1, fam.pp1,
                                     fam.ecm, ncurves, lim0, lpb0, r0);
 
     write_to(oneside_filename(dir_out, lim0, r0), res);
@@ -276,12 +275,12 @@ void subcommand_matrix(cxx_param_list & pl, std::string const & dir_out,
         pl.fail("Error: parameters -lim0 -lpb0 -mfb0"
                 " -lim1 -lpb1 -mfb1 -ncurves are mandatories\n");
 
-    char const * decomp = pl.lookup_old("decomp");
-    if (decomp == nullptr)
-        pl.fail("Error: parameter -decomp is mandatory\n");
+    char const * pattern_dir = pl.lookup_old("decomp");
+    if (pattern_dir == nullptr)
+        pl.fail("Error: parameter -factorization_pattern is mandatory\n");
 
     auto const matrix =
-        generate_matrix(decomp, fam.pm1, fam.pp1, fam.ecm, ncurves, lim0, lpb0,
+        generate_matrix(pattern_dir, fam.pm1, fam.pp1, fam.ecm, ncurves, lim0, lpb0,
                         mfb0, lim1, lpb1, mfb1);
 
     for (int r0 = 0; r0 <= mfb0; r0++)

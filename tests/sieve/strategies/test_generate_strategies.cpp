@@ -14,7 +14,7 @@
 #include "arith/modredc_2ul2.h"
 #include "arith/modredc_ul.h"
 #include "cxx_mpz.hpp"
-#include "decomp.hpp"
+#include "factorization_pattern.hpp"
 #include "facul.hpp"
 #include "facul_ecm.h"
 #include "facul_method.hpp"
@@ -25,7 +25,6 @@
 #include "macros.h"
 #include "random_distributions.hpp"
 #include "strategy.hpp"
-#include "tab_decomp.hpp"
 #include "tab_fm.hpp"
 #include "tab_strategy.hpp"
 #include "fmt/base.h"
@@ -76,17 +75,17 @@ facul_strategy_oneside convert_strategy_to_facul_strategy(strategy_t const & t,
 /* Given an list of decompositions, together with their population count,
  * pick one at random.
  */
-static decomp pick_decomp_uniform(tabular_decomp const & t,
+static factorization_pattern pick_decomp_uniform(factorization_pattern_list const & t,
                                   gmp_randstate_ptr rstate)
 {
     double total = 0;
     for (auto const & d: t)
-        total += d.nb_elem;
+        total += d.count;
     double r = total * random_uniform(rstate);
     for (auto const & d: t) {
-        if (r <= d.nb_elem)
+        if (r <= d.count)
             return d;
-        r -= d.nb_elem;
+        r -= d.count;
     }
     ASSERT_ALWAYS(0);
 }
@@ -99,7 +98,7 @@ static decomp pick_decomp_uniform(tabular_decomp const & t,
  */
 weighted_success bench_proba_time_st(gmp_randstate_t state,
                                      facul_strategy_oneside const & strategy,
-                                     tabular_decomp const & init_tab, int r,
+                                     factorization_pattern_list const & init_tab, int r,
                                      int lpb)
 {
     unsigned int const nb_success_max = 10000;
@@ -257,10 +256,10 @@ int main()
     unsigned int const lpb = 19; // 29;
     unsigned int const r = 35;   // 55;
 
-    // input decomp!
-    tabular_decomp init_tab;
-    init_tab.emplace_back(decomp(100, {17U, 18U}));
-    init_tab.emplace_back(decomp(200, {15U, 20U}));
+    // input factorization_pattern!
+    factorization_pattern_list init_tab;
+    init_tab.emplace_back(factorization_pattern(100, {17U, 18U}));
+    init_tab.emplace_back(factorization_pattern(200, {15U, 20U}));
 
     unsigned int const len_val_factor = 4;
     unsigned int const val_factor[4] = {15, 17, 18, 20};

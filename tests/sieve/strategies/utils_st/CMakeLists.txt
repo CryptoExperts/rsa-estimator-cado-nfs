@@ -13,8 +13,8 @@ cado_define_test(test_strategy.cpp
   ${SUF_SRC}fm.cpp ${SUF_SRC}tab_fm.cpp
   LIBRARIES utils)
 
-cado_define_test(test_decomp.cpp ${SUF_SRC}tab_decomp.cpp
-    ${SUF_SRC}decomp.cpp LIBRARIES utils)
+cado_define_test(test_decomp.cpp ${SUF_SRC}factorization_pattern.cpp
+    LIBRARIES utils)
 
 cado_define_test(test_convex_hull.cpp
   ${SUF_SRC}convex_hull.cpp

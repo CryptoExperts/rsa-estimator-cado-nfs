@@ -25,7 +25,7 @@
 #include <gmp.h>
 
 #include "cxx_mpz.hpp"
-#include "decomp.hpp"
+#include "factorization_pattern.hpp"
 #include "facul.hpp"
 #include "facul_ecm.h"
 #include "facul_method.hpp"
@@ -40,7 +40,6 @@
 #include "arith/modredc_ul.h"
 #include "params.hpp"
 #include "strategy.hpp"
-#include "tab_decomp.hpp"
 #include "tab_fm.hpp"
 #include "tab_strategy.hpp"
 #include "timing.h"
@@ -100,7 +99,7 @@ This function generates the strategy of cado and computes the
   concatenation of all methods in 'methods'.
 */
 static tabular_strategy
-generate_strategy_cado(tabular_fm const & methods, tabular_decomp const & tab_dec,
+generate_strategy_cado(tabular_fm const & methods, factorization_pattern_list const & tab_dec,
                        unsigned int fbb, unsigned int lpb, unsigned int r)
 {
     strategy_t strat;
@@ -138,7 +137,7 @@ generate_strategy_cado(tabular_fm const & methods, tabular_decomp const & tab_de
 */
 
 static strategy_matrix
-generate_matrix_cado(char const * name_directory_decomp,
+generate_matrix_cado(char const * pattern_dir,
                      tabular_fm const & methods, unsigned long lim0,
                      unsigned int lpb0, unsigned int mfb0, unsigned long lim1,
                      unsigned int lpb1, unsigned int mfb1)
@@ -150,28 +149,28 @@ generate_matrix_cado(char const * name_directory_decomp,
     unsigned int const fbb0 = ceil(log2((double)(lim0 + 1)));
     unsigned int const fbb1 = ceil(log2((double)(lim1 + 1)));
 
-    auto read_decomp = [&](unsigned long lim, unsigned int r,
+    auto read_patterns = [&](unsigned long lim, unsigned int r,
                            unsigned int lim_is_prime) {
-        tabular_decomp tab_decomp;
+        factorization_pattern_list patterns;
         if (r >= lim_is_prime) {
             auto filename =
-                fmt::format("{}/decomp_{}_{}", name_directory_decomp, lim, r);
+                fmt::format("{}/decomp_{}_{}", pattern_dir, lim, r);
             std::ifstream is(filename);
-            if (!(is >> tab_decomp))
+            if (!(is >> patterns))
                 throw cado::error("Cannot read {}", filename);
         }
-        return tab_decomp;
+        return patterns;
     };
 
     /* Side 0 is precomputed for every size; side 1 is computed as we go. */
     std::vector<tabular_strategy> data_rat(mfb0 + 1);
     for (unsigned int r0 = 0; r0 <= mfb0; r0++)
         data_rat[r0] = generate_strategy_cado(
-            methods, read_decomp(lim0, r0, 2 * fbb0 - 1), fbb0, lpb0, r0);
+            methods, read_patterns(lim0, r0, 2 * fbb0 - 1), fbb0, lpb0, r0);
 
     for (unsigned int r1 = 0; r1 <= mfb1; r1++) {
         tabular_strategy const strat_r1 = generate_strategy_cado(
-            methods, read_decomp(lim1, r1, 2 * fbb1 - 1), fbb1, lpb1, r1);
+            methods, read_patterns(lim1, r1, 2 * fbb1 - 1), fbb1, lpb1, r1);
 
         for (unsigned int r0 = 0; r0 <= mfb0; r0++)
             matrix[r0][r1] = generate_strategy_r0_r1(data_rat[r0], strat_r1);
@@ -186,7 +185,7 @@ generate_matrix_cado(char const * name_directory_decomp,
 
 // problem if tab_edc == nullptr;
 static double
-compute_time_strategy_ileav(std::array<tabular_decomp, 2> const & init_tab,
+compute_time_strategy_ileav(std::array<factorization_pattern_list, 2> const & init_tab,
                             strategy_t * strat, unsigned int * fbb,
                             unsigned int * lpb, unsigned int * r)
 {
@@ -235,8 +234,8 @@ compute_time_strategy_ileav(std::array<tabular_decomp, 2> const & init_tab,
             double proba_run_next_fm = 1;
 
             // to know if a side should be consider or not!
-            int const is_bad_dec[2] = {!is_good_decomp(D0, fbb[0], lpb[0]),
-                                       !is_good_decomp(D1, fbb[1], lpb[1])};
+            int const is_bad_dec[2] = {!all_sizes_within(D0, fbb[0], lpb[0]),
+                                       !all_sizes_within(D1, fbb[1], lpb[1])};
 
             double time_method = 0;
 
@@ -293,14 +292,14 @@ compute_time_strategy_ileav(std::array<tabular_decomp, 2> const & init_tab,
                         proba_fail_side[side] = 0;
                 }
             }
-            double const nb_elem = D1.nb_elem * D0.nb_elem;
-            time_average += time_dec * nb_elem;
-            /* int is_good[2] = {is_good_decomp (dec[0], fbb[0], lpb[0]), */
-            /* 		    is_good_decomp (dec[1], fbb[1], lpb[1])};	   */
+            double const count = D1.count * D0.count;
+            time_average += time_dec * count;
+            /* int is_good[2] = {all_sizes_within (dec[0], fbb[0], lpb[0]), */
+            /* 		    all_sizes_within (dec[1], fbb[1], lpb[1])};	   */
             /* prob += nb_elem * (1-proba_fail_side[0]) * is_good[0]* */
             /*   (1-proba_fail_side[1]) * is_good[1]; */
 
-            all += nb_elem;
+            all += count;
         }
     }
     // printf ("prob = %lf\n", prob/all);
@@ -314,7 +313,7 @@ compute_time_strategy_ileav(std::array<tabular_decomp, 2> const & init_tab,
 static strategy_t * gen_strat_r0_r1_ileav_st_rec(
     strategy_t const * strat_r0,
     unsigned int index_r0, strategy_t const * strat_r1, unsigned int index_r1,
-    std::array<tabular_decomp, 2> const & init_tab, unsigned int * fbb,
+    std::array<factorization_pattern_list, 2> const & init_tab, unsigned int * fbb,
     unsigned int * lpb, unsigned int * r, strategy_t * current_st,
     int current_index)
 {
@@ -422,7 +421,7 @@ static strategy_t * gen_strat_r0_r1_ileav_st_rec(
 
 static MAYBE_UNUSED strategy_t *
 gen_strat_r0_r1_ileav_st(strategy_t * strat_r0, strategy_t * strat_r1,
-                         std::array<tabular_decomp, 2> const & init_tab,
+                         std::array<factorization_pattern_list, 2> const & init_tab,
                          unsigned int * fbb, unsigned int * lpb,
                          unsigned int * r)
 {
@@ -458,7 +457,7 @@ gen_strat_r0_r1_ileav_st(strategy_t * strat_r0, strategy_t * strat_r1,
 static tabular_strategy 
 gen_strat_r0_r1_ileav(tabular_strategy const & strat_r0,
                       tabular_strategy const & strat_r1,
-                      std::array<tabular_decomp, 2> const & init_tab,
+                      std::array<factorization_pattern_list, 2> const & init_tab,
                       unsigned int * fbb, unsigned int * lpb, unsigned int * r)
 {
     tabular_strategy res;
@@ -509,7 +508,7 @@ gen_strat_r0_r1_ileav(tabular_strategy const & strat_r0,
   Test an interleaving with cado!!
  */
 static MAYBE_UNUSED strategy_matrix  generate_matrix_cado_ileav(
-    char const * name_directory_decomp, tabular_fm methods,
+    char const * pattern_dir, tabular_fm methods,
     unsigned long lim0, unsigned int lpb0, unsigned int mfb0,
     unsigned long lim1, unsigned int lpb1, unsigned int mfb1)
 {
@@ -530,17 +529,17 @@ static MAYBE_UNUSED strategy_matrix  generate_matrix_cado_ileav(
 
     unsigned int lim = 2 * fbb0 - 1;
     for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
-        tabular_decomp tab_decomp;
+        factorization_pattern_list patterns;
         if (r0 >= lim) {
             auto filename =
-                fmt::format("{}/decomp_{}_{}", name_directory_decomp, lim0, r0);
+                fmt::format("{}/decomp_{}_{}", pattern_dir, lim0, r0);
             std::ifstream is(filename);
-            if (!(is >> tab_decomp)) {
+            if (!(is >> patterns)) {
                 throw cado::error("Cannot read {}", filename);
             }
         }
         data_rat[r0] =
-            generate_strategy_cado(methods, tab_decomp, fbb0, lpb0, r0);
+            generate_strategy_cado(methods, patterns, fbb0, lpb0, r0);
     }
 
     /*
@@ -550,34 +549,34 @@ static MAYBE_UNUSED strategy_matrix  generate_matrix_cado_ileav(
     lim = 2 * fbb1 - 1;
     for (unsigned int r1 = 0; r1 <= mfb1; r1++) {
         printf("r1 = %u\n", r1);
-        tabular_decomp tab_decomp;
+        factorization_pattern_list patterns;
         if (r1 >= lim) {
             auto filename =
-                fmt::format("{}/decomp_{}_{}", name_directory_decomp, lim1, r1);
+                fmt::format("{}/decomp_{}_{}", pattern_dir, lim1, r1);
             std::ifstream is(filename);
-            if (!(is >> tab_decomp)) {
+            if (!(is >> patterns)) {
                 throw cado::error("Cannot read {}", filename);
             }
         }
 
         tabular_strategy strat_r1 =
-            generate_strategy_cado(methods, tab_decomp, fbb1, lpb1, r1);
+            generate_strategy_cado(methods, patterns, fbb1, lpb1, r1);
 
         for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
             if (r0 < 2 * fbb0 - 1 || r1 < 2 * fbb1 - 1) {
                 matrix[r0][r1] =
                     generate_strategy_r0_r1(data_rat[r0], strat_r1);
             } else {
-                tabular_decomp tab_decomp_r0;
+                factorization_pattern_list patterns_r0;
                 auto filename = fmt::format("{}/decomp_{}_{}",
-                                            name_directory_decomp, lim0, r0);
+                                            pattern_dir, lim0, r0);
                 std::ifstream is(filename);
-                if (!(is >> tab_decomp_r0)) {
+                if (!(is >> patterns_r0)) {
                     throw cado::error("Cannot read {}", filename);
                 }
 
-                const std::array<tabular_decomp, 2> init_tab {tab_decomp_r0,
-                                                        tab_decomp};
+                const std::array<factorization_pattern_list, 2> init_tab {patterns_r0,
+                                                        patterns};
                 unsigned int fbb[2] = {fbb0, fbb1};
                 unsigned int lpb[2] = {lpb0, lpb1};
                 unsigned int r[2] = {r0, r1};
@@ -592,7 +591,7 @@ static MAYBE_UNUSED strategy_matrix  generate_matrix_cado_ileav(
 #endif /* COMPILE_DEAD_CODE */
 
 static strategy_matrix 
-generate_matrix_ileav(const char * name_directory_decomp,
+generate_matrix_ileav(const char * pattern_dir,
                       const char * name_directory_str, unsigned long lim0,
                       unsigned int lpb0, unsigned int mfb0, unsigned long lim1,
                       unsigned int lpb1, unsigned int mfb1)
@@ -629,13 +628,13 @@ generate_matrix_ileav(const char * name_directory_decomp,
     lim = 2 * fbb1 - 1;
     for (unsigned int r1 = 0; r1 <= mfb1; r1++) {
         printf("r1 = %u\n", r1);
-        tabular_decomp tab_decomp;
+        factorization_pattern_list patterns;
         if (r1 >= lim) {
             auto filename =
-                fmt::format("{}/decomp_{}_{}", name_directory_decomp, lim1, r1);
+                fmt::format("{}/decomp_{}_{}", pattern_dir, lim1, r1);
             std::ifstream is(filename);
 
-            if (!(is >> tab_decomp)) {
+            if (!(is >> patterns)) {
                 throw cado::error("Cannot read {}", filename);
             }
         }
@@ -653,16 +652,16 @@ generate_matrix_ileav(const char * name_directory_decomp,
                 matrix[r0][r1] =
                     generate_strategy_r0_r1(data_rat[r0], strat_r1);
             } else {
-                tabular_decomp tab_decomp_r0;
+                factorization_pattern_list patterns_r0;
                 auto filename = fmt::format("{}/decomp_{}_{}",
-                                            name_directory_decomp, lim0, r0);
+                                            pattern_dir, lim0, r0);
                 std::ifstream is(filename);
-                if (!(is >> tab_decomp_r0)) {
+                if (!(is >> patterns_r0)) {
                     throw cado::error("Cannot read {}", filename);
                 }
 
-                const std::array<tabular_decomp, 2> init_tab {tab_decomp_r0,
-                                                        tab_decomp};
+                const std::array<factorization_pattern_list, 2> init_tab {patterns_r0,
+                                                        patterns};
                 unsigned int fbb[2] = {fbb0, fbb1};
                 unsigned int lpb[2] = {lpb0, lpb1};
                 unsigned int r[2] = {r0, r1};
@@ -680,18 +679,18 @@ generate_matrix_ileav(const char * name_directory_decomp,
 /************************************************************************/
 
 #ifdef COMPILE_DEAD_CODE
-static unsigned int select_random_index_dec(double sum_nb_elem, tabular_decomp const & t,
+static unsigned int select_random_index_dec(double total_count, factorization_pattern_list const & t,
                                    gmp_randstate_ptr state)
 {
     // 100000 to consider approximation of distribution
     double const alea = gmp_urandomm_ui(state, 10000);
     unsigned int i = 0;
-    double bound = (t[0].nb_elem / sum_nb_elem) * 10000;
+    double bound = (t[0].count / total_count) * 10000;
     unsigned int const len = (int)t.size();
     ASSERT_ALWAYS(len);
     while (i < (len - 1) && (alea - bound) >= 1) {
         i++;
-        bound += (t[i].nb_elem / sum_nb_elem) * 10000;
+        bound += (t[i].count / total_count) * 10000;
     }
     return i;
 }
@@ -707,7 +706,7 @@ tests/sieve/strategies/test_generate_strategies.cpp
 #ifdef COMPILE_DEAD_CODE
 static MAYBE_UNUSED weighted_success bench_proba_time_st(
     gmp_randstate_t state, facul_strategy_oneside const & strategy,
-    tabular_decomp const & init_tab, int r, MAYBE_UNUSED int lpb)
+    factorization_pattern_list const & init_tab, int r, MAYBE_UNUSED int lpb)
 {
     size_t nb_test = 0, nb_success = 0;
     int const nb_test_max = 100000;
@@ -715,7 +714,7 @@ static MAYBE_UNUSED weighted_success bench_proba_time_st(
 
     double sum_dec = 0;
     for (auto const & D: init_tab)
-        sum_dec += D.nb_elem;
+        sum_dec += D.count;
 
     std::vector<cxx_mpz> f;
 
@@ -822,7 +821,7 @@ static facul_strategies convert_strategy_to_facul_strategies(
 #ifdef COMPILE_DEAD_CODE
 static MAYBE_UNUSED weighted_success
 bench_proba_time_st_both(gmp_randstate_t state, strategy_t * t,
-                         std::array<tabular_decomp, 2> const & init_tab,
+                         std::array<factorization_pattern_list, 2> const & init_tab,
                          const unsigned int * r, const unsigned long * fbb,
                          const unsigned int * lpb, const unsigned int * mfb)
 {
@@ -841,7 +840,7 @@ bench_proba_time_st_both(gmp_randstate_t state, strategy_t * t,
     double sum_dec[2] = {0, 0};
     for (int side = 0; side < 2; side++)
         for (auto const & D: init_tab[side])
-            sum_dec[side] += D.nb_elem;
+            sum_dec[side] += D.count;
 
 #if 1
     // Classic: bench without interleaving
@@ -1039,13 +1038,13 @@ static int main_(int argc, char const * argv[])
     // compute their times in micro-s.
     C0 *= 1000000; // s-->micro-s
 
-    // option: tab decomp
-    char const * name_directory_decomp;
+    // option: tab factorization_pattern
+    char const * pattern_dir;
     //  "/localdisk/trichard/results/decomp_cofactor/decomp_tmp";
-    if ((name_directory_decomp = pl.lookup_old("decomp")) ==
+    if ((pattern_dir = pl.lookup_old("decomp")) ==
         nullptr) {
         fputs("Parser error: Please re-run with the option "
-              "-decomp and a valid directory name.\n",
+              "-factorization_pattern and a valid directory name.\n",
               stderr);
         exit(EXIT_FAILURE);
     }
@@ -1099,7 +1098,7 @@ static int main_(int argc, char const * argv[])
     /* printf ("r0 = %u, r1= %u\n", r0, r1); */
     /* char name_file[200]; */
     /* snprintf(name_file, sizeof(name_file), */
-    /* 	    "%s/decomp_%lu_%u", name_directory_decomp, lim0, r0);//modify it!!
+    /* 	    "%s/decomp_%lu_%u", pattern_dir, lim0, r0);//modify it!!
      */
     /* printf ("%s\n", name_file); */
     /* fflush(stdout); */
@@ -1107,7 +1106,7 @@ static int main_(int argc, char const * argv[])
     /* tabular_decomp_t* init_tab0 = tabular_decomp_fscan (file); */
     /* fclose (file); */
     /* snprintf(name_file, sizeof(name_file), */
-    /* 	    "%s/decomp_%lu_%u", name_directory_decomp, lim1, r1);//modify it!!
+    /* 	    "%s/decomp_%lu_%u", pattern_dir, lim1, r1);//modify it!!
      */
     /* printf ("%s\n", name_file); */
     /* file = fopen(name_file, "r"); */
@@ -1205,7 +1204,7 @@ static int main_(int argc, char const * argv[])
         if (name_directory_str == nullptr)
             pl.fail("Error: parameter -in is mandatory\n");
         matrix_strat =
-            generate_matrix_ileav(name_directory_decomp, name_directory_str,
+            generate_matrix_ileav(pattern_dir, name_directory_str,
                                   lim0, lpb0, mfb0, lim1, lpb1, mfb1);
     }
     printf("our strategy_file!\n");
@@ -1216,7 +1215,7 @@ static int main_(int argc, char const * argv[])
     //}}
 
     strategy_matrix const matrix = generate_matrix_cado(
-        name_directory_decomp, methods, lim0, lpb0, mfb0, lim1, lpb1, mfb1);
+        pattern_dir, methods, lim0, lpb0, mfb0, lim1, lpb1, mfb1);
 
     // eval our strategy!
     double Y = 0, T = C0;
@@ -1269,7 +1268,7 @@ static int main_(int argc, char const * argv[])
 #else // interleaving!
 
     strategy_matrix  matrix = generate_matrix_cado_ileav(
-        name_directory_decomp, methods, lim0, lpb0, mfb0, lim1, lpb1, mfb1);
+        pattern_dir, methods, lim0, lpb0, mfb0, lim1, lpb1, mfb1);
 
     strategy_t *** matrix_strat_res =
         compute_best_strategy(matrix, distrib_C, mfb0 + 1, mfb1 + 1, C0);
@@ -1302,36 +1301,36 @@ static int main_(int argc, char const * argv[])
      * matrix[r0][r1]->tab[0]->time); */
     /* char name_file[200]; */
     /* snprintf(name_file, sizeof(name_file), */
-    /* 	    "%s/decomp_%u_%u", name_directory_decomp, fbb0, r0); */
+    /* 	    "%s/decomp_%u_%u", pattern_dir, fbb0, r0); */
     /* FILE *file = fopen(name_file, "r"); */
 
-    /* tabular_decomp_t* tab_decomp = tabular_decomp_fscan(file); */
+    /* tabular_decomp_t* patterns = tabular_decomp_fscan(file); */
 
-    /* tabular_decomp_print (tab_decomp); */
+    /* tabular_decomp_print (patterns); */
     /* fclose (file); */
 
     /* facul_strategy_t* facul_st = facul_make_strategy (fbb0, lpb0, 0, 0); */
 
-    /* double* res = bench_proba_time_st(state, facul_st, tab_decomp, r0, lpb0);
+    /* double* res = bench_proba_time_st(state, facul_st, patterns, r0, lpb0);
      */
     /* double p0 = res[0], t0 = res[1]; */
     /* printf ("side = 0, proba = %lf, time = %lf\n", res[0], res[1]); */
-    /* tabular_decomp_free (tab_decomp); */
+    /* tabular_decomp_free (patterns); */
     /* facul_clear_strategy(facul_st); */
     /* //r1 */
     /* snprintf(name_file, sizeof(name_file), */
-    /* 	    "%s/decomp_%u_%u", name_directory_decomp, fbb1, r1); */
+    /* 	    "%s/decomp_%u_%u", pattern_dir, fbb1, r1); */
     /* file = fopen(name_file, "r"); */
 
-    /* tab_decomp = tabular_decomp_fscan(file); */
+    /* patterns = tabular_decomp_fscan(file); */
     /* fclose (file); */
 
     /* facul_st = facul_make_strategy (fbb1, lpb1, 0, 0); */
-    /* res = bench_proba_time_st(state, facul_st, tab_decomp, r1, lpb1); */
+    /* res = bench_proba_time_st(state, facul_st, patterns, r1, lpb1); */
     /* printf ("side = 1, proba = %lf, time = %lf\n", res[0], res[1]); */
     /* printf ("two sides, proba = %lf, time = %lf\n", res[0]*p0, t0+p0*res[1]);
      */
-    /* tabular_decomp_free (tab_decomp); */
+    /* tabular_decomp_free (patterns); */
     /* //Free facil_st */
     /* facul_clear_strategy(facul_st); */
     //}}

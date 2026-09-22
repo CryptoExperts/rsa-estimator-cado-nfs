@@ -7,13 +7,15 @@
 #include <vector>
 #include <utility>
 
+#include <ostream>
+
 #include "fmt/base.h"
+#include "fmt/ostream.h"
 
 #include "misc.h"
 
-#include "decomp.hpp"
-#include "gen_decomp.hpp"
-#include "tab_decomp.hpp"
+#include "factorization_pattern.hpp"
+#include "factorization_patterns.hpp"
 #include "runtime_numeric_cast.hpp"
 #include "gmp_aux.h"
 #include "integer_partitions.hpp"
@@ -261,9 +263,9 @@ struct psi_backend_series {
 
 
 template<typename T>
-static tabular_decomp generate_all_decomp(unsigned int mfb, unsigned long lim)
+static factorization_pattern_list list_patterns_with(unsigned int mfb, unsigned long lim)
 {
-    tabular_decomp res;
+    factorization_pattern_list res;
 
     const psi_backend_base psi0(mfb, lim);
     T psi(psi0);
@@ -279,8 +281,8 @@ static tabular_decomp generate_all_decomp(unsigned int mfb, unsigned long lim)
         for(unsigned int k = 0 ; k < nfactors ; k++) {
             auto P = integer_partitions_in_k_parts(mfb + k, nfactors, imin);
             for(auto const & q : P) {
-                decomp D { psi(q), q };
-                if (D.nb_elem < 1)
+                factorization_pattern D { psi(q), q };
+                if (D.count < 1)
                     continue;
                 res.emplace_back(std::move(D));
             }
@@ -289,8 +291,8 @@ static tabular_decomp generate_all_decomp(unsigned int mfb, unsigned long lim)
     return res;
 }
 
-void generate_all_decomp_compare(unsigned int mfb, unsigned int lim,
-                                 unsigned long seed)
+void compare_pattern_estimates(unsigned int mfb, unsigned long lim,
+                               unsigned long seed, std::ostream & os)
 {
     const psi_backend_base psi0(mfb, lim);
     psi_backend_probabilistic psi1(psi0, seed);
@@ -311,14 +313,15 @@ void generate_all_decomp_compare(unsigned int mfb, unsigned int lim,
                 auto E2 = psi2(q);
                 if (E1 < 1 && E2 < 1)
                     continue;
-                fmt::print("{} {:6.3e} {:6.3e} {:.3f}\n", join(q, " "), E1, E2, E2 / E1);
+                fmt::print(os, "{} {:6.3e} {:6.3e} {:.3f}\n", join(q, " "), E1,
+                           E2, E2 / E1);
 
             }
         }
     }
 }
 
-tabular_decomp generate_all_decomp(unsigned int mfb, unsigned long lim)
+factorization_pattern_list list_factorization_patterns(unsigned int mfb, unsigned long lim)
 {
-    return generate_all_decomp<psi_backend_series>(mfb, lim);
+    return list_patterns_with<psi_backend_series>(mfb, lim);
 }

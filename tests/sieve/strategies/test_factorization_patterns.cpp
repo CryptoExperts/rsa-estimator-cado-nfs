@@ -1,8 +1,8 @@
 /* gen_decomp mfb fbb computes approximations of all decompositions of
- * mfb-bit integers into primes larger than fbb. The result is given for both methods in decomp.cpp, together with the ratio of what they predict.
+ * mfb-bit integers into primes larger than fbb. The result is given for both methods in factorization_pattern.cpp, together with the ratio of what they predict.
  * Example:
 
-$ test_gen_decomp 60 800000
+$ test_factorization_patterns 60 800000
 20 40 3.113e+14 3.070e+14 0.986
 21 39 4.581e+14 4.564e+14 0.996
 22 38 4.485e+14 4.469e+14 0.996
@@ -36,7 +36,9 @@ $ test_gen_decomp 60 800000
 #include <climits>
 #include <cstdlib>
 
-#include "gen_decomp.hpp"
+#include <iostream>
+
+#include "factorization_patterns.hpp"
 #include "macros.h"
 
 int main(int argc, char const * argv[])
@@ -49,7 +51,7 @@ int main(int argc, char const * argv[])
     unsigned long lim = strtoul(argv[2], &p, 0);
     ASSERT_ALWAYS(*p == '\0');
 
-    generate_all_decomp_compare((int)mfb, lim);
+    compare_pattern_estimates((unsigned int)mfb, lim, 0, std::cout);
 
     return EXIT_SUCCESS;
 }
