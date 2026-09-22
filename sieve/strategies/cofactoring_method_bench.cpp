@@ -551,7 +551,7 @@ cofactoring_method_list generate_factoring_methods(gmp_randstate_t state, int le
                                       int const * param_sieve)
 {
 
-    cofactoring_method_list gfm;
+    cofactoring_method_list survey_cofactoring_methods;
 
     // we begin by the first method:
     int ind_method = 0;
@@ -567,7 +567,7 @@ cofactoring_method_list generate_factoring_methods(gmp_randstate_t state, int le
             state, len_p_min, len_p_max, len_n, method[ind_method],
             curve[ind_curve], opt_ch, param_sieve);
 
-        gfm.insert(gfm.end(), res.begin(), res.end());
+        survey_cofactoring_methods.insert(survey_cofactoring_methods.end(), res.begin(), res.end());
 
         // index
         if (method[ind_method] != EC_METHOD)
@@ -576,7 +576,7 @@ cofactoring_method_list generate_factoring_methods(gmp_randstate_t state, int le
             ind_curve++;
     }
 
-    return gfm;
+    return survey_cofactoring_methods;
 }
 
 /************************************************************************/

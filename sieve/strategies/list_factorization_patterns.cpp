@@ -31,11 +31,10 @@ static void declare_usage(cxx_param_list & pl)
         "\n"
         "means that about 1.12e9 of them are the product of a 20-bit and a "
         "21-bit\n"
-        "prime. This is what the strategy generator (gst) reads to know "
-        "which prime\n"
-        "sizes its strategies have to be able to find; gst -gdc writes the "
-        "same\n"
-        "thing.\n");
+        "prime. This is what the strategy generator reads to know which "
+        "prime sizes\n"
+        "its strategies have to be able to find;\n"
+        "\"build_cofactoring_strategies -patterns\" writes the same thing.\n");
 
     pl.declare_usage("lim", "factor base bound: no prime factor is below this");
     pl.declare_usage("mfb", "size of the cofactor, in bits");

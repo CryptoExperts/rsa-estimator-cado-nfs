@@ -2,13 +2,13 @@
 
 # Pin the output of the deterministic half of the strategies chain.
 #
-# gst, in all four of its modes, and finalst draw no random numbers: they
+# build_cofactoring_strategies, in all four of its modes, and choose_cofactoring_strategies draw no random numbers: they
 # are pure functions of their input files. This test runs them on fixed
 # inputs and compares the result against references committed beside it,
 # so that reworking sieve/strategies has a net that catches any change of
 # behaviour rather than only a change of exit status.
 #
-# The other half of the chain -- gfm and benchfm -- measures wall-clock
+# The other half of the chain -- survey_cofactoring_methods and bench_cofactoring_methods -- measures wall-clock
 # time and cannot be pinned this way; test_strategies_pinned_notime.sh
 # covers it modulo the timing columns.
 #
@@ -25,8 +25,8 @@ export LC_ALL=C
 : ${CADO_NFS_BINARY_DIR:?missing}
 : ${wdir:?missing}
 
-GST="$CADO_NFS_BINARY_DIR/sieve/strategies/gst"
-FINALST="$CADO_NFS_BINARY_DIR/sieve/strategies/finalst"
+BUILD_ST="$CADO_NFS_BINARY_DIR/sieve/strategies/build_cofactoring_strategies"
+CHOOSE_ST="$CADO_NFS_BINARY_DIR/sieve/strategies/choose_cofactoring_strategies"
 here="$CADO_NFS_SOURCE_DIR/tests/sieve/strategies"
 ref="$here/expected"
 sample="$here/sample_methods.txt"
@@ -36,7 +36,7 @@ lpb=16
 mfb=26
 ncurves=3
 
-# fbb = ceil(log2(lim+1)) = 11 here, so gst treats a cofactor of fewer
+# fbb = ceil(log2(lim+1)) = 11 here, so build_cofactoring_strategies treats a cofactor of fewer
 # than 2*fbb-1 = 21 bits as prime and hands it a trivial strategy. The
 # band [21, mfb] is where the generator actually does work, and it is
 # where the references below are taken.
@@ -78,49 +78,49 @@ label() { # concatenate files, each preceded by its basename
 }
 
 ############################################################
-echo "### gst -gdc"
+echo "### build_cofactoring_strategies -patterns"
 mkdir -p dec
 for r in $(seq $rmin $mfb) ; do
-    $GST -gdc -lim0 $lim -mfb0 $r -out dec/decomp_${lim}_$r
+    $BUILD_ST -patterns -lim0 $lim -mfb0 $r -out dec/decomp_${lim}_$r
 done
 label dec/decomp_${lim}_* > decomps.txt
 compare decomps.txt decomps.txt
 
 ############################################################
-echo "### gst -gst_r"
+echo "### build_cofactoring_strategies -oneside"
 mkdir -p pre
 for r in $(seq $rmin $mfb) ; do
-    $GST -gst_r -lim0 $lim -lpb0 $lpb -r0 $r -ncurves $ncurves \
+    $BUILD_ST -oneside -lim0 $lim -lpb0 $lpb -r0 $r -ncurves $ncurves \
         -in "$sample" -decomp dec/decomp_${lim}_$r -out pre
 done
-# the trivial sizes below rmin are needed by the -gst step further down
+# the trivial sizes below rmin are needed by the -merge step further down
 for r in $(seq 0 $((rmin-1))) ; do
-    $GST -gst_r -lim0 $lim -lpb0 $lpb -r0 $r -ncurves $ncurves \
+    $BUILD_ST -oneside -lim0 $lim -lpb0 $lpb -r0 $r -ncurves $ncurves \
         -in "$sample" -decomp /dev/null -out pre
 done
 label $(for r in $(seq $rmin $mfb) ; do echo pre/strategies${lim}_$r ; done) > oneside.txt
 compare oneside.txt oneside.txt
 
 ############################################################
-echo "### gst -gst (one pair at a time)"
+echo "### build_cofactoring_strategies -merge (one pair at a time)"
 mkdir -p pair
 for r0 in $(seq $rmin $mfb) ; do
     for r1 in $(seq $rmin $mfb) ; do
-        $GST -gst -lim0 $lim -lim1 $lim -r0 $r0 -r1 $r1 -in pre -out pair
+        $BUILD_ST -merge -lim0 $lim -lim1 $lim -r0 $r0 -r1 $r1 -in pre -out pair
     done
 done
 label $(for p in $pinned_pairs ; do echo pair/strategies_$p ; done) > pairs.txt
 compare pairs.txt pairs.txt
 
 ############################################################
-echo "### gst, default mode (whole matrix in one go)"
+echo "### build_cofactoring_strategies, default mode (whole matrix in one go)"
 mkdir -p mat
-$GST -lim0 $lim -lpb0 $lpb -mfb0 $mfb -lim1 $lim -lpb1 $lpb -mfb1 $mfb \
+$BUILD_ST -lim0 $lim -lpb0 $lpb -mfb0 $mfb -lim1 $lim -lpb1 $lpb -mfb1 $mfb \
     -ncurves $ncurves -in "$sample" -decomp dec -out mat > /dev/null
 
 n=$(ls mat | wc -l)
 if [ "$n" != $(( (mfb+1) * (mfb+1) )) ] ; then
-    echo "gst default mode wrote $n files, expected $(( (mfb+1)*(mfb+1) ))" >&2
+    echo "build_cofactoring_strategies default mode wrote $n files, expected $(( (mfb+1)*(mfb+1) ))" >&2
     rc=1
 fi
 label $(for p in $pinned_pairs ; do echo mat/strategies_$p ; done) > matrix.txt
@@ -141,7 +141,7 @@ compare matrix.sha256 matrix.sha256
 
 ############################################################
 echo "### the two routes to a pair must agree on the method chains"
-# They are not byte-identical: -gst reads the one-sided strategies back
+# They are not byte-identical: -merge reads the one-sided strategies back
 # from a file that stores them with six decimals, so the probabilities
 # and times it derives differ from the in-memory ones in the last digit.
 # The chains of methods themselves must match exactly.
@@ -151,14 +151,14 @@ for r0 in $(seq $rmin $mfb) ; do
         b=mat/strategies_${r0}_${r1}
         if ! diff -q <(grep -v '^Probability:\|^Time:' $a) \
                      <(grep -v '^Probability:\|^Time:' $b) > /dev/null ; then
-            echo "cell ($r0,$r1): -gst and the default mode disagree on the methods" >&2
+            echo "cell ($r0,$r1): -merge and the default mode disagree on the methods" >&2
             rc=1
         fi
     done
 done
 
 ############################################################
-echo "### finalst"
+echo "### choose_cofactoring_strategies"
 # A real cofactor distribution is sparse -- most size pairs never occur --
 # so the reference stays small without losing any of the selection logic.
 for r0 in 21 23 24 26 ; do
@@ -170,7 +170,7 @@ done > cofactors.stats
 # two values of -t, to land on two different points of the slope
 # selection in compute_best_strategy().
 for t in 0.01 100 ; do
-    $FINALST -st mat -dist cofactors.stats -t $t -mfb0 $mfb -mfb1 $mfb \
+    $CHOOSE_ST -st mat -dist cofactors.stats -t $t -mfb0 $mfb -mfb1 $mfb \
         -out final_st_$t > /dev/null
     compare final_st_$t final_st_$t
 done

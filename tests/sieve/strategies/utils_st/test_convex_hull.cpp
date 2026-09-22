@@ -87,7 +87,7 @@ int main(int argc, char const * argv[])
     ASSERT_ALWAYS(x0 < x1);
     gmp_randseed_ui(state, seed);
 
-    /* an empty set has an empty convex hull. gst used to reach this with
+    /* an empty set has an empty convex hull. build_cofactoring_strategies used to reach this with
      * an input file that mentions no method of some family, and the code
      * indexed the first point before noticing. */
     if (!convex_hull(tabular_point()).empty()) {

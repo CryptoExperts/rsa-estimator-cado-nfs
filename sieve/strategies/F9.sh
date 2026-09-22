@@ -11,26 +11,26 @@ fbb=21
 lpb=26
 
 #select our factoring methods
-$CADO_BIN/sieve/strategies/gfm -m PM1 -lb $fbb -ub $lpb -b1min 50 -b1max 300 -b1step 50 -cmin 10 -cmax 50 -cstep 10 -out pm1
-$CADO_BIN/sieve/strategies/gfm -m PP1-65 -lb $fbb -ub $lpb -b1min 50 -b1max 300 -b1step 50 -cmin 10 -cmax 50 -cstep 10 -out pp1
+$CADO_BIN/sieve/strategies/survey_cofactoring_methods -m PM1 -lb $fbb -ub $lpb -b1min 50 -b1max 300 -b1step 50 -cmin 10 -cmax 50 -cstep 10 -out pm1
+$CADO_BIN/sieve/strategies/survey_cofactoring_methods -m PP1-65 -lb $fbb -ub $lpb -b1min 50 -b1max 300 -b1step 50 -cmin 10 -cmax 50 -cstep 10 -out pp1
 
-$CADO_BIN/sieve/strategies/gfm -m ECM-M12 -lb $fbb -ub $lpb -b1min 100 -b1max 500 -b1step 50 -cmin 10 -cmax 100 -cstep 10 -out ecm-m12
+$CADO_BIN/sieve/strategies/survey_cofactoring_methods -m ECM-M12 -lb $fbb -ub $lpb -b1min 100 -b1max 500 -b1step 50 -cmin 10 -cmax 100 -cstep 10 -out ecm-m12
 
-$CADO_BIN/sieve/strategies/gfm -m ECM-M16 -lb $fbb -ub $lpb -b1min 100 -b1max 500 -b1step 50 -cmin 10 -cmax 100 -cstep 10 -out ecm-m16
+$CADO_BIN/sieve/strategies/survey_cofactoring_methods -m ECM-M16 -lb $fbb -ub $lpb -b1min 100 -b1max 500 -b1step 50 -cmin 10 -cmax 100 -cstep 10 -out ecm-m16
 
-$CADO_BIN/sieve/strategies/gfm -m ECM-B12 -lb $fbb -ub $lpb -b1min 50 -b1max 300 -b1step 50 -cmin 10 -cmax 100 -cstep 10 -out ecm-b12
+$CADO_BIN/sieve/strategies/survey_cofactoring_methods -m ECM-B12 -lb $fbb -ub $lpb -b1min 50 -b1max 300 -b1step 50 -cmin 10 -cmax 100 -cstep 10 -out ecm-b12
 
-$CADO_BIN/sieve/strategies/gfm -fch -fch_in pm1 -fch_out pm1_ch
-$CADO_BIN/sieve/strategies/gfm -fch -fch_in pp1 -fch_out pp1_ch
-$CADO_BIN/sieve/strategies/gfm -fch -fch_in ecm-b12 -fch_out ecm-b12_ch
-$CADO_BIN/sieve/strategies/gfm -fch -fch_in ecm-m12 -fch_out ecm-m12_ch
-$CADO_BIN/sieve/strategies/gfm -fch -fch_in ecm-m16 -fch_out ecm-m16_ch
+$CADO_BIN/sieve/strategies/survey_cofactoring_methods -fch -fch_in pm1 -fch_out pm1_ch
+$CADO_BIN/sieve/strategies/survey_cofactoring_methods -fch -fch_in pp1 -fch_out pp1_ch
+$CADO_BIN/sieve/strategies/survey_cofactoring_methods -fch -fch_in ecm-b12 -fch_out ecm-b12_ch
+$CADO_BIN/sieve/strategies/survey_cofactoring_methods -fch -fch_in ecm-m12 -fch_out ecm-m12_ch
+$CADO_BIN/sieve/strategies/survey_cofactoring_methods -fch -fch_in ecm-m16 -fch_out ecm-m16_ch
 
-$CADO_BIN/sieve/strategies/benchfm -in pm1_ch -p -t -lb 21 -out pm1_pt  &
-$CADO_BIN/sieve/strategies/benchfm -in pp1_ch -p -t -lb 21 -out pp1_pt  &
-$CADO_BIN/sieve/strategies/benchfm -in ecm-b12_ch -p -t -lb 21 -out ecm-b12_pt
-$CADO_BIN/sieve/strategies/benchfm -in ecm-m12_ch -p -t -lb 21 -out ecm-m12_pt & 
-$CADO_BIN/sieve/strategies/benchfm -in ecm-m16_ch -p -t -lb 21 -out ecm-m16_pt  &
+$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in pm1_ch -p -t -lb 21 -out pm1_pt  &
+$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in pp1_ch -p -t -lb 21 -out pp1_pt  &
+$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in ecm-b12_ch -p -t -lb 21 -out ecm-b12_pt
+$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in ecm-m12_ch -p -t -lb 21 -out ecm-m12_pt & 
+$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in ecm-m16_ch -p -t -lb 21 -out ecm-m16_pt  &
 
 cat pm1_pt pp1_pt ecm-b12_pt ecm-m12_pt ecm-m16_pt > All_methods
 
@@ -59,7 +59,7 @@ $CADO_BIN/sieve/las -poly F9.poly -fb1 F9.roots -I 12 -lim0 2300000 -lpb0 26 -mf
 # Total elapsed time 2.16s, per special-q 0.27059s, per relation 0.00503423s
 # Total 430 reports [0.00497s/r, 53.8r/sq]
 
-$CADO_BIN/sieve/strategies/finalst -st res_matrix -dist cofactors.stats -t 2.14 -mfb0 52 -mfb1 52 -out final_st
+$CADO_BIN/sieve/strategies/choose_cofactoring_strategies -st res_matrix -dist cofactors.stats -t 2.14 -mfb0 52 -mfb1 52 -out final_st
 /bin/rm -fr res_matrix
 # Y = 422.847013 relations, T = 2.161445 s., yt = 0.0051116476 s/rel.
 

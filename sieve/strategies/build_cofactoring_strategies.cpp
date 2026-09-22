@@ -26,55 +26,64 @@
 
 static void declare_usage(cxx_param_list & pl)
 {
-    pl.declare_usage_header("This binary allows to build the best strategies for each couple "
-            "(r0, r1)\n"
-            "where (r0,r1) are the bits size for our couple of cofactors.\n");
+    pl.declare_usage_header(
+        "Build the best cofactoring strategies for each pair of cofactor "
+        "sizes.\n"
+        "\n"
+        "A strategy is a chain of factoring methods to run on a pair of "
+        "cofactors of\n"
+        "r0 and r1 bits. This reads the benchmarked methods that "
+        "bench_cofactoring_methods\n"
+        "produced, and for each pair of sizes keeps the chains that are not "
+        "beaten on\n"
+        "both counts at once -- more likely to find a factor, and faster. "
+        "Which one of\n"
+        "those to actually use is then chosen by "
+        "choose_cofactoring_strategies.\n"
+        "\n"
+        "With no mode switch, the whole matrix is computed in one go, and "
+        "-decomp\n"
+        "names a directory. The work can also be split in two, which is "
+        "what the\n"
+        "switches below are for: -oneside for each size of each side, then "
+        "-merge to\n"
+        "put the two sides together.\n");
 
-    pl.declare_usage("gdc",
-                          "to precompute all decompositions of cofactors of "
-                          "mfb bits given that \n "
-                          "\t \t it has no prime divisors less than lim. So, "
-                          "you must specify these options:\n"
-                          "\t \t -lim0, -mfb0\n");
-    pl.declare_usage("gst_r",
-                          "to precompute the best strategies \n"
-                          "\t \t for one bit size cofactor.\n "
-                          "\t \t You must specify these options:\n"
-                          "\t \t -lim0, -lpb0, -r0, -ncurves, -factorization_pattern\n");
-    pl.declare_usage("gst",
-        "to merge two (or all) precomputing did by the option 'gst_r',\n "
-        "\t \t and thus find the best strategie(s) for one (or each) couple "
-        "(r0,r1).\n"
-        "\t \t So, you must specify these options:\n"
-        "\t \t -lim0, -lim1 ,-in, and ((-r0 -r1) or (-mfb0, -mfb1))\n");
+    pl.declare_usage("patterns",
+        "(mode) list the ways a cofactor of mfb0 bits with no prime "
+        "factor\n"
+        "\t\t below lim0 can factor, and stop. This is what -decomp wants "
+        "to be\n"
+        "\t\t fed; list_factorization_patterns writes the same thing.\n"
+        "\t\t Needs -lim0, -mfb0.\n");
+    pl.declare_usage("oneside",
+        "(mode) keep the best strategies for one cofactor size on one "
+        "side.\n"
+        "\t\t Needs -lim0, -lpb0, -r0, -ncurves, -decomp.\n");
+    pl.declare_usage("merge",
+        "(mode) put together what -oneside precomputed for the two sides, "
+        "for\n"
+        "\t\t one pair (-r0 -r1) or for every pair (-mfb0 -mfb1).\n"
+        "\t\t Needs -lim0, -lim1, -in.\n");
 
-    pl.declare_usage("ncurves", "controls number of curves.\n");
-    pl.declare_usage("r0",
-                          "set the bit size of the studied cofactor to r0.\n");
-    pl.declare_usage("r1",
-                          "set the bit size of the studied cofactor to r1.\n");
-    pl.declare_usage("lim0",
-                          "set rationnal factor base bound to lim0\n");
-    pl.declare_usage("lim1",
-                          "set algebraic factor base bound to lim1\n");
-    pl.declare_usage("lpb0",
-                          "set rational large prime bound to 2^lpb0");
-    pl.declare_usage("lpb1",
-                          "set algebraic large prime bound to 2^lpb1");
-    pl.declare_usage("mfb0", "set the first cofactor bound to 2^mfb0");
-    pl.declare_usage("mfb1",
-                          "set the second cofactor bound to 2^mfb1");
+    pl.declare_usage("ncurves", "how many ECM curves a strategy may chain");
+    pl.declare_usage("r0", "bit size of the cofactor on side 0");
+    pl.declare_usage("r1", "bit size of the cofactor on side 1");
+    pl.declare_usage("lim0", "factor base bound on side 0");
+    pl.declare_usage("lim1", "factor base bound on side 1");
+    pl.declare_usage("lpb0", "large prime bound on side 0, in bits");
+    pl.declare_usage("lpb1", "large prime bound on side 1, in bits");
+    pl.declare_usage("mfb0", "cofactor bound on side 0, in bits");
+    pl.declare_usage("mfb1", "cofactor bound on side 1, in bits");
     pl.declare_usage("in",
-        "to locate the file which contains\n "
-        "\t \t our factoring methods, or locate the directory \n"
-        "\t \t where the precomputed files for option 'gst' are stored");
-    pl.declare_usage("out",
-                          "to locate the directory where the "
-                          "file(s) will be stored.");
+        "the file of benchmarked methods, or -- with -merge -- the "
+        "directory\n"
+        "\t\t where -oneside left its results");
+    pl.declare_usage("out", "directory to write the results in");
     pl.declare_usage("decomp",
-        "to locate the file or the directory , according to\n"
-        "\t \t if you need one or several files,\n"
-        "\t \t which contain(s) the file(s) of cofactors decompositions.");
+        "the factorization patterns: one file with -oneside, a directory "
+        "of\n"
+        "\t\t them (named decomp_<lim>_<r>) otherwise");
 }
 
 /************************************************************************/
@@ -84,7 +93,7 @@ static void declare_usage(cxx_param_list & pl)
 namespace
 {
 
-/* Everything gst reads and writes goes through these, so that the file
+/* Everything build_cofactoring_strategies reads and writes goes through these, so that the file
  * names stay in one place. */
 std::string oneside_filename(std::string const & dir, unsigned long lim, int r)
 {
@@ -112,8 +121,8 @@ template <typename T> void write_to(std::string const & filename, T const & x)
         throw cado::error("Cannot write {}", filename);
 }
 
-/* The six families gst knows about, extracted from one methods file.
- * They are what the strategy generator chains together. */
+/* The six families this binary knows about, extracted from one methods
+ * file. They are what the strategy generator chains together. */
 struct method_families {
     cofactoring_method_list pm1;
     cofactoring_method_list pp1;
@@ -175,9 +184,9 @@ struct method_families {
     }
 };
 
-/* -gdc: all the decompositions of an mfb-bit cofactor with no prime
+/* -patterns: all the decompositions of an mfb-bit cofactor with no prime
  * factor below lim. */
-void subcommand_gdc(cxx_param_list & pl, unsigned long lim0, int mfb0)
+void subcommand_patterns(cxx_param_list & pl, unsigned long lim0, int mfb0)
 {
     if (lim0 == 0)
         pl.fail("Error: parameter -lim0 is mandatory\n");
@@ -193,8 +202,8 @@ void subcommand_gdc(cxx_param_list & pl, unsigned long lim0, int mfb0)
         fmt::print("{}", res);
 }
 
-/* -gst_r: the best strategies for one cofactor size on one side. */
-void subcommand_gst_r(cxx_param_list & pl, std::string const & dir_out,
+/* -oneside: the best strategies for one cofactor size on one side. */
+void subcommand_oneside(cxx_param_list & pl, std::string const & dir_out,
                       method_families const & fam, unsigned long lim0,
                       int lpb0, int ncurves)
 {
@@ -217,8 +226,8 @@ void subcommand_gst_r(cxx_param_list & pl, std::string const & dir_out,
     write_to(oneside_filename(dir_out, lim0, r0), res);
 }
 
-/* -gst: merge the one-sided precomputations of the two sides. */
-void subcommand_gst(cxx_param_list & pl, std::string const & dir_out,
+/* -merge: merge the one-sided precomputations of the two sides. */
+void subcommand_merge(cxx_param_list & pl, std::string const & dir_out,
                     unsigned long lim0, unsigned long lim1, int mfb0, int mfb1)
 {
     char const * dir_in = pl.lookup_old("in");
@@ -289,14 +298,14 @@ void subcommand_matrix(cxx_param_list & pl, std::string const & dir_out,
 
 } // namespace
 
-static int gst(int argc, char const * argv[])
+static int build_cofactoring_strategies(int argc, char const * argv[])
 {
     cxx_param_list pl;
     declare_usage(pl);
 
-    pl.configure_switch("gdc");
-    pl.configure_switch("gst");
-    pl.configure_switch("gst_r");
+    pl.configure_switch("patterns");
+    pl.configure_switch("merge");
+    pl.configure_switch("oneside");
 
     pl.process_command_line_and_extra_parameter_files(argc, argv);
 
@@ -314,16 +323,16 @@ static int gst(int argc, char const * argv[])
     pl.parse("mfb1", mfb1);
     pl.parse("ncurves", ncurves);
 
-    if (pl.parse<int>("-gdc")) {
-        subcommand_gdc(pl, lim0, mfb0);
+    if (pl.parse<int>("-patterns")) {
+        subcommand_patterns(pl, lim0, mfb0);
         return EXIT_SUCCESS;
     }
 
     char const * out = pl.lookup_old("out");
     std::string const dir_out = out ? out : "./";
 
-    if (pl.parse<int>("-gst")) {
-        subcommand_gst(pl, dir_out, lim0, lim1, mfb0, mfb1);
+    if (pl.parse<int>("-merge")) {
+        subcommand_merge(pl, dir_out, lim0, lim1, mfb0, mfb1);
         return EXIT_SUCCESS;
     }
 
@@ -332,8 +341,8 @@ static int gst(int argc, char const * argv[])
         pl.fail("Error: parameter -in is mandatory\n");
     method_families const fam(pl, name_file_in);
 
-    if (pl.parse<int>("-gst_r"))
-        subcommand_gst_r(pl, dir_out, fam, lim0, lpb0, ncurves);
+    if (pl.parse<int>("-oneside"))
+        subcommand_oneside(pl, dir_out, fam, lim0, lpb0, ncurves);
     else
         subcommand_matrix(pl, dir_out, fam, lim0, lpb0, mfb0, lim1, lpb1, mfb1,
                           ncurves);
@@ -350,5 +359,5 @@ static int gst(int argc, char const * argv[])
 // coverity[root_function]
 int main(int argc, char const * argv[])
 {
-    return cado::main_wrapper(gst, argc, argv);
+    return cado::main_wrapper(build_cofactoring_strategies, argc, argv);
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Pin what can be pinned of gfm and benchfm.
+# Pin what can be pinned of survey_cofactoring_methods and bench_cofactoring_methods.
 #
 # These two measure wall-clock time and write it into their output, so
 # they never produce the same bytes twice. With -seed fixed, though,
@@ -10,12 +10,12 @@
 #
 # Not every mode survives that treatment:
 #
-#   gfm (no -ch), benchfm -p -t     reproducible once the timings are
+#   survey_cofactoring_methods (no -ch), bench_cofactoring_methods -p -t     reproducible once the timings are
 #                                   stripped -- pinned here.
-#   benchfm -p, benchfm -f, gfm     no measurement involved, or only a
+#   bench_cofactoring_methods -p, bench_cofactoring_methods -f, survey_cofactoring_methods     no measurement involved, or only a
 #   -fch                            pinned file as input: reproducible as
 #                                   they stand -- pinned verbatim here.
-#   gfm -ch                         NOT reproducible, even stripped: the
+#   survey_cofactoring_methods -ch                         NOT reproducible, even stripped: the
 #                                   convex hull ranks methods by
 #                                   (probability, time), so timing noise
 #                                   changes which methods survive. Eight
@@ -37,13 +37,13 @@ export LC_ALL=C
 : ${CADO_NFS_BINARY_DIR:?missing}
 : ${wdir:?missing}
 
-GFM="$CADO_NFS_BINARY_DIR/sieve/strategies/gfm"
-BENCHFM="$CADO_NFS_BINARY_DIR/sieve/strategies/benchfm"
+SURVEY="$CADO_NFS_BINARY_DIR/sieve/strategies/survey_cofactoring_methods"
+BENCH="$CADO_NFS_BINARY_DIR/sieve/strategies/bench_cofactoring_methods"
 here="$CADO_NFS_SOURCE_DIR/tests/sieve/strategies"
 ref="$here/expected"
 sample="$here/sample_methods.txt"
 
-# The sieve region is chosen so that c stays well clear of B1: gfm aborts
+# The sieve region is chosen so that c stays well clear of B1: survey_cofactoring_methods aborts
 # in stage2_make_plan() when B2 = c*B1 lands within 30 of B1*B1, which the
 # default region does reach.
 region="-b1min 100 -b1max 400 -b1step 100 -cmin 10 -cmax 40 -cstep 10"
@@ -75,56 +75,56 @@ compare() { # <name> <actual>
 }
 
 ############################################################
-echo "### gfm, one family at a time, timings stripped"
+echo "### survey_cofactoring_methods, one family at a time, timings stripped"
 for m in PM1 PP1-27 ECM-M12 ECM-M16 ECM-B12 ; do
-    $GFM -lb 16 -ub 19 -m $m $region -seed 1 -out gfm_$m
-    strip_timings gfm_$m > gfm_$m.notime
-    compare gfm_$m.notime gfm_$m.notime
+    $SURVEY -lb 16 -ub 19 -m $m $region -seed 1 -out survey_$m
+    strip_timings survey_$m > survey_$m.notime
+    compare survey_$m.notime survey_$m.notime
 done
 
 ############################################################
-echo "### gfm -fch (convex hull of a pinned file)"
-$GFM -fch -fch_in "$sample" -fch_out gfm_fch.txt > /dev/null
-compare gfm_fch.txt gfm_fch.txt
+echo "### survey_cofactoring_methods -fch (convex hull of a pinned file)"
+$SURVEY -fch -fch_in "$sample" -fch_out survey_fch.txt > /dev/null
+compare survey_fch.txt survey_fch.txt
 
 ############################################################
-echo "### gfm -ch (smoke only, see the header)"
-$GFM -lb 16 -ub 18 -m ECM-M12 $region -seed 1 -ch -out gfm_ch.txt
-if [ ! -s gfm_ch.txt ] ; then
-    echo "gfm -ch produced an empty hull" >&2
+echo "### survey_cofactoring_methods -ch (smoke only, see the header)"
+$SURVEY -lb 16 -ub 18 -m ECM-M12 $region -seed 1 -ch -out survey_ch.txt
+if [ ! -s survey_ch.txt ] ; then
+    echo "survey_cofactoring_methods -ch produced an empty hull" >&2
     rc=1
 fi
 # whatever survives must be one of the methods that were swept
-$GFM -lb 16 -ub 18 -m ECM-M12 $region -seed 1 -out gfm_noch.txt
+$SURVEY -lb 16 -ub 18 -m ECM-M12 $region -seed 1 -out survey_noch.txt
 while read -r m c b1 b2 rest ; do
-    if ! cut -d'|' -f1 gfm_noch.txt | grep -qx "$m $c $b1 $b2 " ; then
-        echo "gfm -ch returned a method that was never swept: $m $c $b1 $b2" >&2
+    if ! cut -d'|' -f1 survey_noch.txt | grep -qx "$m $c $b1 $b2 " ; then
+        echo "survey_cofactoring_methods -ch returned a method that was never swept: $m $c $b1 $b2" >&2
         rc=1
     fi
-done < <(cut -d'|' -f1 gfm_ch.txt)
+done < <(cut -d'|' -f1 survey_ch.txt)
 
 ############################################################
-echo "### benchfm -p (probabilities only: no measurement in the output)"
-$BENCHFM -in "$sample" -p -lb 10 -N 200 -seed 2 -out benchfm_p.txt
-compare benchfm_p.txt benchfm_p.txt
+echo "### bench_cofactoring_methods -p (probabilities only: no measurement in the output)"
+$BENCH -in "$sample" -p -lb 10 -N 200 -seed 2 -out bench_p.txt
+compare bench_p.txt bench_p.txt
 
 ############################################################
-echo "### benchfm -p -t, timings stripped"
-$BENCHFM -in "$sample" -p -t -lb 10 -N 200 -seed 2 -out benchfm_pt
-strip_timings benchfm_pt > benchfm_pt.notime
-compare benchfm_pt.notime benchfm_pt.notime
+echo "### bench_cofactoring_methods -p -t, timings stripped"
+$BENCH -in "$sample" -p -t -lb 10 -N 200 -seed 2 -out bench_pt
+strip_timings bench_pt > bench_pt.notime
+compare bench_pt.notime bench_pt.notime
 
 # -p alone and -p -t must agree on the probabilities they measure: same
 # seed, same input, and the timing pass does not touch them.
-if ! diff -q <(strip_timings benchfm_p.txt) benchfm_pt.notime > /dev/null ; then
-    echo "benchfm -p and benchfm -p -t disagree on the probabilities" >&2
-    diff <(strip_timings benchfm_p.txt) benchfm_pt.notime | head -10 >&2
+if ! diff -q <(strip_timings bench_p.txt) bench_pt.notime > /dev/null ; then
+    echo "bench_cofactoring_methods -p and bench_cofactoring_methods -p -t disagree on the probabilities" >&2
+    diff <(strip_timings bench_p.txt) bench_pt.notime | head -10 >&2
     rc=1
 fi
 
 ############################################################
-echo "### benchfm -f (filtering a pinned file)"
-$BENCHFM -in "$sample" -f 3 -lb 10 -out benchfm_f3.txt
-compare benchfm_f3.txt benchfm_f3.txt
+echo "### bench_cofactoring_methods -f (filtering a pinned file)"
+$BENCH -in "$sample" -f 3 -lb 10 -out bench_f3.txt
+compare bench_f3.txt bench_f3.txt
 
 exit $rc

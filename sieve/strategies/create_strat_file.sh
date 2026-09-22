@@ -30,7 +30,7 @@ lim=$(($lim0>$lim1?$lim1:$lim0))
 lpb=$(($lpb0>$lpb1?$lpb1:$lpb0))
 fbb=`echo "l($lim)/l(2)" | bc -l | cut -d "." -f 1`
 
-# gfm and benchfm draw their test integers from a gmp random state that
+# survey_cofactoring_methods and bench_cofactoring_methods draw their test integers from a gmp random state that
 # defaults to a fixed seed, so every invocation below gets a seed of its
 # own -- distinct runs, yet the whole script is reproducible. Override the
 # base to get a different sample. seed_counter is bumped in the calling
@@ -38,15 +38,15 @@ fbb=`echo "l($lim)/l(2)" | bc -l | cut -d "." -f 1`
 : ${CREATE_STRAT_FILE_SEED=1}
 seed_counter=0
 
-GFM=$cadodir/sieve/strategies/gfm
-GST=$cadodir/sieve/strategies/gst
-FINALST=$cadodir/sieve/strategies/finalst
+SURVEY=$cadodir/sieve/strategies/survey_cofactoring_methods
+BUILD_ST=$cadodir/sieve/strategies/build_cofactoring_strategies
+CHOOSE_ST=$cadodir/sieve/strategies/choose_cofactoring_strategies
 MAKEFB=$cadodir/sieve/makefb
 LAS=$cadodir/sieve/las
 if ! [ "$CREATE_STRAT_FILE_TEST" ] ; then
-    BENCHFM=$cadodir/sieve/strategies/benchfm
+    BENCH=$cadodir/sieve/strategies/bench_cofactoring_methods
 else
-    BENCHFM="$cadodir/sieve/strategies/benchfm -N 1000"
+    BENCH="$cadodir/sieve/strategies/bench_cofactoring_methods -N 1000"
 fi
 
 for m in PM1 ECM-M12 ECM-M16 ECM-B12 PP1-27 PP1-65; do 
@@ -108,7 +108,7 @@ x=0
 while read m b1min b1max b1step cmin cmax cstep; do
     outfile=`mktemp -p . data_${m}_XXXXXXX`
     seed_counter=$((seed_counter+1))
-    cmd="$GFM -lb $fbb -ub $lpb  -m $m -b1min $b1min -b1max $b1max -b1step $b1step -cmin $cmin -cmax $cmax -cstep $cstep -seed $((CREATE_STRAT_FILE_SEED+seed_counter)) -out $outfile"
+    cmd="$SURVEY -lb $fbb -ub $lpb  -m $m -b1min $b1min -b1max $b1max -b1step $b1step -cmin $cmin -cmax $cmax -cstep $cstep -seed $((CREATE_STRAT_FILE_SEED+seed_counter)) -out $outfile"
     echo $cmd
     let x=$x+1
     if [ $x == 10 ] ; then
@@ -128,12 +128,12 @@ cat data_ECM-M12_* > data_ECM_M12
 cat data_ECM-M16_* > data_ECM_M16
 cat data_ECM-B12_* > data_ECM_B12
 
-$GFM -fch -fch_in data_PP1_27 -fch_out data_PP1_27_ch
-$GFM -fch -fch_in data_PM1 -fch_out data_PM1_ch
-$GFM -fch -fch_in data_PP1_65 -fch_out data_PP1_65_ch
-$GFM -fch -fch_in data_ECM_M12 -fch_out data_ECM_M12_ch
-$GFM -fch -fch_in data_ECM_M16 -fch_out data_ECM_M16_ch
-$GFM -fch -fch_in data_ECM_B12 -fch_out data_ECM_B12_ch
+$SURVEY -fch -fch_in data_PP1_27 -fch_out data_PP1_27_ch
+$SURVEY -fch -fch_in data_PM1 -fch_out data_PM1_ch
+$SURVEY -fch -fch_in data_PP1_65 -fch_out data_PP1_65_ch
+$SURVEY -fch -fch_in data_ECM_M12 -fch_out data_ECM_M12_ch
+$SURVEY -fch -fch_in data_ECM_M16 -fch_out data_ECM_M16_ch
+$SURVEY -fch -fch_in data_ECM_B12 -fch_out data_ECM_B12_ch
 
 # for m in PM1 ECM-M12 ECM-M16 ECM-B12 PP1-27 PP1-65; do 
 #     rm -f data_${m}_*
@@ -144,7 +144,7 @@ echo "######## This might take some time, be patient..."
 for XXX in PP1_27 PM1 PP1_65 ECM_M12 ECM_M16 ECM_B12; do 
     echo "# $XXX"
     seed_counter=$((seed_counter+1))
-    cmd="$BENCHFM -in data_${XXX}_ch -p -t -lb $fbb -seed $((CREATE_STRAT_FILE_SEED+seed_counter)) -out data_${XXX}_pt"
+    cmd="$BENCH -in data_${XXX}_ch -p -t -lb $fbb -seed $((CREATE_STRAT_FILE_SEED+seed_counter)) -out data_${XXX}_pt"
     echo $cmd
     $cmd
 done
@@ -154,7 +154,7 @@ cat data_ECM_M12_pt data_ECM_B12_pt > data_ECM_RC_pt
 
 # Filtering (???)
 for XXX in PP1 PM1 ECM_M16 ECM_RC; do 
-    $BENCHFM -f 10 -in data_${XXX}_pt -lb $fbb -out ${XXX}
+    $BENCH -f 10 -in data_${XXX}_pt -lb $fbb -out ${XXX}
 done
 cat PP1 PM1 ECM_M16 ECM_RC > All_methods
 
@@ -163,13 +163,13 @@ echo "######## Generate decompositions"
 mkdir -p decomp
 xmin=`echo "l($lim0*$lim0)/l(2)" | bc -l | cut -d "." -f 1`
 for x in `seq $xmin $mfb0`; do
-    cmd="$GST -gdc -lim0 $lim0 -mfb0 $x -out decomp/decomp_${lim0}_${x}"
+    cmd="$BUILD_ST -patterns -lim0 $lim0 -mfb0 $x -out decomp/decomp_${lim0}_${x}"
     echo $cmd
     $cmd
 done
 xmin=`echo "l($lim1*$lim1)/l(2)" | bc -l | cut -d "." -f 1`
 for x in `seq $xmin $mfb1`; do
-    cmd="$GST -gdc -lim0 $lim1 -mfb0 $x -out decomp/decomp_${lim1}_${x}"
+    cmd="$BUILD_ST -patterns -lim0 $lim1 -mfb0 $x -out decomp/decomp_${lim1}_${x}"
     echo $cmd
     $cmd
 done
@@ -179,13 +179,13 @@ echo "######## Strategies"
 mkdir -p res_precompt_st
 xmin=`echo "l($lim0*$lim0)/l(2)" | bc -l | cut -d "." -f 1`
 for r0 in `seq 0 $mfb0`; do
-    cmd="$GST -gst_r -lim0 $lim0 -lpb0 $lpb0 -r0 $r0 -ncurves 20 -in All_methods -decomp decomp/decomp_${lim0}_${r0} -out res_precompt_st"
+    cmd="$BUILD_ST -oneside -lim0 $lim0 -lpb0 $lpb0 -r0 $r0 -ncurves 20 -in All_methods -decomp decomp/decomp_${lim0}_${r0} -out res_precompt_st"
     echo $cmd
     $cmd
 done
 xmin=`echo "l($lim1*$lim1)/l(2)" | bc -l | cut -d "." -f 1`
 for r0 in `seq 0 $mfb1`; do
-    cmd="$GST -gst_r -lim0 $lim1 -lpb0 $lpb1 -r0 $r0 -ncurves 20 -in All_methods -decomp decomp/decomp_${lim1}_${r0} -out res_precompt_st"
+    cmd="$BUILD_ST -oneside -lim0 $lim1 -lpb0 $lpb1 -r0 $r0 -ncurves 20 -in All_methods -decomp decomp/decomp_${lim1}_${r0} -out res_precompt_st"
     echo $cmd
     $cmd
 done
@@ -194,7 +194,7 @@ done
 mkdir -p res_matrix
 for r0 in `seq 0 $mfb0`; do
     for r1 in `seq 0 $mfb1`; do
-        $GST -gst -mfb0 $mfb0 -lim0 $lim0 -mfb1 $mfb1 -lim1 $lim1 -r0 $r0 -r1 $r1 -in res_precompt_st -out res_matrix
+        $BUILD_ST -merge -mfb0 $mfb0 -lim0 $lim0 -mfb1 $mfb1 -lim1 $lim1 -r0 $r0 -r1 $r1 -in res_precompt_st -out res_matrix
     done
 done
 
@@ -213,6 +213,6 @@ t=`echo $t0-$t1 | bc -l`
 
 echo "######## Final strategy"
 # emulator
-cmd="$FINALST -st res_matrix -dist cofactors.stats -t $t -mfb0 $mfb0 -mfb1 $mfb1 -out final_st"
+cmd="$CHOOSE_ST -st res_matrix -dist cofactors.stats -t $t -mfb0 $mfb0 -mfb1 $mfb1 -out final_st"
 echo $cmd
 $cmd

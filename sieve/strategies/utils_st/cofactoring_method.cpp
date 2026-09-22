@@ -20,7 +20,7 @@ cofactoring_method::make_parameters(facul_method_code method,
                                   unsigned long B1, unsigned long B2)
 {
     /* The file format has a slot for the curve next to every method,
-     * even those that have no curve. gfm fills it with whichever
+     * even those that have no curve. survey_cofactoring_methods fills it with whichever
      * parameterization its sweep was on, so it is meaningless for PM1
      * and PP1 -- but it is carried through verbatim, because that is
      * what the format stores and what the readers of these files have
@@ -70,7 +70,7 @@ double cofactoring_method::time_for(unsigned int r) const
 
 std::ostream & operator<<(std::ostream & os, cofactoring_method const & fm)
 {
-    /* This has to stay byte-compatible with what gst and benchfm read:
+    /* This has to stay byte-compatible with what build_cofactoring_strategies and bench_cofactoring_methods read:
      * four numbers, then the probabilities behind the bit size they
      * start at, then the timings, each field closed by a '|'. */
     os << fm.params.method << ' ' << fm.params.parameterization << ' '

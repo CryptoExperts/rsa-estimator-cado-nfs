@@ -17,7 +17,7 @@
 /* A chain of methods to run on a pair of cofactors, with the probability
  * that it finds a non-trivial factor and the average time it takes.
  *
- * This is the thing the whole directory exists to produce: what finalst
+ * This is the thing the whole directory exists to produce: what choose_cofactoring_strategies
  * writes, and what las reads back with -file-cofact.
  */
 struct cofactoring_strategy {

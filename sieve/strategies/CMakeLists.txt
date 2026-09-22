@@ -12,26 +12,26 @@ set (SRC_PATTERNS
 
 set (LIB_EXEC facul utils)
 
-add_executable(gfm gfm.cpp cofactoring_method_bench.cpp ${SRC_UTILS})
-target_link_libraries(gfm PRIVATE ${LIB_EXEC})
+add_executable(survey_cofactoring_methods survey_cofactoring_methods.cpp cofactoring_method_bench.cpp ${SRC_UTILS})
+target_link_libraries(survey_cofactoring_methods PRIVATE ${LIB_EXEC})
 
-add_executable(benchfm benchfm.cpp cofactoring_method_bench.cpp ${SRC_UTILS})
-target_link_libraries(benchfm PRIVATE ${LIB_EXEC})
+add_executable(bench_cofactoring_methods bench_cofactoring_methods.cpp cofactoring_method_bench.cpp ${SRC_UTILS})
+target_link_libraries(bench_cofactoring_methods PRIVATE ${LIB_EXEC})
 
-add_executable(gst 
-  gst.cpp
+add_executable(build_cofactoring_strategies 
+  build_cofactoring_strategies.cpp
   build_strategies.cpp
   ${SRC_PATTERNS}
   ${SRC_UTILS})
 
-target_link_libraries(gst PRIVATE ${LIB_EXEC})
+target_link_libraries(build_cofactoring_strategies PRIVATE ${LIB_EXEC})
 
-add_executable(finalst 
-  finalst.cpp
+add_executable(choose_cofactoring_strategies 
+  choose_cofactoring_strategies.cpp
   select_best_strategies.cpp
   ${SRC_UTILS})
 
-target_link_libraries(finalst PRIVATE ${LIB_EXEC})
+target_link_libraries(choose_cofactoring_strategies PRIVATE ${LIB_EXEC})
 
 add_executable(list_factorization_patterns
   list_factorization_patterns.cpp

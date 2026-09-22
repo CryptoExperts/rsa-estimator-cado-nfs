@@ -307,7 +307,7 @@ cofactoring_strategy_list generate_strategy_r0_r1(cofactoring_strategy_list cons
 
 /* The best strategies for each pair of cofactor sizes, from a set of
  * factoring methods whose probabilities and times have already been
- * measured (with gfm). */
+ * measured (with survey_cofactoring_methods). */
 strategy_matrix generate_matrix(std::string const & pattern_dir,
                                 cofactoring_method_list const & pm1, cofactoring_method_list const & pp1,
                                 cofactoring_method_list const & ecm, int ncurves,

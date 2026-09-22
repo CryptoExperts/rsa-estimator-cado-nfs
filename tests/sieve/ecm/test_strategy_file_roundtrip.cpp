@@ -16,7 +16,7 @@
 #include "ecm/facul_strategies.hpp"
 #include "macros.h"
 
-/* The strategy file is written by finalst, in sieve/strategies, and read
+/* The strategy file is written by choose_cofactoring_strategies, in sieve/strategies, and read
  * back here. Until now only the reading half was tested. This writes one
  * method of every family the parser knows about, reads the result back,
  * and checks that nothing changed on the way.
@@ -50,7 +50,7 @@ int main()
                 fail(fmt::format("two families share the name {}",
                                  facul_method_name(methods[i])));
 
-    /* write a one-entry strategy file the way finalst does */
+    /* write a one-entry strategy file the way choose_cofactoring_strategies does */
     std::ostringstream os;
     os << "[r0=30, r1=30] : (p = 0.500000, t = 1.000000)\n";
     for (auto const & m: methods)

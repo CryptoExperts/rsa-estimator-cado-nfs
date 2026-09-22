@@ -44,14 +44,14 @@ cado_define_test(test_benchfm.cpp
   LIBRARIES ${LIB_EXEC})
 
 cado_define_test(SCRIPT
-    ${CMAKE_CURRENT_SOURCE_DIR}/test_gst_missing_family.sh
+    ${CMAKE_CURRENT_SOURCE_DIR}/test_missing_method_family.sh
     PROVIDE_TEMPORARY_WDIR
-    TARGET_DEPENDENCIES gst
+    TARGET_DEPENDENCIES build_cofactoring_strategies
     TIMEOUT 40
 )
 
-# gst and finalst are pure functions of their input files, so their output
-# is pinned byte for byte. gfm and benchfm measure wall-clock time, so
+# build_cofactoring_strategies and choose_cofactoring_strategies are pure functions of their input files, so their output
+# is pinned byte for byte. survey_cofactoring_methods and bench_cofactoring_methods measure wall-clock time, so
 # theirs is pinned with the timing columns stripped. Both scripts take
 # REGEN=1 to rewrite their references in the source tree.
 #
@@ -67,7 +67,7 @@ if(HAVE_IEEE_DOUBLE_EVALUATION)
 cado_define_test(SCRIPT
     ${CMAKE_CURRENT_SOURCE_DIR}/test_strategies_pinned.sh
     PROVIDE_TEMPORARY_WDIR
-    TARGET_DEPENDENCIES gst finalst
+    TARGET_DEPENDENCIES build_cofactoring_strategies choose_cofactoring_strategies
     TIMEOUT 40
 )
 endif()
@@ -81,7 +81,7 @@ if(HAVE_IEEE_DOUBLE_EVALUATION AND ULONG_BITS EQUAL 64)
 cado_define_test(SCRIPT
     ${CMAKE_CURRENT_SOURCE_DIR}/test_strategies_pinned_notime.sh
     PROVIDE_TEMPORARY_WDIR
-    TARGET_DEPENDENCIES gfm benchfm
+    TARGET_DEPENDENCIES survey_cofactoring_methods bench_cofactoring_methods
     TIMEOUT 60
 )
 endif()
@@ -90,7 +90,7 @@ if(DEFINED ENV{CHECKS_EXPENSIVE})
     cado_define_test(SCRIPT
         ${CMAKE_CURRENT_SOURCE_DIR}/test_main_script.sh
         PROVIDE_TEMPORARY_WDIR
-        TARGET_DEPENDENCIES gfm benchfm gst finalst las makefb
+        TARGET_DEPENDENCIES survey_cofactoring_methods bench_cofactoring_methods build_cofactoring_strategies choose_cofactoring_strategies las makefb
         TIMEOUT 240
     )
 endif()

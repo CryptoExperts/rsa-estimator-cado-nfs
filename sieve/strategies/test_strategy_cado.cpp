@@ -215,7 +215,7 @@ compute_time_strategy_ileav(std::array<factorization_pattern_list, 2> const & in
         double const half_word = (MODREDCUL_MAXBITS + 0.5) / 2.0;
         int const number_half_wd = floor(r[side] / half_word);
         // the next computation is necessary in the relation with the
-        // benchmark in gfm!
+        // benchmark in survey_cofactoring_methods!
         ind_time[side] = (number_half_wd < 2) ? 0 : number_half_wd - 1;
     }
     //}}
@@ -953,10 +953,10 @@ static void declare_usage(cxx_param_list & pl)
                           "the output file which contain our strategies\n");
     pl.declare_usage("fm",
         "the file of benched factoring methods that describes cado's\n"
-        "\t\t own cofactorization cofactoring_strategy (see benchfm).");
+        "\t\t own cofactorization cofactoring_strategy (see bench_cofactoring_methods).");
     pl.declare_usage("in",
         "the directory of one-sided strategies precomputed by\n"
-        "\t\t gst -gst_r.");
+        "\t\t build_cofactoring_strategies -gst_r.");
 }
 
 /************************************************************************/
