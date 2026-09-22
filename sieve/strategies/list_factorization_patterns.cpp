@@ -67,14 +67,15 @@ static int main_(int argc, char const * argv[])
     if (mfb < 0)
         pl.fail("Error: parameter -mfb is mandatory\n");
 
-    char const * file_out = pl.lookup_old("out");
+    std::string file_out;
     std::ofstream out_file;
-    if (file_out) {
+    bool const to_file = pl.parse("out", file_out);
+    if (to_file) {
         out_file.open(file_out);
         if (!out_file)
             throw cado::error("Cannot write {}", file_out);
     }
-    std::ostream & out = file_out ? out_file : std::cout;
+    std::ostream & out = to_file ? out_file : std::cout;
 
     if (pl.parse<int>("-compare"))
         compare_pattern_estimates(mfb, lim, seed, out);

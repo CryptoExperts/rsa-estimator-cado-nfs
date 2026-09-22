@@ -195,8 +195,8 @@ void subcommand_patterns(cxx_param_list & pl, unsigned long lim0, int mfb0)
 
     auto const res = list_factorization_patterns(mfb0, lim0);
 
-    char const * file_out = pl.lookup_old("out");
-    if (file_out)
+    std::string file_out;
+    if (pl.parse("out", file_out))
         write_to(file_out, res);
     else
         fmt::print("{}", res);
@@ -230,9 +230,7 @@ void subcommand_oneside(cxx_param_list & pl, std::string const & dir_out,
 void subcommand_merge(cxx_param_list & pl, std::string const & dir_out,
                     unsigned long lim0, unsigned long lim1, int mfb0, int mfb1)
 {
-    char const * dir_in = pl.lookup_old("in");
-    if (dir_in == nullptr)
-        pl.fail("Error: parameter -in is mandatory\n");
+    auto const dir_in = pl.parse_mandatory<std::string>("in");
     if (lim0 == 0)
         pl.fail("Error: parameter -lim0 is mandatory\n");
     if (lim1 == 0)
@@ -328,18 +326,14 @@ static int build_cofactoring_strategies(int argc, char const * argv[])
         return EXIT_SUCCESS;
     }
 
-    char const * out = pl.lookup_old("out");
-    std::string const dir_out = out ? out : "./";
+    auto const dir_out = pl.parse_optional<std::string>("out", "./");
 
     if (pl.parse<int>("-merge")) {
         subcommand_merge(pl, dir_out, lim0, lim1, mfb0, mfb1);
         return EXIT_SUCCESS;
     }
 
-    char const * name_file_in = pl.lookup_old("in");
-    if (name_file_in == nullptr)
-        pl.fail("Error: parameter -in is mandatory\n");
-    method_families const fam(pl, name_file_in);
+    method_families const fam(pl, pl.parse_mandatory<std::string>("in"));
 
     if (pl.parse<int>("-oneside"))
         subcommand_oneside(pl, dir_out, fam, lim0, lpb0, ncurves);

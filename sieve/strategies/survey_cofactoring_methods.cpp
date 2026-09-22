@@ -80,15 +80,8 @@ static int main_(int argc, char const * argv[])
 
     int const opt_fch = pl.parse<int>("-fch");
     if (opt_fch) {
-	const char *pathname_fch_in;
-	const char *pathname_fch_out;
-	if ((pathname_fch_in = pl.lookup_old("fch_in")) == nullptr
-	    || (pathname_fch_out =
-		pl.lookup_old("fch_out")) == nullptr) {
-	    fputs("Parse error: Please re-run with the options "
-		  "-in and -out with each one a valid file name.\n", stderr);
-	    exit(EXIT_FAILURE);
-	}
+	auto const pathname_fch_in = pl.parse_mandatory<std::string>("fch_in");
+	auto const pathname_fch_out = pl.parse_mandatory<std::string>("fch_out");
 
         std::ifstream file_in(pathname_fch_in);
         if (!file_in)
@@ -131,24 +124,24 @@ static int main_(int argc, char const * argv[])
 	    len_n = 60 + ub;
 
 	/* Extract the method and the curve\n" */
-	const char *name_fm = pl.lookup_old("m");
+	std::string name_fm;
 
         facul_method_code method = NO_METHOD;
 
-	if (name_fm != nullptr) {
-	    if (strcmp(name_fm, "PM1") == 0)
+	if (pl.parse("m", name_fm)) {
+	    if (name_fm == "PM1")
 		method = PM1_METHOD;
-	    else if (strcmp(name_fm, "PP1-27") == 0)
+	    else if (name_fm == "PP1-27")
 		method = PP1_27_METHOD;
-	    else if (strcmp(name_fm, "PP1-65") == 0)
+	    else if (name_fm == "PP1-65")
 		method = PP1_65_METHOD;
-	    else if (strcmp(name_fm, "ECM-M12") == 0) {
+	    else if (name_fm == "ECM-M12") {
 		method = EC_METHOD;
 		curve = MONTY12;
-	    } else if (strcmp(name_fm, "ECM-B12") == 0) {
+	    } else if (name_fm == "ECM-B12") {
 		method = EC_METHOD;
 		curve = BRENT12;
-	    } else if (strcmp(name_fm, "ECM-M16") == 0) {
+	    } else if (name_fm == "ECM-M16") {
 		method = EC_METHOD;
 		curve = MONTY16;
 	    } else {
@@ -187,11 +180,9 @@ static int main_(int argc, char const * argv[])
 
 	//print the result in file!
 	//to do: change the file output!
-	const char *name_file_out = pl.lookup_old("out");
-
-
         /* if -out is not given, print to stdout */
-        if (name_file_out == nullptr) {
+	std::string name_file_out;
+        if (!pl.parse("out", name_file_out)) {
             std::cout << res;
         } else {
             std::ofstream file_out(name_file_out);

@@ -63,12 +63,8 @@ static int main_(int argc, char const * argv[])
     pl.parse("f", final_nb_fm);
     pl.parse("N", nb_test);
 
-    const char *pathname_in;
-    const char *pathname_out;
-    if ((pathname_in = pl.lookup_old("in")) == NULL)
-        pl.fail("missing argument -in");
-    if ((pathname_out = pl.lookup_old("out")) == NULL)
-        pl.fail("missing argument -out");
+    auto const pathname_in = pl.parse_mandatory<std::string>("in");
+    auto const pathname_out = pl.parse_mandatory<std::string>("out");
 
     cxx_gmp_randstate state;
     unsigned long seed = 0;

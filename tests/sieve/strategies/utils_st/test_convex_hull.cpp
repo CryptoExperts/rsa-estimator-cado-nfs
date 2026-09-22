@@ -87,9 +87,9 @@ int main(int argc, char const * argv[])
     ASSERT_ALWAYS(x0 < x1);
     gmp_randseed_ui(state, seed);
 
-    /* an empty set has an empty convex hull. build_cofactoring_strategies used to reach this with
-     * an input file that mentions no method of some family, and the code
-     * indexed the first point before noticing. */
+    /* an empty set has an empty convex hull. This is reachable: an input
+     * file that mentions no method of some family leaves that family's
+     * point set empty. */
     if (!convex_hull(tabular_point()).empty()) {
         fmt::print(stderr, "Error: convex hull of the empty set\n");
         exit(EXIT_FAILURE);

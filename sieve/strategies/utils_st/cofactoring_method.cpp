@@ -155,8 +155,8 @@ cofactoring_method_list extract_fm_method(cofactoring_method_list const & t, fac
  * Note that this is not a strict weak ordering: it never reports two
  * methods as equivalent, and it sums signed differences rather than
  * comparing them. Replacing it, or handing it to std::sort, changes
- * which order comes out. It is kept as it was, along with the selection
- * sort below, so that the files this produces do not move. */
+ * which order comes out, and with it every file this directory produces.
+ * The selection sort below is part of the same bargain. */
 int fm_compare_by_proba(cofactoring_method const & el1,
                         cofactoring_method const & el2)
 {

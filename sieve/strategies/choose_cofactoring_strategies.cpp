@@ -70,22 +70,9 @@ static int main_(int argc, char const * argv[])
     //compute their times in micro-s.
     time_C *= 1000000;		//s-->ms 
 
-    const char *pathname_C;
-    if ((pathname_C = pl.lookup_old("dist")) == NULL)
-	pl.fail("missing option -dist"
-	      " followed by the pathname of the file which stores the"
-	      " distribution of our cofactors.\n");
-
-    const char *pathname_st;
-    if ((pathname_st = pl.lookup_old("st")) == NULL)
-	pl.fail("missing option -st"
-	      " followed by the pathname of the directory which"
-	      " contains our strategies.\n");
-
-    const char *pathname_output;
-    if ((pathname_output = pl.lookup_old("out")) == NULL)
-	pl.fail("missing option -out"
-	      " to specify where the result will be stored!\n");
+    auto const pathname_C = pl.parse_mandatory<std::string>("dist");
+    auto const pathname_st = pl.parse_mandatory<std::string>("st");
+    auto const pathname_output = pl.parse_mandatory<std::string>("out");
 
     printf("EXTRACT DATA STRAT\n");
     auto const matrix_strat =

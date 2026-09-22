@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 
-# build_cofactoring_strategies splits its input file into the six method
-# families it knows about, and used to read the first element of each
-# without ever checking that the family is there at all. Depending on
-# which family was missing, that was a SIGSEGV, or an empty point set
-# handed to the convex hull computation. Check that each of them is now
-# diagnosed instead.
+# build_cofactoring_strategies splits its input file into six method
+# families, and indexes the first element of each before handing them to
+# the convex hull. A file that mentions no method of some family must
+# therefore be diagnosed, not indexed into: check that each of the six is.
 #
 # The input is a pinned sample file rather than something produced by the
 # survey/bench chain: bench_cofactoring_methods selects methods from

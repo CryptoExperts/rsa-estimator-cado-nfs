@@ -14,7 +14,7 @@ mfb0=$4 # say 110
 ncurves=$5 # say 10
 
 #directory which store our decomposition files!
-decomp=$6 # say '/localdisk/trichard/results/decomp_cofactor/decomp_tmp/'
+decomp=$6 # directory holding the decomp_<lim>_<r> files
 #file which contains our factoring methods (PM1, PP1, EC)!
 methods=$7 # say 'All_methods'
 #directory where the output file will be stored, because this binary

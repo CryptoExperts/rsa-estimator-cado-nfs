@@ -135,7 +135,7 @@ generate_strategy_cado(cofactoring_method_list const & methods, factorization_pa
 */
 
 static strategy_matrix
-generate_matrix_cado(char const * pattern_dir,
+generate_matrix_cado(std::string const & pattern_dir,
                      cofactoring_method_list const & methods, unsigned long lim0,
                      unsigned int lpb0, unsigned int mfb0, unsigned long lim1,
                      unsigned int lpb1, unsigned int mfb1)
@@ -588,8 +588,8 @@ static MAYBE_UNUSED strategy_matrix  generate_matrix_cado_ileav(
 #endif /* COMPILE_DEAD_CODE */
 
 static strategy_matrix 
-generate_matrix_ileav(const char * pattern_dir,
-                      const char * name_directory_str, unsigned long lim0,
+generate_matrix_ileav(std::string const & pattern_dir,
+                      std::string const & name_directory_str, unsigned long lim0,
                       unsigned int lpb0, unsigned int mfb0, unsigned long lim1,
                       unsigned int lpb1, unsigned int mfb1)
 {
@@ -1035,27 +1035,8 @@ static int main_(int argc, char const * argv[])
     // compute their times in micro-s.
     C0 *= 1000000; // s-->micro-s
 
-    // option: tab factorization_pattern
-    char const * pattern_dir;
-    //  "/localdisk/trichard/results/decomp_cofactor/decomp_tmp";
-    if ((pattern_dir = pl.lookup_old("decomp")) ==
-        nullptr) {
-        fputs("Parser error: Please re-run with the option "
-              "-factorization_pattern and a valid directory name.\n",
-              stderr);
-        exit(EXIT_FAILURE);
-    }
-    // option: distribution cofactors
-    char const * name_file_cofactor;
-    //"/localdisk/trichard/cado768/cofactors";
-    if ((name_file_cofactor = pl.lookup_old("dist")) ==
-        nullptr) {
-        fputs("Parser error: Please re-run with the option -dist "
-              "followed by the pathname of the file which stores the "
-              "distribution of our cofactors.\n",
-              stderr);
-        exit(EXIT_FAILURE);
-    }
+    auto const pattern_dir = pl.parse_mandatory<std::string>("decomp");
+    auto const name_file_cofactor = pl.parse_mandatory<std::string>("dist");
 
     std::ifstream file_C(name_file_cofactor);
     if (!file_C)
@@ -1072,9 +1053,7 @@ static int main_(int argc, char const * argv[])
     // FILE* filee = fopen ("bench_data_cado","w");
     // tabular_fm_fprint (filee, methods);
     // fclose (filee);
-    char const * name_file_fm = pl.lookup_old("fm");
-    if (name_file_fm == nullptr)
-        pl.fail("Error: parameter -fm is mandatory\n");
+    auto const name_file_fm = pl.parse_mandatory<std::string>("fm");
     cofactoring_method_list methods;
     {
         std::ifstream file_in(name_file_fm);
@@ -1192,14 +1171,11 @@ static int main_(int argc, char const * argv[])
     strategy_matrix  matrix_strat;
     if (0) // my classic matrix!
     {
-        char pathname_st[200] =
-            "../res_matrix"; /// localdisk/trichard/cado704_new/res_matrix/";
+        char const * pathname_st = "../res_matrix";
         matrix_strat = extract_matrix_strat(pathname_st, mfb0 + 1, mfb1 + 1);
     } else // compute interleaving strategies!
     {
-        char const * name_directory_str = pl.lookup_old("in");
-        if (name_directory_str == nullptr)
-            pl.fail("Error: parameter -in is mandatory\n");
+        auto const name_directory_str = pl.parse_mandatory<std::string>("in");
         matrix_strat =
             generate_matrix_ileav(pattern_dir, name_directory_str,
                                   lim0, lpb0, mfb0, lim1, lpb1, mfb1);
@@ -1241,9 +1217,7 @@ static int main_(int argc, char const * argv[])
     printf(" Y = %lf relations, T = %lf s., yt = %1.10lf s/rel\n", Y,
            T / 1000000, T / (Y * 1000000));
 
-    char const * pathname_output = pl.lookup_old("out");
-    if (pathname_output == nullptr)
-        pl.fail("Error: parameter -out is mandatory\n");
+    auto const pathname_output = pl.parse_mandatory<std::string>("out");
     std::ofstream file_output(pathname_output);
     if (!file_output)
         throw cado::error("Cannot write {}", pathname_output);
