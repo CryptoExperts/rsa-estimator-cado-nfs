@@ -192,5 +192,10 @@ static int main_(int argc, char const * argv[])
         }
     }
 
+    /* An option neither branch reads is a mistake worth reporting, not
+     * something to ignore silently. */
+    if (pl.warn_unused())
+        pl.fail("Not all arguments were parsed");
+
     return EXIT_SUCCESS;
 }

@@ -40,6 +40,7 @@ seed_counter=0
 
 SURVEY=$cadodir/sieve/strategies/survey_cofactoring_methods
 BUILD_ST=$cadodir/sieve/strategies/build_cofactoring_strategies
+PATTERNS=$cadodir/sieve/strategies/list_factorization_patterns
 CHOOSE_ST=$cadodir/sieve/strategies/choose_cofactoring_strategies
 MAKEFB=$cadodir/sieve/makefb
 LAS=$cadodir/sieve/las
@@ -163,13 +164,13 @@ echo "######## Generate decompositions"
 mkdir -p decomp
 xmin=`echo "l($lim0*$lim0)/l(2)" | bc -l | cut -d "." -f 1`
 for x in `seq $xmin $mfb0`; do
-    cmd="$BUILD_ST -patterns -lim0 $lim0 -mfb0 $x -out decomp/decomp_${lim0}_${x}"
+    cmd="$PATTERNS -lim $lim0 -mfb $x -out decomp/decomp_${lim0}_${x}"
     echo $cmd
     $cmd
 done
 xmin=`echo "l($lim1*$lim1)/l(2)" | bc -l | cut -d "." -f 1`
 for x in `seq $xmin $mfb1`; do
-    cmd="$BUILD_ST -patterns -lim0 $lim1 -mfb0 $x -out decomp/decomp_${lim1}_${x}"
+    cmd="$PATTERNS -lim $lim1 -mfb $x -out decomp/decomp_${lim1}_${x}"
     echo $cmd
     $cmd
 done

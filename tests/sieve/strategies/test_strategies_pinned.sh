@@ -26,6 +26,7 @@ export LC_ALL=C
 : ${wdir:?missing}
 
 BUILD_ST="$CADO_NFS_BINARY_DIR/sieve/strategies/build_cofactoring_strategies"
+PATTERNS="$CADO_NFS_BINARY_DIR/sieve/strategies/list_factorization_patterns"
 CHOOSE_ST="$CADO_NFS_BINARY_DIR/sieve/strategies/choose_cofactoring_strategies"
 here="$CADO_NFS_SOURCE_DIR/tests/sieve/strategies"
 ref="$here/expected"
@@ -90,14 +91,14 @@ label() { # concatenate files, each preceded by its basename
 }
 
 ############################################################
-echo "### build_cofactoring_strategies -patterns"
+echo "### list_factorization_patterns"
 mkdir -p dec
 for r in $(seq $rmin $mfb) ; do
-    $BUILD_ST -patterns -lim0 $lim -mfb0 $r -out dec/decomp_${lim}_$r
+    $PATTERNS -lim $lim -mfb $r -out dec/decomp_${lim}_$r
 done
 label dec/decomp_${lim}_* > decomps.txt
 compare decomps.txt decomps.txt \
-    "build_cofactoring_strategies -patterns -lim0 $lim -mfb0 <r>, r in [$rmin, $mfb]"
+    "list_factorization_patterns -lim $lim -mfb <r>, r in [$rmin, $mfb]"
 
 ############################################################
 echo "### build_cofactoring_strategies -oneside"

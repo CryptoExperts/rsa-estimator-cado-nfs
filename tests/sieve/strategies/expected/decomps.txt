@@ -1,4 +1,4 @@
-# build_cofactoring_strategies -patterns -lim0 1024 -mfb0 <r>, r in [21, 26]
+# list_factorization_patterns -lim 1024 -mfb <r>, r in [21, 26]
 # regenerate: REGEN=1 test_strategies_pinned.sh
 # decomp_1024_21
 [ 11 11 ]: 3844.62

@@ -77,7 +77,12 @@ static int main_(int argc, char const * argv[])
     }
     std::ostream & out = to_file ? out_file : std::cout;
 
-    if (pl.parse<int>("-compare"))
+    bool const compare = pl.parse<int>("-compare");
+
+    if (pl.warn_unused())
+        pl.fail("Not all arguments were parsed");
+
+    if (compare)
         compare_pattern_estimates(mfb, lim, seed, out);
     else
         out << list_factorization_patterns(mfb, lim);

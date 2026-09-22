@@ -13,7 +13,6 @@
 #include "facul_ecm.h"
 #include "facul_method.hpp"
 #include "cofactoring_method.hpp"
-#include "factorization_patterns.hpp"
 #include "build_strategies.hpp"
 #include "macros.h"
 #include "params.hpp"
@@ -41,6 +40,8 @@ static void declare_usage(cxx_param_list & pl)
         "those to actually use is then chosen by "
         "choose_cofactoring_strategies.\n"
         "\n"
+        "What -decomp names is written by list_factorization_patterns.\n"
+        "\n"
         "With no mode switch, the whole matrix is computed in one go, and "
         "-decomp\n"
         "names a directory. The work can also be split in two, which is "
@@ -49,13 +50,6 @@ static void declare_usage(cxx_param_list & pl)
         "-merge to\n"
         "put the two sides together.\n");
 
-    pl.declare_usage("patterns",
-        "(mode) list the ways a cofactor of mfb0 bits with no prime "
-        "factor\n"
-        "\t\t below lim0 can factor, and stop. This is what -decomp wants "
-        "to be\n"
-        "\t\t fed; list_factorization_patterns writes the same thing.\n"
-        "\t\t Needs -lim0, -mfb0.\n");
     pl.declare_usage("oneside",
         "(mode) keep the best strategies for one cofactor size on one "
         "side.\n"
@@ -184,24 +178,6 @@ struct method_families {
     }
 };
 
-/* -patterns: all the decompositions of an mfb-bit cofactor with no prime
- * factor below lim. */
-void subcommand_patterns(cxx_param_list & pl, unsigned long lim0, int mfb0)
-{
-    if (lim0 == 0)
-        pl.fail("Error: parameter -lim0 is mandatory\n");
-    if (mfb0 == -1)
-        pl.fail("Error: parameter -mfb0 is mandatory\n");
-
-    auto const res = list_factorization_patterns(mfb0, lim0);
-
-    std::string file_out;
-    if (pl.parse("out", file_out))
-        write_to(file_out, res);
-    else
-        fmt::print("{}", res);
-}
-
 /* -oneside: the best strategies for one cofactor size on one side. */
 void subcommand_oneside(cxx_param_list & pl, std::string const & dir_out,
                       method_families const & fam, unsigned long lim0,
@@ -212,11 +188,19 @@ void subcommand_oneside(cxx_param_list & pl, std::string const & dir_out,
     if (r0 == -1 || lpb0 == -1 || lim0 == 0 || ncurves == -1)
         pl.fail("Error: parameters -r0 -lim0 -lpb0 -ncurves are mandatories.\n");
 
+    /* Read -decomp whether or not this size needs it: a caller looping
+     * over every size passes it every time, and cannot be expected to
+     * know which sizes are below the threshold. */
+    std::string pattern_file;
+    bool const have_pattern_file = pl.parse("decomp", pattern_file);
+
     unsigned int const fbb0 = ceil(log2((double)(lim0 + 1)));
     factorization_pattern_list patterns;
-    if ((unsigned int)r0 >= 2 * fbb0 - 1)
-        patterns = read_from<factorization_pattern_list>(
-            pl.parse_mandatory<std::string>("decomp"));
+    if ((unsigned int)r0 >= 2 * fbb0 - 1) {
+        if (!have_pattern_file)
+            pl.fail("missing mandatory argument decomp\n");
+        patterns = read_from<factorization_pattern_list>(pattern_file);
+    }
 
     auto const zero = cofactoring_method::from_fields(0, 0, 0, 0);
     auto const res =
@@ -301,7 +285,6 @@ static int build_cofactoring_strategies(int argc, char const * argv[])
     cxx_param_list pl;
     declare_usage(pl);
 
-    pl.configure_switch("patterns");
     pl.configure_switch("merge");
     pl.configure_switch("oneside");
 
@@ -321,15 +304,14 @@ static int build_cofactoring_strategies(int argc, char const * argv[])
     pl.parse("mfb1", mfb1);
     pl.parse("ncurves", ncurves);
 
-    if (pl.parse<int>("-patterns")) {
-        subcommand_patterns(pl, lim0, mfb0);
-        return EXIT_SUCCESS;
-    }
-
     auto const dir_out = pl.parse_optional<std::string>("out", "./");
 
     if (pl.parse<int>("-merge")) {
         subcommand_merge(pl, dir_out, lim0, lim1, mfb0, mfb1);
+        /* An option this mode does not read is a mistake worth reporting,
+         * not something to ignore silently. */
+        if (pl.warn_unused())
+            pl.fail("Not all arguments were parsed");
         return EXIT_SUCCESS;
     }
 
@@ -340,6 +322,9 @@ static int build_cofactoring_strategies(int argc, char const * argv[])
     else
         subcommand_matrix(pl, dir_out, fam, lim0, lpb0, mfb0, lim1, lpb1, mfb1,
                           ncurves);
+
+    if (pl.warn_unused())
+        pl.fail("Not all arguments were parsed");
 
     return EXIT_SUCCESS;
 }

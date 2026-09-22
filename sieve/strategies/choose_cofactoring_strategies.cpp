@@ -74,6 +74,9 @@ static int main_(int argc, char const * argv[])
     auto const pathname_st = pl.parse_mandatory<std::string>("st");
     auto const pathname_output = pl.parse_mandatory<std::string>("out");
 
+    if (pl.warn_unused())
+        pl.fail("Not all arguments were parsed");
+
     printf("EXTRACT DATA STRAT\n");
     auto const matrix_strat =
 	extract_matrix_strat(pathname_st, mfb0 + 1, mfb1 + 1);

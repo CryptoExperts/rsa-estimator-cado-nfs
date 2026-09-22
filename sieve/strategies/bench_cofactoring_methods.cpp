@@ -71,6 +71,9 @@ static int main_(int argc, char const * argv[])
     if (pl.parse("seed", seed))
         gmp_randseed_ui(state, seed);
 
+    if (pl.warn_unused())
+        pl.fail("Not all arguments were parsed");
+
     cofactoring_method_list c;
     {
         std::ifstream file_in(pathname_in);

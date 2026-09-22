@@ -13,11 +13,10 @@ The fifth one stands apart from the pipeline the rest of this file
 describes. It lists the ways a cofactor of a given size can factor, by the
 bit sizes of its prime factors, with an estimate of how many cofactors
 factor each way -- which is what build_cofactoring_strategies needs to know
-in order to tell how likely a strategy is to succeed.
-"build_cofactoring_strategies -patterns" writes exactly the same thing; the
-standalone binary also has a -compare switch that shows the two ways of
-estimating those counts side by side. Run it with no arguments for the usage
-text.
+in order to tell how likely a strategy is to succeed, and what its -decomp
+option wants to be fed. It also has a -compare switch that shows the two
+ways of estimating those counts side by side. Run it with no arguments for
+the usage text.
 
 For an example of what is described in this README, you can have a look at
 the create_strat_file.sh script that does all the steps described here.
@@ -83,14 +82,14 @@ mfb bits given that it has no prime divisors less than fbb. To do it,
 assuming you have created a directory decomp_tmp/:
 
 #524288 = 2^19
-./build_cofactoring_strategies -patterns -lim0 524288 -mfb0 39 -out decomp_tmp/decomp_524288_39
+./list_factorization_patterns -lim 524288 -mfb 39 -out decomp_tmp/decomp_524288_39
 # Note the product of two 20-bit primes can have 39 or 40 bits
-./build_cofactoring_strategies -patterns -lim0 524288 -mfb0 40 -out decomp_tmp/decomp_524288_40
+./list_factorization_patterns -lim 524288 -mfb 40 -out decomp_tmp/decomp_524288_40
 cat decomp_tmp/decomp_524288_40 [ 20, 20 ] : 451299262.762625 [ 20, 21 ] :
 1122087524.990350
-./build_cofactoring_strategies -patterns -lim0 524288 -mfb0 41 -out decomp_tmp/decomp_524288_41
-./build_cofactoring_strategies -patterns -lim0 524288 -mfb0 42 -out decomp_tmp/decomp_524288_42
-./build_cofactoring_strategies -patterns -lim0 524288 -mfb0 43 -out decomp_tmp/decomp_524288_43
+./list_factorization_patterns -lim 524288 -mfb 41 -out decomp_tmp/decomp_524288_41
+./list_factorization_patterns -lim 524288 -mfb 42 -out decomp_tmp/decomp_524288_42
+./list_factorization_patterns -lim 524288 -mfb 43 -out decomp_tmp/decomp_524288_43
 etc ... until mfb.
 
 Secondly, you should distribute the precomputation of strategies for each

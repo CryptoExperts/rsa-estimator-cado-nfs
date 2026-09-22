@@ -17,6 +17,7 @@ set -e
 : ${wdir:?missing}
 
 BUILD="$CADO_NFS_BINARY_DIR/sieve/strategies/build_cofactoring_strategies"
+PATTERNS="$CADO_NFS_BINARY_DIR/sieve/strategies/list_factorization_patterns"
 sample="$CADO_NFS_SOURCE_DIR/tests/sieve/strategies/sample_methods.txt"
 
 lim0=1024
@@ -25,7 +26,7 @@ r0=22
 
 cd "$wdir"
 
-$BUILD -patterns -lim0 $lim0 -mfb0 $r0 -out decomp_${lim0}_${r0}
+$PATTERNS -lim $lim0 -mfb $r0 -out decomp_${lim0}_${r0}
 
 run_oneside() {
     # the -oneside mode of build_cofactoring_strategies, on the method file

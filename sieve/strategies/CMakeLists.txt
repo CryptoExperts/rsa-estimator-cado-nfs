@@ -7,8 +7,10 @@ set (SRC_UTILS
     ${SUF_UTILS}convex_hull.cpp ${SUF_UTILS}cofactoring_method.cpp
     ${SUF_UTILS}cofactoring_strategy.cpp)
 
-set (SRC_PATTERNS
-    factorization_patterns.cpp ${SUF_UTILS}factorization_pattern.cpp)
+# The strategy builder reads factorization patterns but does not generate
+# them; only list_factorization_patterns does.
+set (SRC_PATTERN_IO ${SUF_UTILS}factorization_pattern.cpp)
+set (SRC_PATTERNS factorization_patterns.cpp ${SRC_PATTERN_IO})
 
 set (LIB_EXEC facul utils)
 
@@ -21,7 +23,7 @@ target_link_libraries(bench_cofactoring_methods PRIVATE ${LIB_EXEC})
 add_executable(build_cofactoring_strategies 
   build_cofactoring_strategies.cpp
   build_strategies.cpp
-  ${SRC_PATTERNS}
+  ${SRC_PATTERN_IO}
   ${SRC_UTILS})
 
 target_link_libraries(build_cofactoring_strategies PRIVATE ${LIB_EXEC})

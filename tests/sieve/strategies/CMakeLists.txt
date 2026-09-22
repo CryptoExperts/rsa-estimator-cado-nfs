@@ -47,6 +47,7 @@ cado_define_test(SCRIPT
     ${CMAKE_CURRENT_SOURCE_DIR}/test_missing_method_family.sh
     PROVIDE_TEMPORARY_WDIR
     TARGET_DEPENDENCIES build_cofactoring_strategies
+        list_factorization_patterns
     TIMEOUT 40
 )
 
@@ -68,6 +69,7 @@ cado_define_test(SCRIPT
     ${CMAKE_CURRENT_SOURCE_DIR}/test_strategies_pinned.sh
     PROVIDE_TEMPORARY_WDIR
     TARGET_DEPENDENCIES build_cofactoring_strategies choose_cofactoring_strategies
+        list_factorization_patterns
     TIMEOUT 40
 )
 endif()
@@ -90,7 +92,9 @@ if(DEFINED ENV{CHECKS_EXPENSIVE})
     cado_define_test(SCRIPT
         ${CMAKE_CURRENT_SOURCE_DIR}/test_main_script.sh
         PROVIDE_TEMPORARY_WDIR
-        TARGET_DEPENDENCIES survey_cofactoring_methods bench_cofactoring_methods build_cofactoring_strategies choose_cofactoring_strategies las makefb
+        TARGET_DEPENDENCIES survey_cofactoring_methods bench_cofactoring_methods
+            build_cofactoring_strategies choose_cofactoring_strategies
+            list_factorization_patterns las makefb
         TIMEOUT 240
     )
 endif()
