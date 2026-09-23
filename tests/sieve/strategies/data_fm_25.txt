@@ -1,3 +1,28 @@
+# cado's own default cofactorization strategy, benched for fbb = 25.
+#
+# test_strategy_cado reads it with -fm, in order to compare that strategy
+# against the ones build_cofactoring_strategies computes. The parameters are
+# those of the RSA-155 example in sieve/strategies/README: lim = 16777216,
+# so fbb = ceil(log2(lim+1)) = 25, and lpb = 29, so nb_curves(29, 90) = 13
+# and the file holds 3 + 13 = 16 methods, which is the count
+# test_strategy_cado expects.
+#
+# The method list is the one generate_methods_cado() builds in
+# test_strategy_cado.cpp: PM1 315/2205, PP1-27 525/3255, ECM-M12 105/3255,
+# ECM-B12 315/5355, then twelve ECM-M12 curves with B1 += sqrt(B1) and B2
+# rounded to (2k+1)*105. It was benched with
+#
+#   bench_cofactoring_methods -in <that list> -p -t -lb 25 -N 10000 -seed 1
+#
+# which takes about 100 seconds. The timings in the last four columns were
+# measured on one machine and do not come out the same on another; that is
+# what makes this a pinned file rather than a generated one.
+#
+# Beware that generate_methods_cado() differs from
+# facul_strategy_oneside::default_strategy(): it uses B2 = 17*B1 where
+# default_strategy() uses 50*B1, and it names MONTY12/BRENT12 where
+# default_strategy() names MONTYTWED12. So this file describes a strategy
+# that is not cado's current default.
 1 0 315 2205 | 25 0.199045 0.162127 0.138985 0.112347 0.091400 0.072700 0.053400 0.044700 0.035000 0.028500 | 3.264200 7.278200 7.839300 37.056900 |
 2 0 525 3255 | 25 0.302480 0.259740 0.221484 0.182548 0.161865 0.133779 0.104635 0.090200 0.070200 0.058900 0.053700 0.038700 0.026700 | 7.089800 15.185100 15.708000 155.096200 |
 4 2 105 3255 | 25 0.282725 0.221680 0.178699 0.144488 0.112082 0.085300 0.062700 0.048000 0.032800 0.025100 | 6.419700 17.226400 18.845100 231.205300 |

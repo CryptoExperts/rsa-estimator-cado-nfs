@@ -1,3 +1,22 @@
+# A small assortment of factoring methods, covering the six families that
+# build_cofactoring_strategies splits its input into: PM1, PP1-27, PP1-65,
+# and ECM with each of BRENT12, MONTY12 and MONTY16. Three methods per
+# family: the zero method, then B1/B2 = 100/1000 and 150/3000.
+#
+# test_missing_method_family.sh reads it, removes one family at a time, and
+# checks that build_cofactoring_strategies diagnoses the gap instead of
+# indexing into an empty family.
+#
+# The numbers are made up, not measured. The first family carries plausible
+# values, and each later family repeats them with 0.01 less probability
+# (floored at 0.01) and one microsecond more time, so that the six are
+# distinguishable and ordered. Nothing here says anything about how these
+# methods really perform; the test only needs six families that parse.
+#
+# The curve column of a non-ECM method is meaningless -- the survey fills it
+# with whichever parameterization its sweep was on, which is why the PM1 and
+# PP1 lines below carry a 2. It is kept so that the file stays in exactly
+# the format the binaries write.
 1 2 0 0 | 10 0.000000 | 0.000000 0.000000 0.000000 0.000000 |
 1 2 100 1000 | 10 0.990000 0.830000 0.740000 0.640000 0.400000 0.230000 0.150000 0.160000 0.040000 0.030000 | 15.130000 25.030000 25.490000 25.970000 |
 1 2 150 3000 | 10 1.000000 0.990000 0.840000 0.790000 0.550000 0.390000 0.290000 0.280000 0.120000 0.060000 | 25.800000 33.150000 32.220000 51.170000 |

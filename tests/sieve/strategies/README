@@ -18,40 +18,12 @@ bench_cofactoring_methods measures wall-clock time, so the
 survey_cofactoring_methods/bench_cofactoring_methods chain does not give the
 same output twice even at a fixed -seed.
 
-sample_methods.txt
-------------------
-A small assortment covering the six families build_cofactoring_strategies
-splits its input into. Used by test_gst_missing_family.sh, which amputates
-one family at a time and checks that build_cofactoring_strategies diagnoses
-it.
+Each of the two carries its own provenance in a comment header: what it is,
+how it was produced, and what to beware of when reading it. That is where to
+look, and where to keep it up to date -- not here.
 
-data_fm_25.txt
---------------
-cado's own default cofactorization strategy, benched for fbb = 25.
-
-test_strategy_cado reads it with -fm, in order to compare that strategy
-against the ones build_cofactoring_strategies computes. The parameters are
-those of the RSA-155 example in sieve/strategies/README: lim = 16777216,
-so fbb = ceil(log2(lim+1)) = 25, and lpb = 29, so nb_curves(29, 90) = 13
-and the file holds 3 + 13 = 16 methods, which is the count
-test_strategy_cado expects.
-
-The method list is the one generate_methods_cado() builds in
-test_strategy_cado.cpp: PM1 315/2205, PP1-27 525/3255, ECM-M12 105/3255,
-ECM-B12 315/5355, then twelve ECM-M12 curves with B1 += sqrt(B1) and B2
-rounded to (2k+1)*105. It was benched with
-
-    bench_cofactoring_methods -in <that list> -p -t -lb 25 -N 10000 -seed 1
-
-which takes about 100 seconds. The timings in the last four columns were
-measured on one machine and are not reproducible elsewhere; that is what
-makes this a pinned file rather than a generated one.
-
-Beware that generate_methods_cado() differs from
-facul_strategy_oneside::default_strategy(): it uses B2 = 17*B1 where
-default_strategy() uses 50*B1, and it names MONTY12/BRENT12 where
-default_strategy() names MONTYTWED12. So this file describes a strategy
-that is not cado's current default.
+sample_methods.txt is hand-written and covers the six method families;
+data_fm_25.txt is cado's own default strategy benched for fbb = 25.
 
 
 expected/ -- the pinned outputs
@@ -85,31 +57,6 @@ Two things are deliberately not pinned:
     bench_cofactoring_methods writes. Those are wall-clock measurements and
     never come out the same twice; the references with a .notime suffix have
     them stripped before the comparison.
-
-The second script covers survey_cofactoring_methods and bench_cofactoring_methods, which measure wall-clock time and
-so never write the same bytes twice. Its references are compared with the
-timing column stripped off, which is what the .notime suffix means:
-
-  survey_<family>.notime   survey_cofactoring_methods -lb 16 -ub 19 -m <family> -seed 1 over the
-                        sieve region b1 in [100, 400] step 100, c in
-                        [10, 40] step 10, for each of the six families.
-                        That region keeps c well clear of b1: survey_cofactoring_methods aborts
-                        in stage2_make_plan() when B2 = c*B1 lands within
-                        30 of B1*B1.
-  survey_fch.txt           survey_cofactoring_methods -fch -fch_in sample_methods.txt: a convex hull
-                        of a fixed file, so no measurement is involved
-  bench_p.txt         bench_cofactoring_methods -in sample_methods.txt -p -lb 10 -N 200
-                        -seed 2; -p writes back the timings it was given,
-                        so this one is reproducible as it stands
-  bench_pt.notime     the same with -p -t
-  bench_f3.txt        bench_cofactoring_methods -in sample_methods.txt -f 3 -lb 10:
-                        filtering a fixed file, again with no measurement
-
-survey_cofactoring_methods -ch is deliberately not pinned. The convex hull ranks methods by
-(probability, time), so timing noise changes which methods survive: eight
-runs at one seed gave three different answers, with hulls of two different
-sizes. It is smoke-checked only, and the same hull code is pinned through
--fch above.
 
 Where these references are valid
 ================================
