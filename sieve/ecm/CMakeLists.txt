@@ -41,7 +41,7 @@ include_directories(. ..)
 add_library(facul
     OBJECT
         facul_doit.cpp
-        stage2.c
+        stage2.cpp
         bytecode.c
         pm1.cpp
         pp1.cpp
