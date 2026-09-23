@@ -4,6 +4,7 @@
 
 #include "cado.h"     // IWYU pragma: keep
 
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -450,11 +451,16 @@ stage2_one_w(stage2_plan_t * plan, unsigned int const B1, unsigned int const B2,
         unsigned int u_idx = 0; /* we store the index of u not the value of u */
         for (unsigned int k = 0; k < UV_len; k++) {
             unsigned int u = UV[2 * k], v = UV[2 * k + 1];
-            if (v != vprev) {
+            /* The consumers hold one point per v in [vmin, vmax] and step
+             * through them one marker at a time, so a v that ends up with
+             * no pair of its own still needs its marker. Emitting one per
+             * change rather than one per step would shift every pair after
+             * the gap onto the wrong point. The allocation above budgets
+             * for vmax - vmin markers, which is what this costs. */
+            for (; vprev < v; vprev++) {
                 if (verbose > 1)
                     printf("# %s: pairs[%u] = PAIR_INCR_V\n", __func__, idx);
                 plan->pairs[idx++] = PAIR_INCR_V;
-                vprev = v;
                 u_idx = 0;
             }
             for (; U[u_idx] != u; u_idx++)
@@ -516,32 +522,66 @@ static unsigned int w_list[w_list_len] = {
     156, 198, 204, 210, 228, 234, 306, 330, 342, 390, 420, 462,
     510, 546, 570, 630, 660, 714, 780, 798, 858, 924, 990};
 
+/* The index in w_list of the largest w that stage2_one_w() may be called
+ * with for these bounds, or w_list_len if there is no such w -- which only
+ * happens for B1 = 0, and stage2_make_plan() has returned before that.
+ *
+ * Two constraints, of different natures:
+ *
+ *  - w <= 6*B1. Every prime factor of w = 6*a*b*c divides a*b*c <= B1, so
+ *    this is what keeps w coprime to the primes in ]B1, B2]. Without it
+ *    the plan is wrong.
+ *
+ *  - w + B2 <= B1^2, so that v*w+/-u has at most one prime factor in
+ *    ]B1, B2] (see the comments above stage2_one_w). Beyond it the plan
+ *    is still correct, only possibly not optimal, so this one is a
+ *    preference and we give it up rather than refuse to build a plan.
+ *
+ * Both are evaluated in 64 bits: 6*B1 and B1*B1 overflow an unsigned int
+ * for large B1, and B1*B1-B2 wraps around whenever B2 > B1^2, which would
+ * make the second constraint pass trivially.
+ */
+static unsigned int stage2_largest_w(unsigned int const B1,
+                                     unsigned int const B2)
+{
+    uint64_t const six_B1 = uint64_t(6) * B1;
+    uint64_t const B1_squared = uint64_t(B1) * B1;
+    unsigned int coprime_only = w_list_len;
+    for (unsigned int i = w_list_len; i--;) {
+        if (w_list[i] > six_B1)
+            continue;
+        if (w_list[i] + uint64_t(B2) <= B1_squared)
+            return i;
+        if (coprime_only == w_list_len)
+            coprime_only = i;
+    }
+    return coprime_only;
+}
+
 void stage2_make_plan(stage2_plan_t * plan, unsigned int const B1,
                       unsigned int const B2, stage2_cost_t const * opcost,
                       int const verbose)
 {
-    if (B2 <= B1) {
+    /* Nothing to cover, or nothing to cover it with: every w in w_list is a
+     * multiple of 6, so it takes B1 >= 3 for w to be coprime to the primes
+     * in ]B1, B2]. */
+    if (B2 <= B1 || B1 < 3) {
         memset(plan, 0, sizeof(stage2_plan_t));
         plan->B2 = B2;
         return;
     }
 
     unsigned char * primes = NULL;
-    unsigned int p, nprimes, wmax, wmax_idx;
+    unsigned int p, nprimes;
     unsigned int * largest_factor = NULL;
 
     if (verbose)
         printf("# %s: B1=%u B2=%u opcost={.dadd=%f, .dbl=%f .is_ecm=%d}\n",
                __func__, B1, B2, opcost->dadd, opcost->dbl, opcost->is_ecm);
 
-    /* Compute wmax:
-     *    wmax <= B1^2-B2 (see comments above stage2_one_w)
-     *    wmax <= 6*B1 to ensure that w is coprime with all primes in ]B1, B2]
-     */
-    for (wmax_idx = w_list_len - 1; wmax_idx > 0; wmax_idx--)
-        if (w_list[wmax_idx] <= 6 * B1 && w_list[wmax_idx] <= B1 * B1 - B2)
-            break;
-    wmax = w_list[wmax_idx];
+    unsigned int const wmax_idx = stage2_largest_w(B1, B2);
+    ASSERT_ALWAYS(wmax_idx < w_list_len); /* w = 6 qualifies, since B1 >= 3 */
+    unsigned int const wmax = w_list[wmax_idx];
     if (verbose)
         printf("# %s: wmax=%u\n", __func__, wmax);
 
@@ -585,7 +625,7 @@ void stage2_make_plan(stage2_plan_t * plan, unsigned int const B1,
     /* find the w with the minimun cost */
     double best_cost = 0.;
     unsigned int best_w = 0;
-    for (unsigned int w_idx = 0; w_idx < wmax_idx; w_idx++) {
+    for (unsigned int w_idx = 0; w_idx <= wmax_idx; w_idx++) {
         double cost = stage2_one_w(NULL, B1, B2, w_list[w_idx], opcost, primes,
                                    nprimes, largest_factor, verbose);
         if (!best_w || cost < best_cost) {

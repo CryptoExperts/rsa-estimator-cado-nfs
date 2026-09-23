@@ -43,9 +43,7 @@ here="$CADO_NFS_SOURCE_DIR/tests/sieve/strategies"
 ref="$here/expected"
 sample="$here/sample_methods.txt"
 
-# The sieve region is chosen so that c stays well clear of B1: survey_cofactoring_methods aborts
-# in stage2_make_plan() when B2 = c*B1 lands within 30 of B1*B1, which the
-# default region does reach.
+# A small sieve region, so that the whole thing stays under a second.
 region="-b1min 100 -b1max 400 -b1step 100 -cmin 10 -cmax 40 -cstep 10"
 
 cd "$wdir"
