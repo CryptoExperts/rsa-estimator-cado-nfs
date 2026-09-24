@@ -54,41 +54,6 @@
 
 // int CONST_TEST_R = 55;
 
-#ifdef COMPILE_DEAD_CODE
-static MAYBE_UNUSED cofactoring_method_list generate_methods_cado(unsigned int const lpb)
-{
-    /* we set mfb = 3*lpb to avoid the special case of 2 large primes */
-    int const n = nb_curves(lpb, 3 * lpb);
-    cofactoring_method_list res;
-
-    /* run one P-1 curve with B1=315 and B2=2205 */
-    res.push_back(cofactoring_method::from_fields(PM1_METHOD, 0, 315, 2205));
-
-    /* run one P+1 curve with B1=525 and B2=3255 */
-    res.push_back(cofactoring_method::from_fields(PP1_27_METHOD, 0, 525, 3255));
-
-    /* run one ECM curve with Montgomery parametrization, B1=105, B2=3255 */
-    res.push_back(cofactoring_method::from_fields(EC_METHOD, MONTY12, 105, 3255));
-
-    if (n > 0)
-        res.push_back(cofactoring_method::from_fields(EC_METHOD, BRENT12, 315, 5355));
-
-    /* heuristic strategy where B1 is increased by sqrt(B1) at each curve */
-    double B1 = 105.0;
-    for (int i = 4; i < n + 3; i++) {
-        double B2;
-        unsigned int k;
-        B1 += sqrt(B1); // TEst
-        B2 = 17.0 * B1;
-        /* we round B2 to (2k+1)*105, thus k is the integer nearest to
-           B2/210-0.5 */
-        k = B2 / 210.0;
-        res.push_back(cofactoring_method::from_fields(
-            EC_METHOD, MONTY12, (unsigned long) B1, (2 * k + 1) * 105));
-    }
-    return res;
-}
-#endif /* COMPILE_DEAD_CODE */
 
 /*
 This function generates the cofactoring_strategy of cado and computes the
@@ -1001,31 +966,6 @@ static int main_(int argc, char const * argv[])
         exit(EXIT_FAILURE);
     }
 
-    //{{just to obtain our matrix
-    /* cofactoring_method_list* methods = generate_methods_cado(lpb0); */
-    /* cofactoring_strategy_list* tab = tabular_strategy_create (); */
-    /* strategy* st = strategy_create (); */
-    /* int len = 3+nb_curves(lpb0); */
-    /* for (int i = 0; i < len; i++) */
-    /*   st->add(methods->tab[i]); */
-    /* tabular_strategy_add_strategy (tab, st); */
-    /* cofactoring_strategy_list* res=  generate_strategy_r0_r1 (tab, tab); */
-    /* FILE* filee = fopen("strategy_check_28_33_66_99","w"); */
-    /* for (unsigned int r0 = 0; r0 <= mfb0; r0++) */
-    /*   for (unsigned int r1 = 0; r1 <= mfb1; r1++) */
-    /* 	{ */
-    /* 	  fprintf(filee, */
-    /* 		  "[r0=%d, r1=%d] : (p = %lf, t = %lf)\n", */
-    /* 		  r0, r1, 0.0,0.0); */
-    /* 	  strategy_fprint_design(filee, res->tab[0]); */
-    /* 	} */
-    /* tabular_strategy_free (res); */
-    /* tabular_strategy_free (tab); */
-    /* strategy_free (st); */
-    /* tabular_fm_free (methods); */
-    /* fclose (filee); */
-    /* exit(1); */
-    /* //}} */
 
     // int fbb0 = ceil (log2 ((double) (lim0+1)));
     // int fbb1 = ceil (log2 ((double) (lim1+1)));
@@ -1045,14 +985,6 @@ static int main_(int argc, char const * argv[])
 
     cxx_gmp_randstate state;
 
-    // select our methods
-    // cofactoring_method_list methods = generate_methods_cado(lpb);
-    // benchmark
-    // bench_proba(state, methods, fbb, 0, 0);
-    // bench_time(state, methods, 0);
-    // FILE* filee = fopen ("bench_data_cado","w");
-    // tabular_fm_fprint (filee, methods);
-    // fclose (filee);
     auto const name_file_fm = pl.parse_mandatory<std::string>("fm");
     cofactoring_method_list methods;
     {
