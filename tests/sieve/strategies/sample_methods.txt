@@ -1,7 +1,7 @@
-# A small assortment of factoring methods, covering the six families that
+# A small assortment of factoring methods, covering the seven families that
 # build_cofactoring_strategies splits its input into: PM1, PP1-27, PP1-65,
-# and ECM with each of BRENT12, MONTY12 and MONTY16. Three methods per
-# family: the zero method, then B1/B2 = 100/1000 and 150/3000.
+# and ECM with each of BRENT12, MONTY12, MONTY16 and MONTYTWED12. Three
+# methods per family: the zero method, then B1/B2 = 100/1000 and 150/3000.
 #
 # test_missing_method_family.sh reads it, removes one family at a time, and
 # checks that build_cofactoring_strategies diagnoses the gap instead of
@@ -9,9 +9,16 @@
 #
 # The numbers are made up, not measured. The first family carries plausible
 # values, and each later family repeats them with 0.01 less probability
-# (floored at 0.01) and one microsecond more time, so that the six are
+# (floored at 0.01) and one microsecond more time, so that the seven are
 # distinguishable and ordered. Nothing here says anything about how these
-# methods really perform; the test only needs six families that parse.
+# methods really perform; the test only needs families that parse.
+#
+# One consequence of that ordering is worth knowing: since each family is
+# strictly worse than the one before it, only the first few ever survive
+# the trade-off frontier, so the strategies pinned under expected/ name
+# PM1, PP1-27, ECM-B12 and ECM-M12 and nothing else. What covers the
+# remaining families is test_missing_method_family.sh, which removes each
+# of them in turn.
 #
 # The curve column of a non-ECM method is meaningless -- the survey fills it
 # with whichever parameterization its sweep was on, which is why the PM1 and
@@ -35,3 +42,6 @@
 4 4 0 0 | 10 0.000000 | 0.000000 0.000000 0.000000 0.000000 |
 4 4 100 1000 | 10 0.940000 0.780000 0.690000 0.590000 0.350000 0.180000 0.100000 0.110000 0.010000 0.010000 | 20.130000 30.030000 30.490000 30.970000 |
 4 4 150 3000 | 10 0.950000 0.940000 0.790000 0.740000 0.500000 0.340000 0.240000 0.230000 0.070000 0.010000 | 30.800000 38.150000 37.220000 56.170000 |
+4 8 0 0 | 10 0.000000 | 0.000000 0.000000 0.000000 0.000000 |
+4 8 100 1000 | 10 0.930000 0.770000 0.680000 0.580000 0.340000 0.170000 0.090000 0.100000 0.010000 0.010000 | 21.130000 31.030000 31.490000 31.970000 |
+4 8 150 3000 | 10 0.940000 0.930000 0.780000 0.730000 0.490000 0.330000 0.230000 0.220000 0.060000 0.010000 | 31.800000 39.150000 38.220000 57.170000 |

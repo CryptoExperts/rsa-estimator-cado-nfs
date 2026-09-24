@@ -12,6 +12,7 @@
 
 #include "facul_ecm.h"
 #include "facul_method.hpp"
+#include "facul_strategies.hpp"
 #include "cofactoring_method.hpp"
 #include "build_strategies.hpp"
 #include "macros.h"
@@ -115,8 +116,14 @@ template <typename T> void write_to(std::string const & filename, T const & x)
         throw cado::error("Cannot write {}", filename);
 }
 
-/* The six families this binary knows about, extracted from one methods
- * file. They are what the strategy generator chains together. */
+/* One methods file, split into the three lists the strategy generator
+ * chains together: P-1, P+1 (both flavours at once), and ECM (every
+ * parameterization at once).
+ *
+ * The families are the ones facul names, so a parameterization added
+ * there is picked up here; each of them must appear in the file, since
+ * each is indexed at [0] and handed to the convex hull, and an empty one
+ * is a user error rather than something to paper over. */
 struct method_families {
     cofactoring_method_list pm1;
     cofactoring_method_list pp1;
@@ -126,51 +133,47 @@ struct method_families {
     {
         auto const all = read_from<cofactoring_method_list>(filename);
 
-        auto const pp1_27 = extract_fm_method(all, PP1_27_METHOD, BRENT12);
-        auto const pp1_65 = extract_fm_method(all, PP1_65_METHOD, BRENT12);
-        auto const ecm_m16 = extract_fm_method(all, EC_METHOD, MONTY16);
-        auto const ecm_m12 = extract_fm_method(all, EC_METHOD, MONTY12);
-        auto const ecm_b12 = extract_fm_method(all, EC_METHOD, BRENT12);
-
-        pm1 = extract_fm_method(all, PM1_METHOD, BRENT12);
-        pp1 = pp1_27;
-        pp1.insert(pp1.end(), pp1_65.begin(), pp1_65.end());
-
-        /* Each family is indexed at [0] below and then fed to the convex
-         * hull. A family the input file does not mention at all is a user
-         * error, not something we can paper over. */
-        struct {
-            cofactoring_method_list const & data;
-            char const * name;
-        } const check[] = {
-            {pm1, "PM1"},
-            {pp1, "PP1-27 or PP1-65"},
-            {ecm_b12, "ECM-B12"},
-            {ecm_m12, "ECM-M12"},
-            {ecm_m16, "ECM-M16"},
-        };
-        for (auto const & f: check)
-            if (f.data.empty())
-                pl.fail("Error: file {} contains no {} method\n", filename,
-                        f.name);
-
         /* Every family needs a zero method, so that the generator can
          * leave a slot empty. */
         auto const zero = cofactoring_method::from_fields(0, 0, 0, 0);
         auto with_zero = [&zero](cofactoring_method_list t) {
-            if (t[0].params.B1 != 0)
+            if (t.empty() || t[0].params.B1 != 0)
                 t.push_back(zero);
             return t;
         };
 
-        pm1 = with_zero(std::move(pm1));
-        pp1 = with_zero(std::move(pp1));
+        /* What counts as one family here: each ECM parameterization is
+         * its own, and gets its own zero method, but the two P+1
+         * flavours are pooled, so a file with only one of them is fine.
+         * That is what test_missing_method_family.sh checks. */
+        std::string missing;
+        for (auto const & f: facul_method_families()) {
+            /* the curve slot of a non-ECM method carries no information */
+            auto const para =
+                f.method == EC_METHOD ? f.parameterization : BRENT12;
+            auto one = extract_fm_method(all, f.method, para);
 
-        ecm = with_zero(ecm_m16);
-        auto const b12 = with_zero(ecm_b12);
-        auto const m12 = with_zero(ecm_m12);
-        ecm.insert(ecm.end(), b12.begin(), b12.end());
-        ecm.insert(ecm.end(), m12.begin(), m12.end());
+            if (f.method == PP1_27_METHOD || f.method == PP1_65_METHOD) {
+                pp1.insert(pp1.end(), one.begin(), one.end());
+                continue;
+            }
+            if (one.empty()) {
+                missing = facul_method_name(f);
+                break;
+            }
+            one = with_zero(std::move(one));
+            if (f.method == PM1_METHOD)
+                pm1 = std::move(one);
+            else
+                ecm.insert(ecm.end(), one.begin(), one.end());
+        }
+        if (missing.empty() && pp1.empty())
+            missing = "PP1-27 or PP1-65";
+        if (!missing.empty())
+            pl.fail("Error: file {} contains no {} method\n", filename,
+                    missing);
+
+        pp1 = with_zero(std::move(pp1));
 
         sort_by_proba(pm1);
         sort_by_proba(pp1);

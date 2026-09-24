@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 
-# build_cofactoring_strategies splits its input file into six method
-# families, and indexes the first element of each before handing them to
-# the convex hull. A file that mentions no method of some family must
-# therefore be diagnosed, not indexed into: check that each of the six is.
+# build_cofactoring_strategies splits its input file into one family per
+# method name that facul knows, and indexes the first element of each
+# before handing them to the convex hull. A file that mentions no method
+# of some family must therefore be diagnosed, not indexed into: check
+# that each of them is.
 #
 # The input is a pinned sample file rather than something produced by the
 # survey/bench chain: bench_cofactoring_methods selects methods from
@@ -44,8 +45,9 @@ if ! [ -f out/strategies${lim0}_${r0} ] ; then
 fi
 
 # Each case below is an extended regexp matching the lines of one family,
-# and the name the binary is expected to use for it. "4 1" is ECM-B12,
-# "4 2" is ECM-M12, "4 4" is ECM-M16. Removing PP1-27 ("2 ") or PP1-65
+# and the name the binary is expected to use for it. The second column of
+# an ECM line is the parameterization: "4 1" is ECM-B12, "4 2" ECM-M12,
+# "4 4" ECM-M16 and "4 8" ECM-TM12. Removing PP1-27 ("2 ") or PP1-65
 # ("3 ") alone is fine, so the two go together: only their union is used.
 cases=(
     "1 :PM1"
@@ -53,6 +55,7 @@ cases=(
     "4 1:ECM-B12"
     "4 2:ECM-M12"
     "4 4:ECM-M16"
+    "4 8:ECM-TM12"
 )
 
 rc=0

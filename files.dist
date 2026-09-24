@@ -1479,8 +1479,10 @@ tests/sieve/strategies/expected/pairs.txt
 tests/sieve/strategies/expected/survey_ECM-B12.notime
 tests/sieve/strategies/expected/survey_ECM-M12.notime
 tests/sieve/strategies/expected/survey_ECM-M16.notime
+tests/sieve/strategies/expected/survey_ECM-TM12.notime
 tests/sieve/strategies/expected/survey_PM1.notime
 tests/sieve/strategies/expected/survey_PP1-27.notime
+tests/sieve/strategies/expected/survey_PP1-65.notime
 tests/sieve/strategies/expected/survey_fch.txt
 tests/sieve/strategies/sample_methods.txt
 tests/sieve/strategies/test_benchfm.cpp

@@ -15,6 +15,7 @@
 #include "convex_hull.hpp"
 #include "cxx_mpz.hpp"
 #include "facul.hpp"
+#include "facul_strategies.hpp"
 #include "facul_ecm.h"
 #include "cofactoring_method.hpp"
 #include "cofactoring_method_bench.hpp"
@@ -239,21 +240,26 @@ void bench_proba(gmp_randstate_t state, cofactoring_method_list & fm, int len_p_
 
     for (auto & elem: fm) {
         auto const & params = elem.params;
-        facul_strategy_oneside const st = generate_fm(
-            params.method, params.B1, params.B2, params.parameterization, state);
 
         std::vector<double> proba;
-        do {
-            if (params.B1 == 0 && params.B2 == 0) {
-                proba.push_back(0);
-            } else {
+        if (params.is_null()) {
+            /* A null method finds nothing, and there is no plan to build
+             * for it: ecm_make_plan() does not survive B1 = 0 for a
+             * twisted Edwards parameterization, where the bytecode
+             * encoder asserts on it. bench_time() already skips it. */
+            proba.push_back(0);
+        } else {
+            facul_strategy_oneside const st =
+                generate_fm(params.method, params.B1, params.B2,
+                            params.parameterization, state);
+            do {
                 int const len_p = len_p_min + int(proba.size());
                 int const len_n = 60 + len_p;
                 proba.push_back(bench_proba_fm(st, state, len_p, len_n,
                                                N[proba.size()], nb_test_max));
-            }
-        } while ((proba.back() - BENCH_MIN_PROBA) > EPSILON_DBL &&
-                 int(proba.size()) < p_max);
+            } while ((proba.back() - BENCH_MIN_PROBA) > EPSILON_DBL &&
+                     int(proba.size()) < p_max);
+        }
 
         elem.len_p_min = len_p_min;
         elem.proba = std::move(proba);
@@ -550,33 +556,24 @@ cofactoring_method_list generate_factoring_methods(gmp_randstate_t state, int le
                                       int len_p_max, int len_n, int opt_ch,
                                       int const * param_sieve)
 {
+    cofactoring_method_list res;
 
-    cofactoring_method_list survey_cofactoring_methods;
+    for (auto const & f: facul_method_families()) {
+        /* The curve of a non-ECM method is meaningless, but it is written
+         * out all the same, and MONTY12 is what this sweep has always put
+         * there. Normalising it is a separate change. */
+        ec_parameterization_t const curve =
+            f.method == EC_METHOD ? f.parameterization : MONTY12;
 
-    // we begin by the first method:
-    int ind_method = 0;
-    int ind_curve = 0;
-    ec_parameterization_t const curve[3] = {MONTY12, MONTY16, BRENT12};
-    facul_method_code const method[4] = {PM1_METHOD, PP1_27_METHOD,
-                                         PP1_65_METHOD, EC_METHOD};
-    while (ind_method < 4 && ind_curve < 3) {
+        printf("method = %d, curve = %d\n", f.method, curve);
+        cofactoring_method_list const one = generate_factoring_methods_mc(
+            state, len_p_min, len_p_max, len_n, f.method, curve, opt_ch,
+            param_sieve);
 
-        printf("method = %d, curve = %d\n", method[ind_method],
-               curve[ind_curve]);
-        cofactoring_method_list const res = generate_factoring_methods_mc(
-            state, len_p_min, len_p_max, len_n, method[ind_method],
-            curve[ind_curve], opt_ch, param_sieve);
-
-        survey_cofactoring_methods.insert(survey_cofactoring_methods.end(), res.begin(), res.end());
-
-        // index
-        if (method[ind_method] != EC_METHOD)
-            ind_method++;
-        else
-            ind_curve++;
+        res.insert(res.end(), one.begin(), one.end());
     }
 
-    return survey_cofactoring_methods;
+    return res;
 }
 
 /************************************************************************/

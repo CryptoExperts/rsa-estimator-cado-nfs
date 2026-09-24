@@ -43,8 +43,9 @@ here="$CADO_NFS_SOURCE_DIR/tests/sieve/strategies"
 ref="$here/expected"
 sample="$here/sample_methods.txt"
 
-# A small sieve region, so that the whole thing stays under a second.
-region="-b1min 100 -b1max 400 -b1step 100 -cmin 10 -cmax 40 -cstep 10"
+# A small sieve region, few sizes and few tests: this must stay short in
+# a coverage build too, which is about 25 times slower.
+region="-b1min 100 -b1max 200 -b1step 100 -cmin 10 -cmax 20 -cstep 10"
 
 cd "$wdir"
 rc=0
@@ -83,11 +84,13 @@ compare() { # <name> <actual> <how it was produced>
 
 ############################################################
 echo "### survey_cofactoring_methods, one family at a time, timings stripped"
-for m in PM1 PP1-27 ECM-M12 ECM-M16 ECM-B12 ; do
-    $SURVEY -lb 16 -ub 19 -m $m $region -seed 1 -out survey_$m
+# every family survey_cofactoring_methods knows; PP1-65 and ECM-TM12 used
+# not to be here, which left two of them unpinned
+for m in PM1 PP1-27 PP1-65 ECM-B12 ECM-M12 ECM-M16 ECM-TM12 ; do
+    $SURVEY -lb 16 -ub 17 -m $m $region -seed 1 -out survey_$m
     strip_timings survey_$m > survey_$m.notime
     compare survey_$m.notime survey_$m.notime \
-        "survey_cofactoring_methods -lb 16 -ub 19 -m $m $region -seed 1, timings stripped"
+        "survey_cofactoring_methods -lb 16 -ub 17 -m $m $region -seed 1, timings stripped"
 done
 
 ############################################################
@@ -98,13 +101,13 @@ compare survey_fch.txt survey_fch.txt \
 
 ############################################################
 echo "### survey_cofactoring_methods -ch (smoke only, see the header)"
-$SURVEY -lb 16 -ub 18 -m ECM-M12 $region -seed 1 -ch -out survey_ch.txt
+$SURVEY -lb 16 -ub 17 -m ECM-M12 $region -seed 1 -ch -out survey_ch.txt
 if [ ! -s survey_ch.txt ] ; then
     echo "survey_cofactoring_methods -ch produced an empty hull" >&2
     rc=1
 fi
 # whatever survives must be one of the methods that were swept
-$SURVEY -lb 16 -ub 18 -m ECM-M12 $region -seed 1 -out survey_noch.txt
+$SURVEY -lb 16 -ub 17 -m ECM-M12 $region -seed 1 -out survey_noch.txt
 while read -r m c b1 b2 rest ; do
     if ! cut -d'|' -f1 survey_noch.txt | grep -qx "$m $c $b1 $b2 " ; then
         echo "survey_cofactoring_methods -ch returned a method that was never swept: $m $c $b1 $b2" >&2
@@ -114,16 +117,16 @@ done < <(cut -d'|' -f1 survey_ch.txt)
 
 ############################################################
 echo "### bench_cofactoring_methods -p (probabilities only: no measurement in the output)"
-$BENCH -in "$sample" -p -lb 10 -N 200 -seed 2 -out bench_p.txt
+$BENCH -in "$sample" -p -lb 10 -N 30 -seed 2 -out bench_p.txt
 compare bench_p.txt bench_p.txt \
-    "bench_cofactoring_methods -in sample_methods.txt -p -lb 10 -N 200 -seed 2"
+    "bench_cofactoring_methods -in sample_methods.txt -p -lb 10 -N 30 -seed 2"
 
 ############################################################
 echo "### bench_cofactoring_methods -p -t, timings stripped"
-$BENCH -in "$sample" -p -t -lb 10 -N 200 -seed 2 -out bench_pt
+$BENCH -in "$sample" -p -t -lb 10 -N 30 -seed 2 -out bench_pt
 strip_timings bench_pt > bench_pt.notime
 compare bench_pt.notime bench_pt.notime \
-    "bench_cofactoring_methods -in sample_methods.txt -p -t -lb 10 -N 200 -seed 2, timings stripped"
+    "bench_cofactoring_methods -in sample_methods.txt -p -t -lb 10 -N 30 -seed 2, timings stripped"
 
 # -p alone and -p -t must agree on the probabilities they measure: same
 # seed, same input, and the timing pass does not touch them.
