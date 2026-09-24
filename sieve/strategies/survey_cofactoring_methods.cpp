@@ -14,6 +14,8 @@
 #include "params.hpp"
 #include "facul_ecm.h"
 #include "facul_method.hpp"
+#include "fmt/format.h"
+#include "facul_strategies.hpp"
 #include "cofactoring_method_bench.hpp"
 #include "macros.h"
 #include "cado_main.hpp"
@@ -23,20 +25,24 @@
 
 static void declare_usage(cxx_param_list & pl)
 {
-    pl.declare_usage_header("This binary allows to choose the best parameters (B1, B2 (B2=c*B1))\n"
-			    "for each factoring methods: PM1, PP1-27, PP1-65, ECM-M12, ECM-M16, ECM-B12,\n"
+    pl.declare_usage_header(fmt::format(
+                            "This binary allows to choose the best parameters (B1, B2 (B2=c*B1))\n"
+			    "for each factoring methods: {},\n"
 			    "to find a prime number in [2^lb, 2^ub]. Note that you can : \n"
 			    "-make your study only with one method (-m).\n"
 			    "-specify the sieving region of B1 and c instead of using default values.\n"
 			    "Then, You can apply the convex hull to keep only the best methods\n "
-			    "(-fch from a file or just -ch if you want to apply it after the bench\n).");
+			    "(-fch from a file or just -ch if you want to apply it after the bench\n).",
+                            facul_method_family_names()));
     pl.declare_usage("ub", "to set large prime bound to 2^ub.");
     pl.declare_usage("lb", "to set factor base bound to 2^lb.");
     pl.declare_usage("n", "to give the lenght of n.");
     pl.declare_usage("out",
 			  "to specify the file which contain our factoring methods.");
     pl.declare_usage("m",
-			  "to specify the method : PM1, PP1-27, PP1-65, ECM-M12, ECM-M16,\n ECM-B12. By default, we use all methods one after the other.");
+			  fmt::format("to specify the method, among: {}.\n"
+                              "By default, we use all methods one after the other.",
+                              facul_method_family_names()));
     pl.declare_usage("ch", "to apply the convex hull.");
     pl.declare_usage("seed", "random seed");
 
@@ -129,25 +135,16 @@ static int main_(int argc, char const * argv[])
         facul_method_code method = NO_METHOD;
 
 	if (pl.parse("m", name_fm)) {
-	    if (name_fm == "PM1")
-		method = PM1_METHOD;
-	    else if (name_fm == "PP1-27")
-		method = PP1_27_METHOD;
-	    else if (name_fm == "PP1-65")
-		method = PP1_65_METHOD;
-	    else if (name_fm == "ECM-M12") {
-		method = EC_METHOD;
-		curve = MONTY12;
-	    } else if (name_fm == "ECM-B12") {
-		method = EC_METHOD;
-		curve = BRENT12;
-	    } else if (name_fm == "ECM-M16") {
-		method = EC_METHOD;
-		curve = MONTY16;
-	    } else {
-		pl.fail("Your factoring method '{}' doesn't exist.\nChoose an other method from the below file:\nPM1, PP1-27, PP1-65, ECM-M12, ECM-M16, ECM-B12",
-		        name_fm);
-	    }
+            /* The families and their names are the ones a strategy file
+             * uses, and they are read back with the same function, so a
+             * name accepted here is a name las can read. */
+            facul_method::parameters family;
+            if (!facul_method_by_name(name_fm, family))
+		pl.fail("Your factoring method '{}' doesn't exist.\nChoose another method among: {}",
+		        name_fm, facul_method_family_names());
+            method = family.method;
+            if (method == EC_METHOD)
+                curve = family.parameterization;
 	}
 
 	cxx_gmp_randstate state;

@@ -24,14 +24,21 @@
  * and checks that nothing changed on the way.
  */
 
+/* One method of every family the strategy file format names, taken from
+ * facul_method_families() rather than listed again here, so that a family
+ * added there is covered without touching this test. */
 static std::vector<facul_method::parameters_with_side> every_family()
 {
     std::vector<facul_method::parameters_with_side> v;
-    v.emplace_back(0, PM1_METHOD, 315UL, 2205UL);
-    v.emplace_back(1, PP1_27_METHOD, 525UL, 3255UL);
-    v.emplace_back(0, PP1_65_METHOD, 975UL, 107250UL);
-    for (auto const para: {BRENT12, MONTY12, MONTY16, MONTYTWED12})
-        v.emplace_back(1, EC_METHOD, 105UL, 3255UL, para, 2UL, 1);
+    int side = 0;
+    for (auto const & f: facul_method_families()) {
+        if (f.method == EC_METHOD)
+            v.emplace_back(side, EC_METHOD, 105UL, 3255UL, f.parameterization,
+                           2UL, 1);
+        else
+            v.emplace_back(side, f.method, 315UL, 2205UL);
+        side = 1 - side;
+    }
     return v;
 }
 
@@ -62,6 +69,36 @@ int main()
             if (facul_method_name(families[i]) == facul_method_name(families[j]))
                 fail(fmt::format("two families share the name {}",
                                  facul_method_name(families[i])));
+
+    /* facul_method_by_name() is the inverse of facul_method_name() */
+    for (auto const & f: facul_method_families()) {
+        auto const name = facul_method_name(f);
+        facul_method::parameters back;
+        if (!facul_method_by_name(name, back)) {
+            fail(fmt::format("{} is a family but is not recognised by name",
+                             name));
+            continue;
+        }
+        if (facul_method_name(back) != name)
+            fail(fmt::format("{} came back as {}", name,
+                             facul_method_name(back)));
+    }
+
+    /* and it rejects what is not a family. ECM-TM16 is the interesting
+     * one: parameterization_name() has a name for MONTYTWED16, but
+     * nothing can run it, so no reader may accept it. */
+    for (auto const & name: {"ECM-TM16", "ECM-M13", "", "PM2"}) {
+        facul_method::parameters back;
+        if (facul_method_by_name(name, back))
+            fail(fmt::format("'{}' was accepted as a family name", name));
+    }
+
+    /* the usage strings are built from the same list */
+    for (auto const & f: facul_method_families())
+        if (facul_method_family_names().find(facul_method_name(f)) ==
+            std::string::npos)
+            fail(fmt::format("{} is missing from facul_method_family_names()",
+                             facul_method_name(f)));
 
     std::ostringstream os;
     for (auto const & [sizes, chain]: wanted)

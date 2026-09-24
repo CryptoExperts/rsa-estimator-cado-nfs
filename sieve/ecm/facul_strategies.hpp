@@ -19,6 +19,27 @@ extern int nb_curves (const unsigned int lpb, const unsigned int mfb);
  * ECM-M12, ECM-M16, ECM-TM12, ECM-TM16. */
 std::string facul_method_name(facul_method::parameters const & p);
 
+/* Every family that has a name, with B1 and B2 left at zero: one entry
+ * per non-ECM method, then one per ECM parameterization.
+ *
+ * MONTYTWED16 is left out, and so is therefore rejected by everything
+ * that reads a family name. It has a name, but ec_parameter_is_valid()
+ * and ec_valid_parameter_from_sequence() have no case for it and abort,
+ * so naming it could only ever kill the process further down. */
+std::vector<facul_method::parameters> facul_method_families();
+
+/* The inverse of facul_method_name(): on a name that facul_method_families()
+ * covers, fills in the method and, for ECM, the parameterization, and
+ * returns true. B1, B2 and the parameter are left alone.
+ *
+ * It searches the family list by name rather than carrying a second copy
+ * of the mapping, so the two cannot disagree. */
+bool facul_method_by_name(std::string const & name,
+                          facul_method::parameters & res);
+
+/* The names above, comma-separated, for a usage message. */
+std::string facul_method_family_names();
+
 /* One method as a strategy file spells it, e.g. "[S0: PM1, 315, 2205 ] ".
  * This is the writing half of the format that strategy_file_parser
  * reads; the two are kept together so that they cannot drift apart. */

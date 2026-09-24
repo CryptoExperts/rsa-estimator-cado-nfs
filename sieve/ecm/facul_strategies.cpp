@@ -232,6 +232,41 @@ std::string facul_method_name(facul_method::parameters const & p)
     return {};
 }
 
+std::vector<facul_method::parameters> facul_method_families()
+{
+    std::vector<facul_method::parameters> res;
+    for (auto const m: {PM1_METHOD, PP1_27_METHOD, PP1_65_METHOD})
+        res.emplace_back(m, 0UL, 0UL);
+    /* MONTYTWED16 is deliberately absent: see facul_strategies.hpp */
+    for (auto const p: {BRENT12, MONTY12, MONTY16, MONTYTWED12})
+        res.emplace_back(EC_METHOD, 0UL, 0UL, p, 0UL, 1);
+    return res;
+}
+
+bool facul_method_by_name(std::string const & name,
+                          facul_method::parameters & res)
+{
+    for (auto const & f: facul_method_families()) {
+        if (facul_method_name(f) != name)
+            continue;
+        res.method = f.method;
+        res.parameterization = f.parameterization;
+        return true;
+    }
+    return false;
+}
+
+std::string facul_method_family_names()
+{
+    std::string res;
+    for (auto const & f: facul_method_families()) {
+        if (!res.empty())
+            res += ", ";
+        res += facul_method_name(f);
+    }
+    return res;
+}
+
 std::ostream & operator<<(std::ostream & os,
                           facul_method::parameters_with_side const & m)
 {
@@ -412,30 +447,12 @@ private:
             res.B1 = std::stoi(std::string(str + p[5].rm_so, str + p[5].rm_eo));
             res.B2 = std::stoi(std::string(str + p[6].rm_so, str + p[6].rm_eo));
             std::string const mtoken(str + p[2].rm_so, str + p[2].rm_eo);
-            if (mtoken == "PM1")
-                res.method = PM1_METHOD;
-            else if (mtoken == "PP1-27")
-                res.method = PP1_27_METHOD;
-            else if (mtoken == "PP1-65")
-                res.method = PP1_65_METHOD;
-            else {
-                res.method = EC_METHOD;
-                if (mtoken == "ECM-B12")
-                    res.parameterization = BRENT12;
-                else if (mtoken == "ECM-M12")
-                    res.parameterization = MONTY12;
-                else if (mtoken == "ECM-M16")
-                    res.parameterization = MONTY16;
-                else if (mtoken == "ECM-TM12")
-                    res.parameterization = MONTYTWED12;
-                else if (mtoken == "ECM-TM16")
-                    res.parameterization = MONTYTWED16;
-                else {
-                    fprintf (stderr,
-                            "error : unknown method '%s' in strategy file\n",
-                            mtoken.c_str());
-                    return false;
-                }
+            if (!facul_method_by_name(mtoken, res)) {
+                fprintf (stderr,
+                        "error : unknown method '%s' in strategy file."
+                        " Known methods are: %s\n",
+                        mtoken.c_str(), facul_method_family_names().c_str());
+                return false;
             }
             str += p[0].rm_eo;
             return true;
