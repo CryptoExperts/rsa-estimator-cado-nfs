@@ -155,6 +155,21 @@ compute_time_strategy_ileav(std::array<factorization_pattern_list, 2> const & in
     unsigned int const nb_fm = strat->steps.size();
     auto const & tab_fm = strat->steps;
 
+    /* This model costs each method individually, so it needs the
+     * per-method timings. A strategy read back from a one-sided strategy
+     * file does not have them: that format keeps the chain and the
+     * strategy's own (probability, time), and drops the measurements of
+     * the methods it is made of. Say so rather than read past the end of
+     * an empty vector, which is what used to happen, and rather than
+     * charge nothing for every method, which would still print a figure
+     * of merit and would be worse. */
+    for (auto const & step: strat->steps) {
+        if (step.method.params.is_null() || !step.method.time.empty())
+            continue;
+        throw cado::error("the interleaved cost model needs per-method"
+                " timings, and the strategies it was given carry none");
+    }
+
     //{{
     unsigned int last_method_side[2] = {0, 0};
     for (unsigned int index_fm = 0; index_fm < nb_fm; index_fm++) {
@@ -229,7 +244,9 @@ compute_time_strategy_ileav(std::array<factorization_pattern_list, 2> const & in
                     proba_run_next_fm = proba_fail_side[side];
 
                 unsigned int const len_time = elem.time.size();
-                if (ind_time[side] >= len_time)
+                if (len_time == 0)
+                    time_method = 0;    /* a null method costs nothing */
+                else if (ind_time[side] >= len_time)
                     time_method = elem.time[len_time - 1];
                 else
                     time_method = elem.time[ind_time[side]];
@@ -921,7 +938,7 @@ static void declare_usage(cxx_param_list & pl)
         "\t\t own cofactorization cofactoring_strategy (see bench_cofactoring_methods).");
     pl.declare_usage("in",
         "the directory of one-sided strategies precomputed by\n"
-        "\t\t build_cofactoring_strategies -gst_r.");
+        "\t\t build_cofactoring_strategies -oneside.");
 }
 
 /************************************************************************/
