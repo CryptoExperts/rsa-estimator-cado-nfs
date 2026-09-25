@@ -180,12 +180,13 @@ static void generate_collect_iter_ecm(
      * generate_strategy_r0_r1() prunes when the collection has grown past
      * 100000, whereas this prunes when it has not, which means at nearly
      * every node of the recursion. Flipping it leaves the output of the
-     * whole chain unchanged on the pinned test inputs -- pruning early is
-     * not supposed to change the final hull -- but that is not guaranteed
-     * here, because convex_hull() scales its two coordinates using the
-     * extent of the point set it is given, so a pruned set can be scaled
-     * differently from the set it came from. Measuring the cost of the
-     * present form needs a realistic instance. */
+     * whole chain unchanged on the pinned test inputs, and a point that
+     * is above the hull of a set cannot be on the hull of a larger one,
+     * so pruning early is sound. What is not exactly idempotent is the
+     * coarsening convex_hull() applies to points that share an x to
+     * within a hair: a subset can keep a different representative from
+     * the set it came from. Measuring the cost of the present form needs
+     * a realistic instance. */
     if (all_strat.size() < 100000)
         all_strat = convex_hull_strategy(all_strat);
 }

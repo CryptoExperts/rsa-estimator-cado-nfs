@@ -65,16 +65,21 @@ They were produced on x86-64 with gcc, and the two scripts only run where
 that arithmetic is reproducible. CMake guards them; if they do not appear
 in the ctest list, this is why.
 
-  - Byte-exact pinning needs a double to be a double. The pipeline chooses
-    between candidate strategies by comparing a (probability, time)
-    trade-off, and ties are common -- several chains cost the same to the
-    last bit, and the convex hull keeps whichever wins the comparison.
-    On i386 with x87 arithmetic, which is what gcc selects for -m32 unless
-    told -mfpmath=sse, intermediates keep 80 bits and those ties break the
-    other way. The strategies that come out are just as good; they are not
-    the same ones, and since what differs is a choice and not a digit, no
-    tolerance in the comparison can absorb it. config/excess-precision.cpp
-    is the test, via FLT_EVAL_METHOD.
+  - Byte-exact pinning needs a double to be a double. On i386 with x87
+    arithmetic, which is what gcc selects for -m32 unless told
+    -mfpmath=sse, intermediates keep 80 bits, and a decision taken on two
+    quantities that agree to the last bit goes the other way.
+    choose_cofactoring_strategies bisects for the slope at which to read
+    the trade-off frontier, stopping at 1e-4; where two strategies are
+    near-tied at that slope, the two builds pick different ones. They are
+    just as good, but they are not the same ones, and since what differs
+    is a choice and not a digit, no tolerance in the comparison would
+    absorb it. config/excess-precision.cpp is the test, via
+    FLT_EVAL_METHOD.
+
+    Everything before that step -- the patterns, the one-sided
+    strategies, the merge, the whole matrix and its digest -- does agree
+    between the two builds.
 
   - The .notime references need a 64-bit unsigned long as well.
     survey_cofactoring_methods draws the sizes of its random composites

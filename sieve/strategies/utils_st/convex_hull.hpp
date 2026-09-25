@@ -13,16 +13,15 @@ struct point {
 
 using tabular_point = std::vector<point>;
 
-/* The lower convex hull of a set of (x, y) points, walked from the
- * leftmost point rightwards.
+/* The lower convex hull of a set of (x, y) points, in increasing x.
  *
  * Everything in this directory that has to choose between candidates
  * trading a probability x off against a cost y goes through this: it is
- * the frontier of the best trade-offs, and nothing below it exists. */
+ * the frontier of the best trade-offs, and nothing below it exists.
+ *
+ * The result is the vertices of that hull: a point lying on an edge is
+ * not one, and of several points sharing an x only the lowest can be. */
 tabular_point convex_hull(tabular_point const & t);
-
-/* the leftmost point of t, or -1 if t is empty */
-int search_init_point(tabular_point const & t);
 
 /* Reduce a collection to the elements whose (x, y) lie on that hull,
  * keeping them in hull order.
