@@ -386,6 +386,36 @@ struct plattice_enumerator_base {
             return plattice_x_t(UMAX(plattice_x_t));
         }
 
+        if constexpr (m == 2) {
+            /* Mod 2, det(a b) = 1, so the inverse of the matrix (a b)
+             * is its adjugate, and alpha and beta below are parities
+             * (the signs vanish mod 2). The point is then in the strip,
+             * with jj >= 0, and at most one step back along the chain
+             * gives the first one. */
+            int64_t const sj0 = sublat.j0;
+            int64_t const si0 = sublat.i0;
+            int64_t const al = ((j1 & si0) ^ (i1 & sj0)) & 1;
+            int64_t const be = ((j0 & si0) ^ (i0 & sj0)) & 1;
+            int64_t ii = (al * i0 + be * i1 - si0) / 2;
+            int64_t jj = (al * j0 + be * j1 - sj0) / 2;
+            int64_t pi, pj;
+            if (ii >= -I / 2 + i1) {
+                pi = ii - i1;
+                pj = jj - j1;
+            } else if (ii < I / 2 + i0) {
+                pi = ii - i0;
+                pj = jj - j0;
+            } else {
+                pi = ii - i0 - i1;
+                pj = jj - j0 - j1;
+            }
+            if (pj >= 0) {
+                ii = pi;
+                jj = pj;
+            }
+            return (ii + I / 2) + (jj << logI);
+        }
+
         // Look for alpha and beta such that
         //   alpha*a + beta*b == (sublat.i0,sublat.j0) mod m
         // This is a 2x2 system of determinant p, coprime to m.
@@ -451,8 +481,8 @@ struct plattice_enumerator_base {
         }
 
         // Otherwise, we may be past the first point of the chain with
-        // jj >= 0 (this does not happen for m == 2, but it does for m == 3
-        // and m == 6). The predecessor of a point in the strip is
+        // jj >= 0 (this happens for m == 3 and m == 6; m == 2 is handled
+        // above). The predecessor of a point in the strip is
         // obtained by subtracting b, a, or a+b, and exactly one of those
         // lands in the strip.
         for (;;) {

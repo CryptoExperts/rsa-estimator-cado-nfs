@@ -885,6 +885,10 @@ cado_define_test(test-reduce-plattice.cpp LIBRARIES utils ARGUMENTS
     )
 cado_divert_test(test-reduce-plattice seed APPEND_ARGUMENTS -seed 1)
 
+# The first point of each lattice in each sublattice class, against a
+# direct search (for m = 2, starting_point() has a closed form)
+cado_define_test(test-sublat-starting-point.cpp LIBRARIES utils)
+
 cado_define_test(test-fb-slicing.cpp
     ${PROJECT_SOURCE_DIR}/sieve/fb.cpp
     ${PROJECT_SOURCE_DIR}/sieve/las-config.cpp
