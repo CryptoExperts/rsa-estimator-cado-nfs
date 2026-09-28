@@ -853,6 +853,25 @@ int ec_parameterization_is_implemented(ec_parameterization_t const parameterizat
     return 0;
 }
 
+unsigned long ec_parameterization_nexceptional(ec_parameterization_t const parameterization)
+{
+    switch (parameterization) {
+        case BRENT12:
+            return 1;   /* sigma = 11 */
+        case MONTYTWED12:
+            return 1;   /* k = 1, isomorphic to Brent-Suyama's sigma 11 */
+        case MONTY12:
+            return 0;
+        case MONTY16:
+            /* the family is a single curve, so there is nothing for it
+             * to be exceptional with respect to */
+            return 0;
+        case MONTYTWED16:
+            return 0;
+    }
+    return 0;
+}
+
 int ec_parameter_is_valid(ec_parameterization_t const parameterization,
         unsigned long const parameter)
 {

@@ -10,6 +10,7 @@
 #include <gmp.h>
 
 #include <algorithm>
+#include <set>
 #include <utility>
 
 #include "convex_hull.hpp"
@@ -27,10 +28,8 @@
 #include "arith/modredc_ul.h"   // MODREDCUL_MAXBITS
 #include "timing.h"       // microseconds
 
-/*
-  BOUND_SIGMA is used when you generate a random value of sigma.
-*/
-unsigned long const BOUND_SIGMA = 15;
+/* How many curves of one family a measurement is spread over. */
+size_t const NB_CURVES_PER_MEASUREMENT = 8;
 
 /*
    The test fails with probabily equals to 1/4^15 (approx 0) (MILLER RABIN).
@@ -142,27 +141,47 @@ cxx_mpz generate_composite_integer_interval(gmp_randstate_t state,
 /*                To model our factoring methods                        */
 /************************************************************************/
 
-facul_strategy_oneside generate_fm(facul_method_code method, unsigned long B1,
-                                   unsigned long B2,
-                                   ec_parameterization_t curve,
-                                   gmp_randstate_ptr state)
+std::vector<facul_strategy_oneside> generate_fm(facul_method_code method,
+                                                unsigned long B1,
+                                                unsigned long B2,
+                                                ec_parameterization_t curve)
 {
-    facul_method::parameters m;
+    /* B = 0 so that nothing is assumed prime, lpb = UINT_MAX so that
+     * nothing is rejected as too large: what we measure is "did this
+     * method find a factor", not "is this number smooth". */
+    auto const one = [](facul_method::parameters const & m) {
+        return facul_strategy_oneside {0UL, UINT_MAX, 0U, {m}, 0};
+    };
+
+    /* facul_method is move-only, so this is built by push_back rather
+     * than from an initializer list, which would copy. */
+    std::vector<facul_strategy_oneside> res;
+    res.reserve(NB_CURVES_PER_MEASUREMENT);
 
     if (method != EC_METHOD) {
-        m = {method, B1, B2};
-    } else {
-        unsigned long sigma;
-        if (curve == MONTY16)
-            sigma = 1;
-        else if (curve == BRENT12)
-            sigma = 11;
-        else
-            sigma = 2 + gmp_urandomm_ui(state, BOUND_SIGMA);
-        m = {method, B1, B2, curve, sigma, 1};
+        res.push_back(one(facul_method::parameters {method, B1, B2}));
+        return res;
     }
 
-    return {0UL, UINT_MAX, 0U, {m}, 0};
+    /* The first parameters of the sequence are the exceptional ones,
+     * which find more primes than the rest; a method named without a
+     * parameter means a generic curve, so they are skipped. Which
+     * generic parameters we take does not matter -- they are
+     * indistinguishable -- but spreading several of them over the
+     * samples measures the family rather than one member of it. */
+    std::set<unsigned long> seen;
+    unsigned long const first = ec_parameterization_nexceptional(curve);
+    for (size_t i = 0; i < NB_CURVES_PER_MEASUREMENT; i++) {
+        unsigned long const p =
+            ec_valid_parameter_from_sequence(curve, first + i);
+        /* a family may hold fewer curves than we asked for: MONTY16 is
+         * a single one */
+        if (!seen.insert(p).second)
+            break;
+        res.push_back(one(facul_method::parameters {method, B1, B2, curve, p, 1}));
+    }
+    ASSERT_ALWAYS(!res.empty());
+    return res;
 }
 
 /************************************************************************/
@@ -175,7 +194,7 @@ facul_strategy_oneside generate_fm(facul_method_code method, unsigned long B1,
   with this method.
 */
 
-double bench_proba_fm(facul_strategy_oneside const & method,
+double bench_proba_fm(std::vector<facul_strategy_oneside> const & curves,
                       gmp_randstate_t state, unsigned long len_p,
                       unsigned long len_n, std::vector<cxx_mpz> & N,
                       size_t nb_test_max)
@@ -194,7 +213,8 @@ double bench_proba_fm(facul_strategy_oneside const & method,
         if (nb_test == N.size())
             N.push_back(generate_composite_integer(state, len_p, len_n));
 
-        auto res = facul(N[nb_test], method);
+        /* a different curve of the family for each sample */
+        auto res = facul(N[nb_test], curves[nb_test % curves.size()]);
 
         nb_success += res.status != FACUL_MAYBE;
         nb_test++;
@@ -203,7 +223,7 @@ double bench_proba_fm(facul_strategy_oneside const & method,
     return nb_success / ((double)nb_test);
 }
 
-double bench_time_fm_onelength(facul_strategy_oneside const & method,
+double bench_time_fm_onelength(std::vector<facul_strategy_oneside> const & curves,
                                std::vector<cxx_mpz> & N, size_t nb_test)
 {
     double tps = 0;
@@ -212,7 +232,7 @@ double bench_time_fm_onelength(facul_strategy_oneside const & method,
     starttime = microseconds();
 
     for (size_t i = 0; i < nb_test; i++) {
-        auto f = facul(N[i], method);
+        auto f = facul(N[i], curves[i % curves.size()]);
     }
 
     endtime = microseconds();
@@ -249,13 +269,13 @@ void bench_proba(gmp_randstate_t state, cofactoring_method_list & fm, int len_p_
              * encoder asserts on it. bench_time() already skips it. */
             proba.push_back(0);
         } else {
-            facul_strategy_oneside const st =
-                generate_fm(params.method, params.B1, params.B2,
-                            params.parameterization, state);
+            auto const curves = generate_fm(params.method, params.B1,
+                                           params.B2,
+                                           params.parameterization);
             do {
                 int const len_p = len_p_min + int(proba.size());
                 int const len_n = 60 + len_p;
-                proba.push_back(bench_proba_fm(st, state, len_p, len_n,
+                proba.push_back(bench_proba_fm(curves, state, len_p, len_n,
                                                N[proba.size()], nb_test_max));
             } while ((proba.back() - BENCH_MIN_PROBA) > EPSILON_DBL &&
                      int(proba.size()) < p_max);
@@ -290,13 +310,13 @@ void bench_time(gmp_randstate_t state, cofactoring_method_list & fm, size_t nb_t
     for (auto & elem: fm) {
         auto const & params = elem.params;
         if (params.B1 != 0 || params.B2 != 0) {
-            facul_strategy_oneside const st =
-                generate_fm(params.method, params.B1, params.B2,
-                            params.parameterization, state);
-            elem.time = {bench_time_fm_onelength(st, N1, nb_test),
-                         bench_time_fm_onelength(st, N2, nb_test),
-                         bench_time_fm_onelength(st, N3, nb_test),
-                         bench_time_fm_onelength(st, N4, nb_test)};
+            auto const curves = generate_fm(params.method, params.B1,
+                                           params.B2,
+                                           params.parameterization);
+            elem.time = {bench_time_fm_onelength(curves, N1, nb_test),
+                         bench_time_fm_onelength(curves, N2, nb_test),
+                         bench_time_fm_onelength(curves, N3, nb_test),
+                         bench_time_fm_onelength(curves, N4, nb_test)};
         } else {
             elem.time = {0, 0, 0, 0};
         }
@@ -403,7 +423,7 @@ int * choice_parameters(facul_method_code method, int len_p_min)
   to find a prime number in an interval [2**len_p_min, 2**len_p_max].
 */
 static weighted_success
-bench_proba_time_pset_onefm(facul_strategy_oneside const & method,
+bench_proba_time_pset_onefm(std::vector<facul_strategy_oneside> const & curves,
                             std::vector<cxx_mpz> & N, size_t nb_test_max)
 {
     size_t nb_succes_lim = 1000, nb_succes = 0;
@@ -418,7 +438,7 @@ bench_proba_time_pset_onefm(facul_strategy_oneside const & method,
         // computes the the time of execution
         f.clear();
         ASSERT_ALWAYS(nb_test < N.size());
-        auto f = facul(N[nb_test], method);
+        auto f = facul(N[nb_test], curves[nb_test % curves.size()]);
         nb_succes += f.status != FACUL_MAYBE;
         nb_test++;
     }
@@ -501,10 +521,9 @@ cofactoring_method_list bench_proba_time_pset(facul_method_code method,
         double const max_proba = 0.9;
 
         while (B1 <= b1_max && proba < max_proba) {
-            facul_strategy_oneside const & fm =
-                generate_fm(method, B1, B2, curve, state);
+            auto const curves = generate_fm(method, B1, B2, curve);
             weighted_success const res =
-                bench_proba_time_pset_onefm(fm, N, nb_test_max);
+                bench_proba_time_pset_onefm(curves, N, nb_test_max);
             proba = res.prob;
 
             cofactoring_method elem =

@@ -46,6 +46,16 @@ void ecm_clear_plan (ecm_plan_t *);
  * the list. */
 int ec_parameterization_is_implemented (ec_parameterization_t);
 
+/* How many of the parameters of this parameterization are exceptional,
+ * that is, yield better smoothness probabilities than the rest --
+ * sigma = 11 for Brent-Suyama, and the curve isomorphic to it in the Z6
+ * family (see Barbulescu, Bos, Bouvier, Kleinjung, Montgomery,
+ * hal-00671948, and #30033). They are the first values
+ * ec_valid_parameter_from_sequence() hands out; every parameter past
+ * them is generic, and generic parameters are indistinguishable from
+ * one another as far as we know. */
+unsigned long ec_parameterization_nexceptional (ec_parameterization_t);
+
 int ec_parameter_is_valid (ec_parameterization_t, unsigned long);
 unsigned long
 ec_valid_parameter_from_sequence (ec_parameterization_t parameterization,

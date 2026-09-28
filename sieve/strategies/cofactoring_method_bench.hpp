@@ -35,14 +35,14 @@ generate_composite_integer_interval(gmp_randstate_t state,
 /*                To model our factoring methods                        */
 /************************************************************************/
 
-/* This generate a 1-sided facul strategy with just one single method, and (for
- * ECM) a parameter sigma drawn from state. extra_primes is set to 1.
- */
-facul_strategy_oneside generate_fm (facul_method_code method,
+/* One-sided facul strategies holding a single method each, one per curve
+ * of the family that a measurement is to be spread over. For a non-ECM
+ * method that is one strategy; for ECM it is several generic curves,
+ * skipping the exceptional parameters, since a method named without a
+ * parameter means a generic one. extra_primes is set to 1. */
+std::vector<facul_strategy_oneside> generate_fm (facul_method_code method,
                                unsigned long B1, unsigned long B2,
-                               ec_parameterization_t curve,
-                               gmp_randstate_ptr state
-                               );
+                               ec_parameterization_t curve);
 
 /************************************************************************/
 /*                      Create Factoring Methods */
@@ -69,7 +69,7 @@ cofactoring_method_list generate_factoring_methods_mc(gmp_randstate_t state,
 /*                      ANALYSE AND FILTER */
 /************************************************************************/
 
-double bench_proba_fm(facul_strategy_oneside const & method,
+double bench_proba_fm(std::vector<facul_strategy_oneside> const & curves,
         gmp_randstate_t state,
  		      unsigned long len_p, unsigned long len_n,
                       std::vector<cxx_mpz> & N,
@@ -79,7 +79,7 @@ void bench_proba(gmp_randstate_t state, cofactoring_method_list & fm, int len_p_
         int p_max, size_t nb_test_max);
 
 
-double bench_time_fm_onelength(facul_strategy_oneside const & method,
+double bench_time_fm_onelength(std::vector<facul_strategy_oneside> const & curves,
                                std::vector<cxx_mpz> & N,
 			       size_t nb_test);
 

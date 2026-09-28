@@ -184,12 +184,12 @@ void bench_time_mini(gmp_randstate_t state, cofactoring_method_list & fm, int r)
     for (auto & elem : fm) {
         auto const & p = elem.params;
         if (p.B1 != 0 || p.B2 != 0) {
-            facul_strategy_oneside st = generate_fm(
-                p.method, p.B1, p.B2, p.parameterization, state);
+            auto const curves = generate_fm(
+                p.method, p.B1, p.B2, p.parameterization);
 
             ASSERT_ALWAYS(ind < 4);
             elem.time.assign(4, 0);
-            elem.time[ind] = bench_time_fm_onelength(st, N, nb_test);
+            elem.time[ind] = bench_time_fm_onelength(curves, N, nb_test);
         } else {
             elem.time.assign(4, 0);
         }
@@ -219,8 +219,8 @@ static void bench_proba_mini(gmp_randstate_t state, cofactoring_method_list & fm
         unsigned long const B1 = prm.B1;
         unsigned long const B2 = prm.B2;
 
-        facul_strategy_oneside st = generate_fm(
-            prm.method, B1, B2, prm.parameterization, state);
+        auto const curves = generate_fm(
+            prm.method, B1, B2, prm.parameterization);
 
         unsigned int max_index = 0;
         for (unsigned int j = 0; j < len_val_p; j++) {
@@ -231,7 +231,8 @@ static void bench_proba_mini(gmp_randstate_t state, cofactoring_method_list & fm
                 unsigned int len_p = len_p_min + ind_proba;
                 unsigned int len_n = 60 + len_p;
                 proba[ind_proba] =
-                    bench_proba_fm(st, state, len_p, len_n, N[j], nb_test_max);
+                    bench_proba_fm(curves, state, len_p, len_n, N[j],
+                                   nb_test_max);
             }
             if (ind_proba > max_index)
                 max_index = ind_proba;
