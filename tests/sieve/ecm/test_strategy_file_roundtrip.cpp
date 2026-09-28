@@ -4,6 +4,7 @@
 #include <cstdlib>
 
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <exception>
@@ -108,6 +109,33 @@ int main()
         if (!ec_parameter_is_valid(f.parameterization, param))
             fail(fmt::format("{}: parameter {} from the sequence is not valid",
                              facul_method_name(f), param));
+    }
+
+    /* The default parameter sequence must hand out usable, distinct
+     * curves: every value valid, and none repeated. A repeat would mean
+     * a chain running the same curve twice while the model charges it
+     * for two independent attempts. */
+    for (auto const & f: facul_method_families()) {
+        if (f.method != EC_METHOD)
+            continue;
+        auto const para = f.parameterization;
+        std::set<unsigned long> seen;
+        for (unsigned long k = 0; k < 32; k++) {
+            auto const param = ec_valid_parameter_from_sequence(para, k);
+            if (!ec_parameter_is_valid(para, param)) {
+                fail(fmt::format("{}: sequence value {} is the singular"
+                                 " parameter {}",
+                                 facul_method_name(f), k, param));
+                break;
+            }
+            /* MONTY16 is one single curve, so it is allowed to repeat */
+            if (para != MONTY16 && !seen.insert(param).second) {
+                fail(fmt::format("{}: parameter {} is handed out twice by"
+                                 " the sequence, at index {}",
+                                 facul_method_name(f), param, k));
+                break;
+            }
+        }
     }
 
     /* the usage strings are built from the same list */
