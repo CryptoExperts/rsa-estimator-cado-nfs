@@ -134,8 +134,10 @@ mkdir -p mat
 $BUILD_ST -lim0 $lim -lpb0 $lpb -mfb0 $mfb -lim1 $lim -lpb1 $lpb -mfb1 $mfb \
     -ncurves $ncurves -in "$sample" -decomp dec -out mat > /dev/null
 
+# -ne and not !=, because wc pads its output on the BSDs and the string
+# comparison would then never match
 n=$(ls mat | wc -l)
-if [ "$n" != $(( (mfb+1) * (mfb+1) )) ] ; then
+if [ "$n" -ne $(( (mfb+1) * (mfb+1) )) ] ; then
     echo "build_cofactoring_strategies default mode wrote $n files, expected $(( (mfb+1)*(mfb+1) ))" >&2
     rc=1
 fi

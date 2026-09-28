@@ -88,8 +88,6 @@ config/llvm-bug-190333.cpp
 config/llvm-bug-190333.cppm
 config/llvm-bug-201065.c
 config/m4ri.cmake
-config/math-special.cmake
-config/math-special.cpp
 config/math.cmake
 config/mmx.c
 config/mpc.cmake

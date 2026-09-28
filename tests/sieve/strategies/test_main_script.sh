@@ -47,8 +47,10 @@ if ! [ -f final_st ] ; then
     exit 1
 fi
 
-nl=`wc -l final_st | cut -d " " -f 1`
-if [ "$nl" == "382" ] ; then
+# wc reads from stdin, so that it prints the count alone; and -eq, since
+# the BSDs pad that count with spaces
+nl=$(wc -l < final_st)
+if [ "$nl" -eq 382 ] ; then
     rm -rf $t
     exit 0
 else
