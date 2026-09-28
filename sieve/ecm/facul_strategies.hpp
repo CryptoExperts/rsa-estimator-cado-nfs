@@ -20,12 +20,17 @@ extern int nb_curves (const unsigned int lpb, const unsigned int mfb);
 std::string facul_method_name(facul_method::parameters const & p);
 
 /* Every family that has a name, with B1 and B2 left at zero: one entry
- * per non-ECM method, then one per ECM parameterization.
+ * per non-ECM method, then one per ECM parameterization that
+ * ec_parameterization_is_implemented() vouches for.
  *
- * MONTYTWED16 is left out, and so is therefore rejected by everything
- * that reads a family name. It has a name, but ec_parameter_is_valid()
- * and ec_valid_parameter_from_sequence() have no case for it and abort,
- * so naming it could only ever kill the process further down. */
+ * That leaves MONTYTWED16 out, and so it is rejected by everything that
+ * reads a family name: it has a name, but nothing can build a curve for
+ * it, so naming it could only ever kill the process further down. The
+ * day it gains an implementation, saying so in that one function is
+ * enough to make it available here and everywhere downstream.
+ *
+ * MPQS is absent for a different reason: facul_method's constructor
+ * asserts on it, so it cannot be part of a strategy at all yet. */
 std::vector<facul_method::parameters> facul_method_families();
 
 /* The inverse of facul_method_name(): on a name that facul_method_families()

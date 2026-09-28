@@ -837,6 +837,22 @@ template int ecm<arithxx_mod_mpz_new>(arithxx_mod_mpz_new::Integer &, arithxx_mo
 /******************* parameters, point and curve orders ***********************/
 /******************************************************************************/
 
+int ec_parameterization_is_implemented(ec_parameterization_t const parameterization)
+{
+    switch (parameterization) {
+        case BRENT12:
+        case MONTY12:
+        case MONTY16:
+        case MONTYTWED12:
+            return 1;
+        case MONTYTWED16:
+            /* nothing constructs a curve for it; the two functions below
+             * would abort, and so would ec_parameterization_point_order */
+            return 0;
+    }
+    return 0;
+}
+
 int ec_parameter_is_valid(ec_parameterization_t const parameterization,
         unsigned long const parameter)
 {

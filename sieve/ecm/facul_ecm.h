@@ -9,7 +9,9 @@ typedef enum {
   MONTY12 = 2,
   MONTY16 = 4,
   MONTYTWED12 = 8,
-  MONTYTWED16 = 16      // some code bits are missing
+  MONTYTWED16 = 16      /* named, but not implemented: there is no curve
+                         * construction for it anywhere. See
+                         * ec_parameterization_is_implemented(). */
 } ec_parameterization_t;
 
 #define FULLMONTY (BRENT12 | MONTY12 | MONTY16)
@@ -37,6 +39,12 @@ void ecm_make_plan (ecm_plan_t *, unsigned int, unsigned int,
 		    ec_parameterization_t, unsigned long, int, int);
 
 void ecm_clear_plan (ecm_plan_t *);
+
+/* Whether this parameterization has a curve construction at all. The
+ * enum names one that does not, and everything that offers a choice of
+ * parameterizations should ask, rather than carry its own pruned copy of
+ * the list. */
+int ec_parameterization_is_implemented (ec_parameterization_t);
 
 int ec_parameter_is_valid (ec_parameterization_t, unsigned long);
 unsigned long

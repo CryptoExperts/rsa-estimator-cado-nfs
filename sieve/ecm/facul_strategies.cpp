@@ -237,9 +237,11 @@ std::vector<facul_method::parameters> facul_method_families()
     std::vector<facul_method::parameters> res;
     for (auto const m: {PM1_METHOD, PP1_27_METHOD, PP1_65_METHOD})
         res.emplace_back(m, 0UL, 0UL);
-    /* MONTYTWED16 is deliberately absent: see facul_strategies.hpp */
-    for (auto const p: {BRENT12, MONTY12, MONTY16, MONTYTWED12})
-        res.emplace_back(EC_METHOD, 0UL, 0UL, p, 0UL, 1);
+    /* every parameterization the enum names, less the ones nothing can
+     * build a curve for */
+    for (auto const p: {BRENT12, MONTY12, MONTY16, MONTYTWED12, MONTYTWED16})
+        if (ec_parameterization_is_implemented(p))
+            res.emplace_back(EC_METHOD, 0UL, 0UL, p, 0UL, 1);
     return res;
 }
 

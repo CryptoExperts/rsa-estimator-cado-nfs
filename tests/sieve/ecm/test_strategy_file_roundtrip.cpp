@@ -93,6 +93,23 @@ int main()
             fail(fmt::format("'{}' was accepted as a family name", name));
     }
 
+    /* Nothing in the list may be a name that kills the process further
+     * down: every ECM family must have a curve construction, and must be
+     * able to hand out a parameter. This is what keeps MONTYTWED16 out. */
+    for (auto const & f: facul_method_families()) {
+        if (f.method != EC_METHOD)
+            continue;
+        if (!ec_parameterization_is_implemented(f.parameterization)) {
+            fail(fmt::format("{} is offered but has no curve construction",
+                             facul_method_name(f)));
+            continue;
+        }
+        auto const param = ec_valid_parameter_from_sequence(f.parameterization, 0);
+        if (!ec_parameter_is_valid(f.parameterization, param))
+            fail(fmt::format("{}: parameter {} from the sequence is not valid",
+                             facul_method_name(f), param));
+    }
+
     /* the usage strings are built from the same list */
     for (auto const & f: facul_method_families())
         if (facul_method_family_names().find(facul_method_name(f)) ==
