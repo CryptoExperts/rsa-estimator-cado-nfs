@@ -5,12 +5,13 @@ include_directories(${CADO_NFS_SOURCE_DIR})
 include_directories(${CADO_NFS_SOURCE_DIR}/sieve/ecm)
 include_directories(${CADO_NFS_SOURCE_DIR}/sieve)
 
+# facul, because the method names in the file format are facul's own
 cado_define_test(test_fm.cpp ${SUF_SRC}cofactoring_method.cpp
-  LIBRARIES utils)
+  LIBRARIES facul utils)
 
 cado_define_test(test_strategy.cpp
   ${SUF_SRC}cofactoring_strategy.cpp ${SUF_SRC}cofactoring_method.cpp
-  LIBRARIES utils)
+  LIBRARIES facul utils)
 
 cado_define_test(test_decomp.cpp ${SUF_SRC}factorization_pattern.cpp
     LIBRARIES utils)

@@ -45,17 +45,16 @@ if ! [ -f out/strategies${lim0}_${r0} ] ; then
 fi
 
 # Each case below is an extended regexp matching the lines of one family,
-# and the name the binary is expected to use for it. The second column of
-# an ECM line is the parameterization: "4 1" is ECM-B12, "4 2" ECM-M12,
-# "4 4" ECM-M16 and "4 8" ECM-TM12. Removing PP1-27 ("2 ") or PP1-65
-# ("3 ") alone is fine, so the two go together: only their union is used.
+# and the name the binary is expected to use for it -- the same name, now
+# that the files spell the method out. Removing PP1-27 or PP1-65 alone is
+# fine, so the two go together: only their union is used.
 cases=(
-    "1 :PM1"
-    "2 |3 :PP1-27 or PP1-65"
-    "4 1:ECM-B12"
-    "4 2:ECM-M12"
-    "4 4:ECM-M16"
-    "4 8:ECM-TM12"
+    "PM1 :PM1"
+    "PP1-27 |PP1-65 :PP1-27 or PP1-65"
+    "ECM-B12 :ECM-B12"
+    "ECM-M12 :ECM-M12"
+    "ECM-M16 :ECM-M16"
+    "ECM-TM12 :ECM-TM12"
 )
 
 rc=0

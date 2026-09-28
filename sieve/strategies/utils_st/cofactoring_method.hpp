@@ -3,6 +3,7 @@
 
 #include <istream>
 #include <ostream>
+#include <string>
 #include <vector>
 
 #include "fmt/base.h"
@@ -18,6 +19,18 @@
  * method is instantiated for a bench or for a real factorization, so
  * params.parameter is left at 0 here and carries no meaning.
  */
+/* The name the files in this directory give a method: the one facul
+ * uses, which already says which ECM parameterization it is, so that
+ * nothing has to carry a separate curve column.
+ *
+ * The generator also has null methods, placeholders for "nothing in this
+ * slot", which facul has no name for. They are written as "none". */
+std::string cofactoring_method_name(facul_method::parameters const & p);
+
+/* The inverse. Returns false on anything that is not a method name. */
+bool cofactoring_method_by_name(std::string const & name,
+                                facul_method::parameters & p);
+
 struct cofactoring_method {
     facul_method::parameters params;
 
@@ -36,8 +49,8 @@ struct cofactoring_method {
     {
     }
 
-    /* Build the parameters from the four numbers that the file format
-     * stores, which is also how the generator passes them around. */
+    /* Build the parameters from the method, its curve and its bounds,
+     * which is how the generator passes them around. */
     static facul_method::parameters
     make_parameters(facul_method_code method, ec_parameterization_t curve,
                     unsigned long B1, unsigned long B2);

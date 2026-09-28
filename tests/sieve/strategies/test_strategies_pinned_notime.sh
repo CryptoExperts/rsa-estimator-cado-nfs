@@ -108,9 +108,9 @@ if [ ! -s survey_ch.txt ] ; then
 fi
 # whatever survives must be one of the methods that were swept
 $SURVEY -lb 16 -ub 17 -m ECM-M12 $region -seed 1 -out survey_noch.txt
-while read -r m c b1 b2 rest ; do
-    if ! cut -d'|' -f1 survey_noch.txt | grep -qx "$m $c $b1 $b2 " ; then
-        echo "survey_cofactoring_methods -ch returned a method that was never swept: $m $c $b1 $b2" >&2
+while read -r name b1 b2 rest ; do
+    if ! cut -d'|' -f1 survey_noch.txt | grep -qx "$name $b1 $b2 " ; then
+        echo "survey_cofactoring_methods -ch returned a method that was never swept: $name $b1 $b2" >&2
         rc=1
     fi
 done < <(cut -d'|' -f1 survey_ch.txt)

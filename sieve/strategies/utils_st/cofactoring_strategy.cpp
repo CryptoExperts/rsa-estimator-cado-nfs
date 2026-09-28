@@ -3,6 +3,7 @@
 #include <cctype>
 
 #include <istream>
+#include <string>
 #include <limits>
 #include <ostream>
 #include <utility>
@@ -16,8 +17,8 @@ std::ostream & operator<<(std::ostream & os, cofactoring_strategy const & s)
 {
     for (auto const & step: s.steps) {
         auto const & p = step.method.params;
-        os << p.method << ' ' << p.parameterization << ' ' << p.B1 << ' '
-           << p.B2 << ' ' << step.side << '\n';
+        os << cofactoring_method_name(p) << ' ' << p.B1 << ' ' << p.B2 << ' '
+           << step.side << '\n';
     }
     os << fmt::format("Probability: {:.10f}\n", s.proba);
     os << fmt::format("Time: {:f}\n", s.time);
@@ -28,23 +29,33 @@ std::istream & operator>>(std::istream & is, cofactoring_strategy & s)
 {
     cofactoring_strategy r;
 
+    /* One line per method, then the two that close the strategy. The
+     * first token tells them apart: method names cannot be
+     * "Probability:", and reading it here is what stops the loop --
+     * peeking at the first letter would not, since PM1 and PP1-27 start
+     * with the same one. */
     for (;;) {
-        is >> std::ws;
-        if (!is.good())
+        std::string name;
+        if (!(is >> std::ws >> name))
             return is;
-        if (!isdigit(is.peek()))
+        if (name == "Probability:")
             break;
-        unsigned long m[4];
-        for (auto & x: m)
-            if (!(is >> x))
-                return is;
+
+        unsigned long B1, B2;
         int side;
-        if (!(is >> side))
+        if (!(is >> B1 >> B2 >> side))
             return is;
-        r.add(cofactoring_method::from_fields(m[0], m[1], m[2], m[3]), side);
+        facul_method::parameters params;
+        if (!cofactoring_method_by_name(name, params)) {
+            is.setstate(std::ios_base::failbit);
+            return is;
+        }
+        r.add(cofactoring_method(cofactoring_method::make_parameters(
+                      params.method, params.parameterization, B1, B2)),
+              side);
     }
 
-    if (!(is >> std::ws >> expect("Probability:") >> r.proba))
+    if (!(is >> r.proba))
         return is;
     if (!(is >> std::ws >> expect("Time:") >> r.time))
         return is;

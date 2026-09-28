@@ -48,10 +48,12 @@ given number of factoring methods.
 output file format :
 ------------------
 One line for each factoring method:
-m c B1 B2 | p propa_p proba_(p+1) ...  | c1 c2 c3 c4 |
+method B1 B2 | p propa_p proba_(p+1) ...  | c1 c2 c3 c4 |
 where:
-  - m denotes a type of method and c denotes the curve
-    (PM1=1 0, PP1-27=2 0, PP1-65=3 0, ECM-M12=4 2, ECM-M16=4 4, ECM-B12=4 1)
+  - method is the name facul gives it: PM1, PP1-27, PP1-65, or, for ECM,
+    the parameterization -- ECM-B12, ECM-M12, ECM-M16, ECM-TM12. The name
+    says which curve it is, so there is no separate column for one.
+    "none" is the placeholder the generator uses for an empty slot.
   - B1 et B2 are the parameters of the factoring method.
   - p is the bit size of prime number that we start to bench.
   - proba_i is the probabiliy to find a prime number of i bits size.

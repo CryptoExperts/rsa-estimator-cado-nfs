@@ -11,6 +11,8 @@
 
 #include "arith/modredc_ul.h" // MODREDCUL_MAXBITS
 
+#include "facul_strategies.hpp"
+#include <string>
 #include "cofactoring_method.hpp"
 #include "utils_cxx.hpp"
 
@@ -19,18 +21,14 @@ cofactoring_method::make_parameters(facul_method_code method,
                                   ec_parameterization_t curve,
                                   unsigned long B1, unsigned long B2)
 {
-    /* The file format has a slot for the curve next to every method,
-     * even those that have no curve. survey_cofactoring_methods fills it with whichever
-     * parameterization its sweep was on, so it is meaningless for PM1
-     * and PP1 -- but it is carried through verbatim, because that is
-     * what the format stores and what the readers of these files have
-     * always seen. */
-    if (method == EC_METHOD) {
+    /* Only ECM has a curve. The files used to carry one next to every
+     * method, filled by the survey with whichever parameterization its
+     * sweep happened to be on, and meaningless for PM1 and PP1; they
+     * name the method instead now, so there is nothing to carry and the
+     * slot keeps its default. */
+    if (method == EC_METHOD)
         return {method, B1, B2, curve, 0, 1};
-    }
-    facul_method::parameters p {method, B1, B2};
-    p.parameterization = curve;
-    return p;
+    return {method, B1, B2};
 }
 
 void cofactoring_method::put_zero()
@@ -68,12 +66,34 @@ double cofactoring_method::time_for(unsigned int r) const
     return i >= time.size() ? time.back() : time[i];
 }
 
+/* The placeholder the generator uses for an empty slot. facul has no
+ * name for it, since it is not one of its methods. */
+static const char * null_method_name = "none";
+
+std::string cofactoring_method_name(facul_method::parameters const & p)
+{
+    if (p.method == NO_METHOD)
+        return null_method_name;
+    return facul_method_name(p);
+}
+
+bool cofactoring_method_by_name(std::string const & name,
+                                facul_method::parameters & p)
+{
+    if (name == null_method_name) {
+        p = facul_method::parameters();
+        return true;
+    }
+    return facul_method_by_name(name, p);
+}
+
 std::ostream & operator<<(std::ostream & os, cofactoring_method const & fm)
 {
-    /* This has to stay byte-compatible with what build_cofactoring_strategies and bench_cofactoring_methods read:
-     * four numbers, then the probabilities behind the bit size they
-     * start at, then the timings, each field closed by a '|'. */
-    os << fm.params.method << ' ' << fm.params.parameterization << ' '
+    /* The method's name and its two bounds, then the probabilities
+     * behind the bit size they start at, then the timings, each field
+     * closed by a '|'. The name says which ECM parameterization this is,
+     * so there is no separate curve column. */
+    os << cofactoring_method_name(fm.params) << ' '
        << fm.params.B1 << ' ' << fm.params.B2 << " | ";
     os << fm.len_p_min << ' ';
     for (double const p: fm.proba)
@@ -102,10 +122,16 @@ static bool read_doubles(std::istream & is, std::vector<double> & v)
 
 std::istream & operator>>(std::istream & is, cofactoring_method & fm)
 {
-    unsigned long m[4];
-    for (auto & x: m)
-        if (!(is >> x))
-            return is;
+    std::string name;
+    unsigned long B1, B2;
+    if (!(is >> name >> B1 >> B2))
+        return is;
+
+    facul_method::parameters params;
+    if (!cofactoring_method_by_name(name, params)) {
+        is.setstate(std::ios_base::failbit);
+        return is;
+    }
 
     if (!(is >> std::ws >> expect("|")))
         return is;
@@ -123,7 +149,7 @@ std::istream & operator>>(std::istream & is, cofactoring_method & fm)
         return is;
 
     fm.params = cofactoring_method::make_parameters(
-        facul_method_code(m[0]), ec_parameterization_t(m[1]), m[2], m[3]);
+        params.method, params.parameterization, B1, B2);
     fm.len_p_min = len_p_min;
     fm.proba = std::move(proba);
     fm.time = std::move(time);

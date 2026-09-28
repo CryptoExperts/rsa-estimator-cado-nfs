@@ -57,10 +57,11 @@ int main()
         auto const ecm = make(EC_METHOD, MONTY12, 105, 3255, {0.5}, {1});
         if (ecm.curve() != MONTY12)
             fail("the curve did not survive from_fields()");
-        /* the curve slot is meaningless for PM1 but is carried anyway */
+        /* a non-ECM method has no curve, whatever it is handed: the
+         * files name the method, so there is no slot to carry one in */
         auto const odd = make(PM1_METHOD, MONTY12, 315, 2205, {0.5}, {1});
-        if (odd.params.parameterization != MONTY12)
-            fail("the curve slot of a non-ECM method was dropped");
+        if (odd.curve() != 0)
+            fail("a non-ECM method kept a curve");
     }
 
     /* the zero method */
@@ -111,7 +112,7 @@ int main()
     /* comments are skipped -- the old fscanf reader could not do this */
     {
         std::istringstream is("# a comment, with 123 digits in it\n"
-                              "1 0 315 2205 | 20 0.500000 | 1.000000 |\n"
+                              "PM1 315 2205 | 20 0.500000 | 1.000000 |\n"
                               "# another one\n");
         cofactoring_method_list t;
         if (!(is >> t))
@@ -120,9 +121,18 @@ int main()
             fail("a comment line was read as a method");
     }
 
+    /* a file in the old numeric format is refused, not misread: "1 0"
+     * would otherwise be taken as a method named "1" with B1 = 0 */
+    {
+        std::istringstream is("1 0 315 2205 | 20 0.500000 | 1.000000 |\n");
+        cofactoring_method_list t;
+        if (is >> t)
+            fail("a file in the old numeric format was accepted");
+    }
+
     /* malformed input fails the stream rather than killing the process */
     {
-        std::istringstream is("1 0 315 2205 | 20 0.5 ; 1.0 |\n");
+        std::istringstream is("PM1 315 2205 | 20 0.5 ; 1.0 |\n");
         cofactoring_method_list t;
         if (is >> t)
             fail("a malformed record was accepted");

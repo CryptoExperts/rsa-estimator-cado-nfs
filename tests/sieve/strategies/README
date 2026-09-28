@@ -5,7 +5,7 @@ Both files below are in the format that survey_cofactoring_methods and
 bench_cofactoring_methods write and that build_cofactoring_strategies reads:
 one line per factoring method,
 
-    m c B1 B2 | p proba_p proba_(p+1) ... | c1 c2 c3 c4 |
+    method B1 B2 | p proba_p proba_(p+1) ... | c1 c2 c3 c4 |
 
 (see sieve/strategies/README for the meaning of the columns). A line
 starting with '#' is a comment, in this format and in the two others that
