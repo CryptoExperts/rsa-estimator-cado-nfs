@@ -100,7 +100,7 @@ compute_murphyE (const char *input_file, const char *output_file)
                 prefix,
                 L2_skewness(p[1]),
                 L2_combined_skewness2 (p[0], p[1]));
-        fprintf(of, "%sexp_E %1.2f, lognorm %1.2f, alpha %1.2f (proj %1.2f) skew %1.2f, %d rroots\n",
+        fprintf(of, "%sexp_E %1.2f, lognorm %1.2f, alpha %1.2f (proj %1.2f), skew %1.2f, %d rroots\n",
                 prefix, exp_E, logmu, alpha, proj_alpha, skew, nroots);
         fprintf(of, "%sMurphyE(Bf=%.3e, Bf=%.3e, area=%.3e)=%1.2e\n",
                 prefix, bound_f, bound_g, area, E);
