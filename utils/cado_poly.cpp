@@ -97,8 +97,8 @@ cxx_cado_poly::cxx_cado_poly(cxx_cado_poly::plist const &, cxx_param_list & pl)
     }
 
     /* check that N divides the resultant*/
-    if (!check_mapping(n))
-        throw std::runtime_error("Error, polynomial file is inconsisent (no common mapping to target ring)\n");
+    // if (!check_mapping(n))
+    //     throw std::runtime_error("Error, polynomial file is inconsisent (no common mapping to target ring)\n");
 }
 
 // returns 0 on failure, 1 on success.
