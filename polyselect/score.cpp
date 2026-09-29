@@ -84,8 +84,10 @@ compute_murphyE (const char *input_file, const char *output_file)
         // p.skew = L2_skewness(p[1]);
         p.skew = L2_combined_skewness2 (p[0], p[1]);
 
-        double exp_E = logmu + expected_rotation_gain(p[1], p[0]);
+        double alpha = get_alpha(p[1], get_alpha_bound());
+        double proj_alpha = get_alpha_projective(p[1], get_alpha_bound());
 
+        double exp_E = logmu + alpha;
         double E = MurphyE (p, bound_f, bound_g, area, MURPHY_K, get_alpha_bound());
 
         const char * prefix = "# ";
@@ -98,8 +100,8 @@ compute_murphyE (const char *input_file, const char *output_file)
                 prefix,
                 L2_skewness(p[1]),
                 L2_combined_skewness2 (p[0], p[1]));
-        fprintf(of, "%sexp_E %1.2f, lognorm %1.2f, skew %1.2f, %d rroots\n",
-                prefix, exp_E, logmu, skew, nroots);
+        fprintf(of, "%sexp_E %1.2f, lognorm %1.2f, alpha %1.2f (proj %1.2f) skew %1.2f, %d rroots\n",
+                prefix, exp_E, logmu, alpha, proj_alpha, skew, nroots);
         fprintf(of, "%sMurphyE(Bf=%.3e, Bf=%.3e, area=%.3e)=%1.2e\n",
                 prefix, bound_f, bound_g, area, E);
 
