@@ -173,17 +173,13 @@ void test_double_poly_set(void)
     double_poly_clear(r);
 }
 
-#if GNUC_VERSION_ATLEAST(4, 4, 0)
-#if GNUC_VERSION_ATLEAST(4, 6, 0)
-#pragma GCC diagnostic push
-#endif
-#pragma GCC diagnostic ignored "-Wunused-but-set-variable"
-#endif
 void test_double_poly_eval(void)
 {
     double_poly s;
     unsigned int deg;
-    double v, w;
+    // __attribute__((unused)) guards against -Wunused-but-set
+    double v MAYBE_UNUSED;
+    double w;
 
     double_poly_init(s, 52);
     for (deg = 0, w = 0.0; deg <= 52; deg++) {
@@ -195,9 +191,6 @@ void test_double_poly_eval(void)
     }
     double_poly_clear(s);
 }
-#if GNUC_VERSION_ATLEAST(4, 6, 0)
-#pragma GCC diagnostic pop
-#endif
 
 void test_double_poly_derivative(void)
 {
