@@ -35,6 +35,9 @@ add_executable(choose_cofactoring_strategies
 
 target_link_libraries(choose_cofactoring_strategies PRIVATE ${LIB_EXEC})
 
+add_executable(replay_cofactoring replay_cofactoring.cpp)
+target_link_libraries(replay_cofactoring PRIVATE ${LIB_EXEC})
+
 add_executable(list_factorization_patterns
   list_factorization_patterns.cpp
   ${SRC_PATTERNS})

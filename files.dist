@@ -1141,6 +1141,7 @@ sieve/strategies/create_strat_file.sh
 sieve/strategies/factorization_patterns.cpp
 sieve/strategies/factorization_patterns.hpp
 sieve/strategies/list_factorization_patterns.cpp
+sieve/strategies/replay_cofactoring.cpp
 sieve/strategies/script_gen_dec.sh
 sieve/strategies/select_best_strategies.cpp
 sieve/strategies/select_best_strategies.hpp
