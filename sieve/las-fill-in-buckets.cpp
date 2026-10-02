@@ -143,7 +143,10 @@ void fill_in_buckets_prepare_plattices(
 
         nfs_work::side_data const & wss(ws.sides[side]);
         fb_factorbase::slicing::part const & P = wss.fbs->get_part(T::level);
-        V.clear();
+        /* Not cleared: make_lattice_bases() reuses the storage of the
+         * vectors of the previous special-q. Freeing it and allocating it
+         * again, in all threads, makes the allocator grow and shrink its
+         * heaps, which takes a process-wide lock (mprotect). */
         V.resize(P.nslices());
         P.slices.foreach([&](auto const & sl) {
                 for(auto const & s : sl) {
@@ -299,8 +302,13 @@ static void fill_in_buckets_one_side(nfs_work & ws, nfs_aux & aux,
     if (Q.sublat.m > 1) {
         auto & Vpre_ref(wss.precomp_plattice_dense.get<LEVEL>());
         if (Q.sublat.is_first()) {
-            Vpre_ref.clear();
+            /* Vpre_ref is a vector of vectors: clear() on it would
+             * destroy the inner vectors and free their storage. Clearing
+             * each inner vector instead keeps its capacity for this
+             * special-q. See also precomp_plattice_dense_clear(). */
             Vpre_ref.resize(P.nslices());
+            for (auto & v : Vpre_ref)
+                v.clear();
         }
         ASSERT_ALWAYS(Vpre_ref.size() == P.nslices());
         Vpre = &Vpre_ref;

@@ -425,5 +425,12 @@ template void nfs_work::prepare_for_new_q<SIQS>(las_info & las0, special_q_task 
 
 void nfs_work::side_data::precomp_plattice_dense_clear()
 {
-    precomp_plattice_dense.foreach([](auto & x) { x.clear(); });
+    /* This empties the vectors but keeps their storage for the next
+     * special-q: freeing it and allocating it again, in all threads,
+     * makes the allocator grow and shrink its heaps, which takes a
+     * process-wide lock (mprotect). */
+    precomp_plattice_dense.foreach([](auto & x) {
+            for (auto & v : x)
+                v.clear();
+    });
 }

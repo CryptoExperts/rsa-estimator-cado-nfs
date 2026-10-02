@@ -164,8 +164,10 @@ las_small_sieve_data::small_sieve_clear()
 {
     ssps.clear();
     ssp.clear();
-    ssdpos_many.clear();
-    ssdpos_many_next.clear();
+    /* keep the storage of ssdpos_many and ssdpos_many_next, see
+     * las_small_sieve_data */
+    ssdpos_rows = 0;
+    ssdpos_rows_next = 0;
     offsets.clear();
 }
 
@@ -618,6 +620,7 @@ void
 las_small_sieve_data::small_sieve_activate_many_start_positions()
 {
     std::swap(ssdpos_many, ssdpos_many_next);
+    std::swap(ssdpos_rows, ssdpos_rows_next);
 }
 
 /* Range worker for parallel small_sieve_prepare_many_start_positions */
@@ -654,7 +657,7 @@ las_small_sieve_data::small_sieve_prepare_many_start_positions_range(
             }
         }
     } else {
-        size_t const old_size = ssdpos_many.size();
+        size_t const old_size = ssdpos_rows;
         ASSERT_ALWAYS(old_size >= static_cast<size_t>(w));
         for (int i = 0; i < w; ++i) {
             size_t const src_k = old_size - w + i;
@@ -703,7 +706,7 @@ las_small_sieve_data::small_sieve_prepare_many_start_positions(
 {
     size_t const S = ssps.size();
     if (S == 0) {
-        ssdpos_many_next.clear();
+        ssdpos_rows_next = 0;
         return;
     }
 
@@ -713,15 +716,16 @@ las_small_sieve_data::small_sieve_prepare_many_start_positions(
     size_t const R = nregions + w;
 
     auto & res = ssdpos_many_next;
-    if (res.size() != R) {
+    if (res.size() < R) {
         res.resize(R);
     }
     for (size_t k = 0; k < R; ++k) {
         if (res[k].size() != S)
             res[k].resize(S);
     }
+    ssdpos_rows_next = R;
 
-    bool const is_first = ssdpos_many.empty();
+    bool const is_first = ssdpos_rows == 0;
 
     small_sieve_prepare_many_start_positions_range(
         nullptr, 0, S, first_region_index, nregions, logI, sl, is_first);
@@ -751,7 +755,7 @@ las_small_sieve_data::small_sieve_prepare_many_start_positions(
 
     size_t const S = ssps.size();
     if (S == 0) {
-        ssdpos_many_next.clear();
+        ssdpos_rows_next = 0;
         return;
     }
 
@@ -778,15 +782,16 @@ las_small_sieve_data::small_sieve_prepare_many_start_positions(
      */
 
     auto & res = ssdpos_many_next;
-    if (res.size() != R) {
+    if (res.size() < R) {
         res.resize(R);
     }
     for (size_t k = 0; k < R; ++k) {
         if (res[k].size() != S)
             res[k].resize(S);
     }
+    ssdpos_rows_next = R;
 
-    bool const is_first = ssdpos_many.empty();
+    bool const is_first = ssdpos_rows == 0;
 
     // 2. Determine chunk size (aligned to 16 primes = 64 bytes)
     constexpr size_t ALIGN_PRIMES = 16;

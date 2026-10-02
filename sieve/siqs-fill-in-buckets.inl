@@ -32,7 +32,10 @@ void make_lattice_bases(worker_thread * worker MAYBE_UNUSED,
     ASSERT_ALWAYS(logB > logI);
     unsigned int logB_minus_logI = logB - logI;
 
-    plattices_vector_t result(index, slice.get_weight());
+    /* V keeps its storage from one special-q to the next, see
+     * fill_in_buckets_prepare_plattices() */
+    plattices_vector_t & result = V[relative_index];
+    result.reset(index, slice.get_weight());
     for (slice_offset_t i_entry = -1; auto const & e: slice) {
         ++i_entry;
         if (!Q.is_coprime_to(e.p))
@@ -44,8 +47,6 @@ void make_lattice_bases(worker_thread * worker MAYBE_UNUSED,
 
         result.emplace_back(Q, e, logB_minus_logI, i_entry);
     }
-    /* This is moved, not copied. Note that V is a reference. */
-    V[relative_index] = std::move(result);
 }
 
 /* T1 and T2 are already computed for all the possible n lowest bit of j.

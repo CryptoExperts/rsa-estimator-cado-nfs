@@ -41,6 +41,13 @@ class plattices_vector_t : public std::vector<ALGO::largesieve>
     /* returns a global index */
     slice_index_t get_index() const { return index; };
     double get_weight() const { return weight; };
+    /* empty, for another slice, keeping the storage */
+    void reset(slice_index_t new_index, double new_weight)
+    {
+        clear();
+        index = new_index;
+        weight = new_weight;
+    }
 };
 
 
