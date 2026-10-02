@@ -1786,9 +1786,20 @@ static int las_main (int argc0, char const * argv0[])/*{{{*/
             verbose_fmt_print (0, 1, "# batch reported time for additional threads: {:.2f}\n", extra_time);
             batch_timer.add_foreign_time(extra_time);
 
+            /* -dup: as for the relations that do not go through the
+             * batch, mark those that a smaller special-q would find
+             * too. This is done before the output is locked below,
+             * since the check may print things of its own. */
+            std::vector<bool> dupe;
+            if (las.suppress_duplicates)
+                for(auto const & rq : rels)
+                    for(auto const & rel : rq.second)
+                        dupe.push_back(relation_is_duplicate(rel, rq.first, las));
+
             verbose_output_start_batch();
             nfs_aux::rel_hash_t rel_hash;
             size_t nondup = 0;
+            size_t k = 0;
             for(auto const & rq : rels) {
                 verbose_fmt_print(0, 1, "{}\n",
                         cado::special_markers::batch_relations {
@@ -1801,9 +1812,12 @@ static int las_main (int argc0, char const * argv0[])/*{{{*/
                      * that was aborted because of an exception. (occurs
                      * only with 2-level sieving)
                      */
-                    nondup += is_new_rel;
+                    bool const is_dupe = is_new_rel && !dupe.empty() && dupe[k];
+                    k++;
+                    nondup += is_new_rel && !is_dupe;
                     verbose_fmt_print(0, 1, "{}{}\n",
-                            is_new_rel ? "" : "# DUP ", rel);
+                            !is_new_rel ? "# DUP " : (is_dupe ? "# DUPE " : ""),
+                            rel);
                 }
             }
             verbose_output_end_batch();

@@ -90,7 +90,14 @@ struct las_info : public las_parallel_desc, private NonCopyable {
 #ifdef HAVE_HWLOC
     mutable std::map<cxx_hwloc_nodeset, sieve_shared_data> shared_structure_cache;
     sieve_shared_data & local_cache() const {
-        return shared_structure_cache.at(current_memory_binding());
+        auto it = shared_structure_cache.find(current_memory_binding());
+        if (it != shared_structure_cache.end())
+            return it->second;
+        /* A thread that is not bound to one of the memory zones, such
+         * as the main thread when it prints the relations found by
+         * the batch cofactorization, may use any of the copies. */
+        ASSERT_ALWAYS(!shared_structure_cache.empty());
+        return shared_structure_cache.begin()->second;
     }
     std::map<cxx_hwloc_nodeset, las_memory_accessor> las_memory_accessor_cache;
     public:
