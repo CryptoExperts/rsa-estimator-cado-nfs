@@ -54,12 +54,7 @@ class Option(object, metaclass=abc.ABCMeta):
     Base class for command line options that may or may not take parameters
     """
 
-    # TODO: decide whether we need '-' or '/' as command line option prefix
-    # character under Windows. Currently: use "-'
-    if False and platform.system() == "Windows":
-        prefix = '/'
-    else:
-        prefix = '-'
+    prefix = '-'
 
     def __init__(self,
                  arg=None,
