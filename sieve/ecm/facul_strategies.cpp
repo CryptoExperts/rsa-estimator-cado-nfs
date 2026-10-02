@@ -272,8 +272,11 @@ std::string facul_method_family_names()
 std::ostream & operator<<(std::ostream & os,
                           facul_method::parameters_with_side const & m)
 {
-    return os << fmt::format("[S{}: {}, {}, {} ] ", m.side,
-                             facul_method_name(m), m.B1, m.B2);
+    os << fmt::format("[S{}: {}, {}, {} ] ", m.side,
+                      facul_method_name(m), m.B1, m.B2);
+    if (m.stop_unsplit)
+        os << fmt::format("[S{}: STOP, 0, 0 ] ", m.side);
+    return os;
 }
 
 void write_strategy_file_entry(
@@ -449,6 +452,12 @@ private:
             res.B1 = std::stoi(std::string(str + p[5].rm_so, str + p[5].rm_eo));
             res.B2 = std::stoi(std::string(str + p[6].rm_so, str + p[6].rm_eo));
             std::string const mtoken(str + p[2].rm_so, str + p[2].rm_eo);
+            if (mtoken == "STOP") {
+                /* not a method: a marker, see stop_unsplit */
+                res.method = NO_METHOD;
+                str += p[0].rm_eo;
+                return true;
+            }
             if (!facul_method_by_name(mtoken, res)) {
                 fprintf (stderr,
                         "error : unknown method '%s' in strategy file."
@@ -595,7 +604,15 @@ strategy_file_parser::operator()(std::vector<unsigned int> const & mfb, FILE * f
                 } else if (regexp_fm(fm, str)) {
                     if (current == nullptr)
                         throw error("dangling methods");
-                    current->push_back(fm);
+                    if (fm.method == NO_METHOD) {
+                        auto it = std::find_if(current->rbegin(), current->rend(),
+                                [&](auto const & m) { return m.side == fm.side; });
+                        if (it == current->rend())
+                            throw error("STOP with no method before it");
+                        it->stop_unsplit = true;
+                    } else {
+                        current->push_back(fm);
+                    }
                 } else {
                     throw error(fmt::format("cannot parse {}", str));
                 }
@@ -683,6 +700,8 @@ static void fprint_one_chain(FILE * file, std::vector<facul_method_side> const &
             default:
                 ASSERT_ALWAYS(0);
         }
+        if (ms.stop_unsplit)
+            fprintf (file, " S%d: STOP,0,0\n", side);
     }
 }
 
@@ -820,8 +839,10 @@ facul_strategies::facul_strategies(
         if (it != precomputed_strategies.end())
             continue;
         auto & chain = precomputed_strategies[chain_parameters];
-        for(auto const & ms: chain_parameters)
+        for(auto const & ms: chain_parameters) {
             chain.emplace_back(&precomputed_methods[ms], ms.side);
+            chain.back().stop_unsplit = ms.stop_unsplit;
+        }
         facul_method_side::fix_is_last(chain);
     }
 

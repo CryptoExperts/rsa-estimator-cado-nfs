@@ -62,6 +62,14 @@ int main()
         facul_method::parameters_with_side(1, EC_METHOD, 105UL, 3255UL,
                                            MONTYTWED12, 2UL, 1),
     };
+    /* a STOP marker after the P-1 of side 1 */
+    wanted[{29, 40}] = {
+        facul_method::parameters_with_side(1, PM1_METHOD, 315UL, 2205UL),
+        facul_method::parameters_with_side(0, PM1_METHOD, 315UL, 2205UL),
+        facul_method::parameters_with_side(1, EC_METHOD, 105UL, 3255UL,
+                                           MONTYTWED12, 2UL, 1),
+    };
+    wanted[{29, 40}][0].stop_unsplit = true;
 
     /* every family must have a name, and they must all differ */
     auto const & families = wanted[{30, 30}];
@@ -178,6 +186,10 @@ int main()
                     fail(fmt::format(
                         "[{}] method {}: {} did not survive the round trip",
                         join(sizes, ", "), i, facul_method_name(chain[i])));
+                if (got[i].stop_unsplit != chain[i].stop_unsplit)
+                    fail(fmt::format("[{}] method {}: the STOP marker did not"
+                                     " survive the round trip",
+                                     join(sizes, ", "), i));
             }
         }
     } catch (std::exception const & e) {

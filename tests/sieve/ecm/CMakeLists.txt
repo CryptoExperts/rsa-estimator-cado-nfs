@@ -67,6 +67,9 @@ cado_define_test(test_Weierstrass.cpp LIBRARIES tests facul utils
 
 cado_define_test(test_facul_default.cpp LIBRARIES tests facul utils)
 
+# the STOP marker of strategy files
+cado_define_test(test_facul_stop.cpp LIBRARIES tests facul utils)
+
 cado_define_test(test_strategy_file_parser.cpp
     LIBRARIES tests facul utils
     NO_DEFAULT_RUN)

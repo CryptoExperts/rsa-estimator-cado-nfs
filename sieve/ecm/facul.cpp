@@ -221,7 +221,7 @@ facul_all(std::vector<cxx_mpz> const & N, facul_strategies const & strategies)
                      * side, then one stops the cofactorization. Otherwise, one
                      * tries with an other method.
                      */
-                    if (meth.is_last) {
+                    if (meth.is_last || meth.stop_unsplit) {
                         res[side].status = FACUL_NOT_SMOOTH;
                         // res[side].composites.emplace_back(N[side]);
                         return res;
