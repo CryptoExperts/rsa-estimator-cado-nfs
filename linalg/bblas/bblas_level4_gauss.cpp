@@ -72,7 +72,7 @@ int gauss_128128_C(mat64 * m)
 #if 0
 int gauss_128128_imm(uint64_t * m)
 {
-    mat64 mm[4] ATTRIBUTE((aligned(64)));
+    alignas(64) mat64 mm[4];
     uint64_t * pm = m;
     for(int j = 0 ; j < 64 ; j++, pm+=2) {
         mm[0][j] = pm[0];

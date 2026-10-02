@@ -82,7 +82,7 @@ class
     // typedef std::vector<bitmat> vector_type;
 
     private:
-    T x[width]; // ATTRIBUTE((aligned(64))) ;
+    /*alignas(64)*/T x[width];
 
     public:
     static bitmat * alloc(size_t n) {
