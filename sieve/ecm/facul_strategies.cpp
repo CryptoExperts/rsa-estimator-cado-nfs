@@ -1107,5 +1107,6 @@ facul_strategies::facul_strategies (
         std::vector<facul_method_side> & cur = uniform_strategy.back();
         for(auto const & mp: wi)
             cur.emplace_back(&precomputed_methods[mp], mp.side);
+        facul_method_side::fix_is_last(cur);
     }
 }
