@@ -172,7 +172,8 @@ class fb_entry_general
     fbprime_t get_q() const { return q; }
     fbroot_t get_r(size_t const i) const { return roots[i].r; };
     fbroot_t get_proj(size_t const i) const { return roots[i].proj; };
-    void parse_line(std::string const & line, unsigned long linenr);
+    /* returns false if the prime does not fit in fbprime_t */
+    bool parse_line(std::string const & line, unsigned long linenr);
     bool can_merge(fb_entry_general const &) const;
     void merge(fb_entry_general const &);
     void fprint(FILE * out) const;

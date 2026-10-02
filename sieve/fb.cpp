@@ -269,12 +269,10 @@ void fb_entry_general::read_roots(char const * lineptr,
         error("no root for prime (power)");
 }
 
-/* Parse a factor base line.
-   Return 1 if the line could be parsed and was a "short version", i.e.,
-   without explicit old and new exponent.
-   Return 2 if the line could be parsed and was a "long version".
-   Otherwise return 0. */
-void fb_entry_general::parse_line(std::string const & line,
+/* Parse a factor base line. Return false if the prime does not fit in
+   fbprime_t (it is then necessarily above the factor base bound, and the
+   line must be skipped), true otherwise. */
+bool fb_entry_general::parse_line(std::string const & line,
                                   unsigned long const linenr)
 {
     auto error = [=](const char * msg) {
@@ -285,11 +283,16 @@ void fb_entry_general::parse_line(std::string const & line,
 
 
     const char * lineptr = line.c_str();
-    q = strtoul_const(lineptr, &lineptr, 10);
-    if (q == 0)
+    /* not strtoul: unsigned long has 32 bits on some ABIs, and would
+     * saturate a prime above 2^32 to 2^32-1 */
+    unsigned long long const q_ull = strtoull_const(lineptr, &lineptr, 10);
+    if (q_ull == 0)
         error("no prime");
     else if (*lineptr != ':')
         error("no colon after prime");
+    if (q_ull > FBPRIME_MAX)
+        return false;
+    q = q_ull;
 
     invq = compute_invq(q);
     lineptr++; /* Skip colon after q */
@@ -335,6 +338,7 @@ void fb_entry_general::parse_line(std::string const & line,
     }
 
     read_roots(lineptr, nexp, oldexp, linenr);
+    return true;
 }
 
 void fb_entry_general::fprint(FILE * out) const
@@ -1476,7 +1480,7 @@ void fb_factorbase::make_linear()
     std::list<fb_entry_general> pool;
     size_t pool_size = 0;
 
-    for (fbprime_t next_prime = 2; next_prime <= lim;) {
+    for (uint64_t next_prime = 2; next_prime <= lim;) {
         fb_entry_general fb_cur;
         /* Handle any prime powers that are smaller than next_prime */
         if (next_pow < powers.size() && powers[next_pow].q <= next_prime) {
@@ -1487,7 +1491,7 @@ void fb_factorbase::make_linear()
             fb_cur.k = powers[next_pow].k;
             next_pow++;
         } else {
-            fb_cur.q = fb_cur.p = next_prime;
+            fb_cur.q = fb_cur.p = static_cast<fbprime_t>(next_prime);
             fb_cur.k = 1;
             next_prime = getprime_mt(pi);
         }
@@ -1750,11 +1754,12 @@ int fb_factorbase::read(char const * const filename)
             if (!C.nr_roots)
                 error("no roots");
         }
+        bool const fits = true;
 #else
-        C.parse_line(line, linenr);
+        bool const fits = C.parse_line(line, linenr);
 #endif
 
-        if (C.q > lim || (C.k > 1 && C.q > powlim)) {
+        if (!fits || C.q > lim || (C.k > 1 && C.q > powlim)) {
             overflow++;
             continue;
         }
