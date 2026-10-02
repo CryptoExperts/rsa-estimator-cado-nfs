@@ -329,9 +329,10 @@ static void fill_in_buckets_toplevel_impl(
 
                 if constexpr (M > 1) {
                     // In sublat mode, save it for later use
-                    p_precomp_slice->push_back(
-                        plattice_info_dense_t(pli, i_entry,
-                                              transformed.get_q()));
+                    if (pli.can_hit_sublattice(logI))
+                        p_precomp_slice->push_back(
+                            plattice_info_dense_t(pli, i_entry,
+                                                  transformed.get_q()));
                 }
 
                 handle_one_lattice(pli, i_entry);
