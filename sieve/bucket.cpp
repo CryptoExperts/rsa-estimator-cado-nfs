@@ -7,6 +7,7 @@
  * The WHERE_AM_I_UPDATE macro itself is defined in las-where-am-i.hpp
  */
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -44,7 +45,13 @@
 
 static size_t bucket_misalignment(size_t const sz, size_t const sr MAYBE_UNUSED)
 {
-    size_t size = sz;
+    /* A bucket array may receive so few updates that the expected
+     * number per bucket rounds down to zero, and then so does the room
+     * we would allow for its deviation. Any update is then an overflow,
+     * and no multiplier can fix it. This happens with a nearly empty part
+     * of the factor base, for instance with an ad hoc factor base made
+     * of a few large primes. */
+    size_t size = std::max<size_t>(sz, 16);
 #ifdef HAVE_SSE2
     /* Round up to a multiple of CACHELINESIZE to make SSE2 aligned accesses
        work */
