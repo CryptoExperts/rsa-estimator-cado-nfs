@@ -1358,6 +1358,7 @@ tests/scripts/gdb/test_gdb_printers_bwc.gdb
 tests/sieve/CMakeLists.txt
 tests/sieve/F9.dupsup.sh
 tests/sieve/F9.fakerels.sh
+tests/sieve/F9.fb32.roots
 tests/sieve/F9.hint
 tests/sieve/F9.st
 tests/sieve/F9.todo
@@ -1474,6 +1475,7 @@ tests/sieve/strategies/utils_st/test_convex_hull.cpp
 tests/sieve/strategies/utils_st/test_decomp.cpp
 tests/sieve/strategies/utils_st/test_fm.cpp
 tests/sieve/strategies/utils_st/test_strategy.cpp
+tests/sieve/test-fb-large-primes.cpp
 tests/sieve/test-reduce-plattice.cpp
 tests/sieve/test-sieve2357.cpp
 tests/sieve/test-smallsieve-mock.hpp
