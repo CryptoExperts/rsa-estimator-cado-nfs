@@ -7,11 +7,13 @@
 #include <cstdint>
 
 #include <algorithm>
+#include <functional>
 #include <iosfwd>
 #include <iostream>
 #include <iterator>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <string>
@@ -207,9 +209,17 @@ read_sample_file(int sqside, const char *filename, renumber_t & ren_tab)
 
     int nbegin = 0, nend = 0, maxdepth = 0;
 
+    /* With batch cofactorization, las prints the relations at the very
+     * end, each group under a line "# <n> relations for <special-q>",
+     * when no special-q is being sieved any more. */
+    std::optional<special_q> batch_q;
+
     for(std::string line ; std::getline(in, line) ; ) {
         namespace markers = cado::special_markers;
-        if (auto const begin = markers::begin_special_q::parse(line)) {
+        if (auto const batch = markers::batch_relations::parse(line)) {
+            ASSERT_ALWAYS(sqside == batch->Q.side);
+            batch_q = batch->Q;
+        } else if (auto const begin = markers::begin_special_q::parse(line)) {
             special_q const & Q = begin->Q;
             ASSERT_ALWAYS(sqside == Q.side);
             sample[Q];  // auto-vivify
@@ -228,6 +238,11 @@ read_sample_file(int sqside, const char *filename, renumber_t & ren_tab)
         } else {
             relation rel;
             std::istringstream(line) >> rel;
+            if (current.empty() && batch_q) {
+                remove_special_q(rel, *batch_q);
+                sample[*batch_q].emplace_back(rel, ren_tab);
+                continue;
+            }
             for(auto const & Q : current) {
                 if (current.size() > 1) {
                     /* If current.size() > 1 it's more difficult, as have to
@@ -664,9 +679,13 @@ static int main_(int argc, char const * argv[])
     double wct_t0 = wct_seconds ();
 
     threads.reserve(mt);
+    /* std::thread copies its arguments unless told otherwise: without
+     * std::cref, each thread got its own copy of the index ranges, of
+     * the special-q list and of the sample, which takes gigabytes and
+     * minutes per thread at record sizes. */
     for(int i = 0 ; i < mt ; i++)
-        threads.emplace_back(worker, i, mt, 
-                Ind, sample, qs,
+        threads.emplace_back(worker, i, mt,
+                std::cref(Ind), std::cref(sample), std::cref(qs),
                 shrink_factor, dl, seed);
     for(auto & t : threads)
         t.join();
