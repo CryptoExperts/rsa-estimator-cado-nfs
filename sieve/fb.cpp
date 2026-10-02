@@ -1396,6 +1396,12 @@ fb_factorbase::slicing::slicing(fb_factorbase const & fb,
         s += parts[i].nslices();
     }
 
+    logp_by_index.assign(s, 0);
+    for (auto & p: parts)
+        p.foreach_slice([&](auto const & sl) {
+            logp_by_index[sl.get_index()] = sl.get_logp();
+        });
+
     for (int i = 0; i <= toplevel; i++) {
         size_t const nr_primes = stats.primes[i];
         size_t const nr_roots = stats.ideals[i];

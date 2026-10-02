@@ -732,6 +732,10 @@ class fb_factorbase
         /* toplevel is set by the ctor */
         int toplevel = 0;
 
+        /* logp of each slice, by global index. The downsorted updates
+         * only carry a slice index, and need the logp. */
+        std::vector<unsigned char> logp_by_index;
+
       public:
         size_t nparts() const { return parts.size(); }
 
@@ -755,6 +759,13 @@ class fb_factorbase
         }
 
         part const & get_part(int i) const { return parts[i]; }
+
+        /* index: global index across all fb parts */
+        unsigned char get_logp(slice_index_t index) const
+        {
+            ASSERT_EXPENSIVE(index < logp_by_index.size());
+            return logp_by_index[index];
+        }
 
         int get_toplevel() const { return toplevel; }
 
