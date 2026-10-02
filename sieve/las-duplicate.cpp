@@ -65,7 +65,9 @@ Thus the function to check for duplicates needs the following information:
 
 #include <cinttypes>
 #include <climits>
+#include <cmath>
 #include <cstdio>
+#include <algorithm>
 #include <array>
 #include <type_traits>
 #include <cstdint>
@@ -286,6 +288,41 @@ sq_finds_relation(las_info const & las,
 
   if (!is_dupe) {
     return false;
+  }
+
+  if (las.batch) {
+    /* With batch cofactorization, a survivor yields this relation if,
+     * on each side, what remains once the primes below 2^batchlpb (and
+     * below lim) are taken out fits within batchmfb bits: the product
+     * tree finds the former, and ecm the latter. The relation is fully
+     * factored, so we can tell. (The emulation below would run facul
+     * on everything above lim, which on a side with no factor base is
+     * the whole norm, and fail.) */
+    for (int side = 0; side < nsides; side++) {
+      double const bound = std::max(double(conf.sides[side].lim),
+              ldexp(1.0, int(las.bsides[side].batchlpb)));
+      cxx_mpz rest = 1;
+      for (auto const & pe : rel.sides[side]) {
+        unsigned long const p = mpz_get_ui(pe.p);
+        int e = pe.e;
+        if (double(p) <= bound)
+          continue;
+        if (side == doing.side)
+          for (auto const & f : doing.prime_factors)
+            e -= (p == f);
+        for (int k = 0; k < e; ++k)
+          mpz_mul_ui(rest, rest, p);
+      }
+      if (rest.bits() > las.bsides[side].batchmfb) {
+        if (talk)
+          verbose_fmt_print(0, VERBOSE_LEVEL,
+              "# DUPECHECK side {}: {} bits left after the batch,"
+              " more than batchmfb={}\n",
+              side, rest.bits(), las.bsides[side].batchmfb);
+        return false;
+      }
+    }
+    return true;
   }
 
   /* Compute the exact cofactor on each side. This is similar to what we
