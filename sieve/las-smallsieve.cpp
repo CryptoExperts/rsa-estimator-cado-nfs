@@ -231,15 +231,20 @@ ssp_t::ssp_t(
 // and even BUCKET_REGION
 // It could actually be larger than 32 bits when I > 16.
 
-/* Functor for sorting ssp_t in the order in which sieve2357 expects them */
+/* Functor for sorting ssp_t in the order in which sieve2357 expects them.
+ * The entries that are sieved row by row under sublattices go by their
+ * stride in the class, which is what the pattern sieve sees, see
+ * small_sieve_base::sublat_reduced_modulus(). */
 struct order_ssp_t {
+    unsigned int m;
+    fbprime_t key(const ssp_t &ssp) const {
+        fbprime_t const q = ssp.is_proj() ? ssp.get_q() : ssp.get_p();
+        return ssp.is_sublat_rowwise() ? q / gcd_ul(q, m) : q;
+    }
     bool operator()(const ssp_t &ssp1, const ssp_t &ssp2) const {
-        fbprime_t const q1 = ssp1.is_proj() ? ssp1.get_q() : ssp1.get_p();
-        fbprime_t const q2 = ssp2.is_proj() ? ssp2.get_q() : ssp2.get_p();
-        return sieve2357base::order_lt(q1, q2);
+        return sieve2357base::order_lt(key(ssp1), key(ssp2));
     }
 };
-static order_ssp_t order_ssp;
 
 void
 las_small_sieve_data::small_sieve_init(
@@ -394,6 +399,14 @@ las_small_sieve_data::small_sieve_init(
                     new_ssp.set_pow(pp);
 
                 if (new_ssp.is_sublat_rowwise()) {
+                    /* Under sublat=2, the powers of 2 go here, with
+                     * strides 2, 4, 8, ... in the class: the pattern
+                     * sieve does them much faster than
+                     * handle_sublat_rowwise() would, see do_pattern_sieve().
+                     */
+                    small_sieve_base const C(logI, 0, Q.sublat);
+                    if (preferred_sieve2357::can_sieve(C.sublat_rowwise_stride(new_ssp)))
+                        new_ssp.set_pattern_sieved();
                     ssp.push_back(new_ssp);
                     continue;
                 }
@@ -486,7 +499,7 @@ las_small_sieve_data::small_sieve_init(
     /* Sort general ssp vector in the order in which sieve2357::sieve expects
        them. small_sieve::do_pattern_sieve may drop some of these entries but
        preserves the ordering. */
-    std::ranges::sort(ssp, order_ssp);
+    std::ranges::sort(ssp, order_ssp_t { sublatm });
 }
 /* }}} */
 
@@ -1127,6 +1140,13 @@ void small_sieve::do_pattern_sieve(where_am_I & w MAYBE_UNUSED)
             if (!ssp.is_pattern_sieved()) {
                 /* Nothing to do here */
                 continue;
+            } else if (ssp.is_sublat_rowwise()) {
+                /* see small_sieve_base::foreach_sublat_rowwise_row() */
+                int64_t const pos = super::sublat_rowwise_first_position(ssp, j);
+                if (pos < 0)
+                    continue;
+                WHERE_AM_I_UPDATE(w, p, super::sublat_rowwise_modulus(ssp));
+                psp[i++] = {super::sublat_rowwise_stride(ssp), (fbprime_t) pos, ssp.logp};
             } else if (ssp.is_proj()) {
                 if (jj % ssp.get_g() != 0) {
                     /* This projective root does not hit in this line */
