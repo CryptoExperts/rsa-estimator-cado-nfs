@@ -17,7 +17,8 @@
 
 /* The STOP marker of strategy files: "[S1: STOP, 0, 0 ]" after a method
  * means that the pair is given up if that side has not split by then;
- * the methods after it only work on what is left after a split.
+ * the methods after it only work on what is left after a split. And the
+ * MPQS method, which splits whatever it is given.
  *
  * The cofactors are built so that P-1 behaves predictably: r - 1 is
  * smooth, so a small P-1 finds r; s is a safe prime with (s-1)/2 below
@@ -117,6 +118,15 @@ int main()
     check(run(N, first + stop + then, primes) == FACUL_SMOOTH
           && primes.size() == 3,
           fmt::format("{} = {} * {} * {} should be smooth", N, r, s, p));
+
+    /* MPQS splits p*q, where no P-1 does; but not past a STOP */
+    cxx_mpz const q = safe_prime(1UL << 28);    /* 30 bits */
+    N = p * q;
+    std::string const mpqs = "[S1: MPQS, 0, 0 ] ";
+    check(run(N, first + mpqs, primes) == FACUL_SMOOTH && primes.size() == 2,
+          fmt::format("{} = {} * {} should be split by MPQS", N, p, q));
+    check(run(N, first + stop + mpqs, primes) == FACUL_NOT_SMOOTH,
+          fmt::format("{} = {} * {} should be given up at STOP", N, p, q));
 
     return rc;
 }

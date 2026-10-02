@@ -70,6 +70,11 @@ int main()
                                            MONTYTWED12, 2UL, 1),
     };
     wanted[{29, 40}][0].stop_unsplit = true;
+    /* MPQS, which is not a family */
+    wanted[{29, 41}] = {
+        facul_method::parameters_with_side(1, PM1_METHOD, 315UL, 2205UL),
+        facul_method::parameters_with_side(1, MPQS_METHOD, 0UL, 0UL),
+    };
 
     /* every family must have a name, and they must all differ */
     auto const & families = wanted[{30, 30}];

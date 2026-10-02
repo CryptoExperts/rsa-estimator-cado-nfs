@@ -226,6 +226,7 @@ std::string facul_method_name(facul_method::parameters const & p)
         case PP1_27_METHOD: return "PP1-27";
         case PP1_65_METHOD: return "PP1-65";
         case EC_METHOD:     return parameterization_name(p.parameterization);
+        case MPQS_METHOD:   return "MPQS";
         default: break;
     }
     ASSERT_ALWAYS(0);
@@ -248,6 +249,12 @@ std::vector<facul_method::parameters> facul_method_families()
 bool facul_method_by_name(std::string const & name,
                           facul_method::parameters & res)
 {
+    /* MPQS takes no bounds (B1 and B2 are ignored). It is not in
+     * facul_method_families(), which the strategy builders sweep. */
+    if (name == "MPQS") {
+        res.method = MPQS_METHOD;
+        return true;
+    }
     for (auto const & f: facul_method_families()) {
         if (facul_method_name(f) != name)
             continue;
@@ -696,6 +703,9 @@ static void fprint_one_chain(FILE * file, std::vector<facul_method_side> const &
                                 e->stage2.B2);
                     }
                 }
+                break;
+            case MPQS_METHOD:
+                fprintf (file, " S%d: MPQS,0,0\n", side);
                 break;
             default:
                 ASSERT_ALWAYS(0);
