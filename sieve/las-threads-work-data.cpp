@@ -1,5 +1,6 @@
 #include "cado.h" // IWYU pragma: keep
 
+#include <cmath>
 #include <cstring>
 
 #include <algorithm>
@@ -140,12 +141,64 @@ nfs_work::nfs_work(las_info & _las, int nr_workspaces, sieve_method auto tag)
     }
 }
 
+/* The sieve estimates the bit size of a cofactor as
+ * (S[x] - LOGNORM_GUARD_BITS) / scale. On rsa240, the actual size is
+ * within [e - 6, e + 4] of the estimate e for all but about 0.1% of the
+ * pairs that enter the cofactorization, on either side. A survivor is
+ * kept if some pair of sizes in that window is accepted by the strategy.
+ * Tighter margins drop more survivors and lose more relations: with 4
+ * and 4 the filter keeps 26% of the survivors instead of 36%, and loses
+ * 0.2% of the relations instead of 0.1%.
+ */
+static constexpr int region_margin_below = 6;
+static constexpr int region_margin_above = 4;
+
 nfs_work_cofac::nfs_work_cofac(las_info & las, nfs_work const & ws) :
     las(las),
     sc(ws.conf),
     doing(ws.doing),
     strategies(las.get_strategies(sc))
 {
+    if (sc.sides.size() != 2 || !strategies->from_file())
+        return;
+    /* In batch mode, the survivors go to the product trees, not to the
+     * strategies. And a side without a factor base (lim = 0, the batch
+     * takes it) has no meaningful size estimate. */
+    if (las.batch || las.batch_print_survivors.filename
+            || sc.sides[0].lim == 0 || sc.sides[1].lim == 0)
+        return;
+    unsigned int const m0 = sc.sides[0].mfb, m1 = sc.sides[1].mfb;
+    /* prefix sums of the accepted cells */
+    std::vector<unsigned int> P((m0 + 2) * (m1 + 2), 0);
+    auto at = [&](unsigned int i, unsigned int j) -> unsigned int & { return P[i * (m1 + 2) + j]; };
+    for (unsigned int r0 = 0; r0 <= m0; r0++)
+        for (unsigned int r1 = 0; r1 <= m1; r1++)
+            at(r0 + 1, r1 + 1) = at(r0, r1 + 1) + at(r0 + 1, r1) - at(r0, r1)
+                + strategies->accepts_sizes({r0, r1});
+    if (at(m0 + 1, m1 + 1) == (m0 + 1) * (m1 + 1))
+        return;     /* nothing is left out, no need to filter */
+    /* A cofactor is either 1 or above lim, and when it is 1 the estimate
+     * is only the accumulated rounding of the logs, which is often more
+     * than the margin. So a window that reaches down to log2(lim) must
+     * also include 1: there is nothing in between anyway. */
+    auto window_low = [&](int e, int side) {
+        int const lo = e - region_margin_below;
+        return lo <= int(log2(double(sc.sides[side].lim))) ? 0 : lo;
+    };
+    accept_estimate.assign(256 * 256, 0);
+    for (int e0 = 0; e0 < 256; e0++) {
+        int const lo0 = window_low(e0, 0);
+        int const hi0 = std::min(int(m0), e0 + region_margin_above);
+        for (int e1 = 0; e1 < 256; e1++) {
+            int const lo1 = window_low(e1, 1);
+            int const hi1 = std::min(int(m1), e1 + region_margin_above);
+            if (lo0 > hi0 || lo1 > hi1)
+                continue;
+            unsigned int const n = at(hi0 + 1, hi1 + 1) - at(lo0, hi1 + 1)
+                                 - at(hi0 + 1, lo1) + at(lo0, lo1);
+            accept_estimate[e0 * 256 + e1] = n > 0;
+        }
+    }
 }
 
 /* Prepare to work on sieving a special-q as described by _si.

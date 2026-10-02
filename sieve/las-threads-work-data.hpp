@@ -330,6 +330,13 @@ class nfs_work_cofac {
 
     facul_strategies const * strategies;
 
+    /* When a strategy file leaves some pairs of cofactor sizes out,
+     * survivors whose estimated sizes (from the sieve) cannot be near
+     * any accepted pair are dropped before any work is done on them.
+     * accept_estimate[e0 * 256 + e1] says whether estimated sizes
+     * (e0,e1), in bits, are kept. Empty when there is no such filter. */
+    std::vector<uint8_t> accept_estimate;
+
     /* yes, the ctor takes a non-const reference, but this->las is const.
      * This is because the ctor wants to access the cache in the las
      * structure. */

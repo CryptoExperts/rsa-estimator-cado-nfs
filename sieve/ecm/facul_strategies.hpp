@@ -182,6 +182,15 @@ public:
 
     void print(FILE *) const;
 
+    /* Whether this book has anything for a tuple of cofactors of these
+     * bit sizes: methods to try, or else sizes small enough that every
+     * cofactor is known to be prime. The default strategy accepts every
+     * tuple; a strategy file may leave sizes out. */
+    bool accepts_sizes(std::vector<unsigned int> const & sizes) const;
+
+    /* true if this book comes from a strategy file */
+    bool from_file() const { return !direct_access.empty(); }
+
     /* used (internally) in ctors and (externally) in tests */
     void precompute_method(facul_method::parameters const & mp, int verbose);
 

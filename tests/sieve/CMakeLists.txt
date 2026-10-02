@@ -367,6 +367,15 @@ cado_divert_test(F9 batch
         TIMEOUT 180
         )
 cado_divert_test(F9_batch 2_levels APPEND_ARGUMENTS bkthresh1=600000)
+# No factor base on side 0 (the batch takes it all), and a strategy file:
+# the filter on the cofactor sizes that strategy files enable must stay
+# out of the way.
+cado_divert_test(F9_batch lim0_0_with_strategies
+        APPEND_ENVIRONMENT
+            lim0=0 mfb0=90 lambda0=4.0 mfb1=48 lambda1=2.0 q1=1200050
+            REL_COUNT=45
+            REFERENCE_SHA1=
+        APPEND_ARGUMENTS -file-cofact ${F9_st})
 cado_divert_test(F9_batch 3_levels APPEND_ARGUMENTS
     bkthresh1=600000 bkthresh2=1100000 -Bi 5)
 

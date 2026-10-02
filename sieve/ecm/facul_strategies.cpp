@@ -879,6 +879,20 @@ std::vector<facul_method_side> const & facul_strategies::operator()(std::vector<
     }
 }
 
+bool facul_strategies::accepts_sizes(std::vector<unsigned int> const & sizes) const
+{
+    if (!(*this)(sizes).empty())
+        return true;
+    /* as in facul_all(): without a perfectly sieved factor base, BB is
+     * zero, but a prime below B^2 is still smooth */
+    for (size_t i = 0; i < sizes.size(); ++i) {
+        double const bb = BB[i] ? BB[i] : double(B[i]) * double(B[i]);
+        if (sizes[i] > 1 && ldexp(1.0, int(sizes[i]) - 1) >= bb)
+            return false;
+    }
+    return true;
+}
+
 std::vector<facul_method_side> const * & facul_strategies::direct_access_get(std::vector<unsigned int> const & v)
 {
     ASSERT_ALWAYS(v.size() == mfb.size());
