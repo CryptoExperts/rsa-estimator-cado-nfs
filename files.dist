@@ -1137,6 +1137,7 @@ sieve/strategies/build_strategies.hpp
 sieve/strategies/choose_cofactoring_strategies.cpp
 sieve/strategies/cofactoring_method_bench.cpp
 sieve/strategies/cofactoring_method_bench.hpp
+sieve/strategies/cofactoring_trajectories.cpp
 sieve/strategies/create_strat_file.sh
 sieve/strategies/factorization_patterns.cpp
 sieve/strategies/factorization_patterns.hpp
