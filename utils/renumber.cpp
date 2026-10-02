@@ -1961,8 +1961,9 @@ renumber_t::p_r_side renumber_t::const_iterator::operator*() const {
     }
     if (i < table->above_bad) {
         /* annoying. we don't exactly have the pointer to the bad
-         * ideal, we have to recover it. */
-        index_t ii0 = i;
+         * ideal, we have to recover it. The bad ideals come after the
+         * additional columns, as in p_r_from_index(). */
+        index_t ii0 = i - table->above_add;
         for(auto const & I : table->bad_ideals) {
             if (ii0 < (index_t) I.second.nbad)
                 return I.first;
