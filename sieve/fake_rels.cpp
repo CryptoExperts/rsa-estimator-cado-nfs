@@ -302,18 +302,25 @@ static unsigned long print_fake_rel_manyq(
         int dl, double shrink_factor,
         gmp_randstate_t buf)
 {
-    /* There's a question of whether we print at each special-q, or only
-     * once at the end. The former has the advantage of avoiding user
-     * boredom.
-     */
     unsigned long nrels_thread = 0;
 
     auto R = [buf](unsigned long n) { return u64_random(buf) % n; };
 
     ASSERT_ALWAYS((qend - qbegin) % nq == 0);
 
+    /* Each thread writes its relations in chunks of about 1 MB, which
+     * still shows progress. Writing after each special-q, as we used
+     * to, meant one locked write per relation or so: with many threads,
+     * they all queued on the lock while one of them wrote a hundred
+     * bytes to the output. */
+    std::ostringstream oss;
+    auto flush = [&]() {
+        std::lock_guard<std::mutex> const dummy(io_mutex);
+        os << oss.str();
+        oss.str("");
+    };
+
     for (auto it = qbegin ; it != qend ; ) {
-        std::ostringstream oss;
         /* This is the part that will go in _all_ relations */
         std::vector<index_t> qpart;
         for(int n = nq ; n-- ; )
@@ -360,9 +367,10 @@ static unsigned long print_fake_rel_manyq(
             nrels_thread++;
             // rels_printed++;
         }
-        std::lock_guard<std::mutex> const dummy(io_mutex);
-        os << oss.str();
+        if (oss.tellp() > (1 << 20))
+            flush();
     }
+    flush();
     return nrels_thread;
 }
 
