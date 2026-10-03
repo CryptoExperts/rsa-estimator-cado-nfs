@@ -38,7 +38,8 @@ if [ "$INTERLEAVE" ] ; then
     RELSR="$RELSR.interleaved"
 fi
 
-PHONY_CHECK=1 LAS_BINARY=$DUPSUP_BINARY RELS=$RELSF "`dirname $0`/sievetest.sh" -skew 1.0 "${RELSR}"
+# with SUBLAT set, las sieved with -sublat $SUBLAT, which dupsup must know
+PHONY_CHECK=1 LAS_BINARY=$DUPSUP_BINARY RELS=$RELSF "`dirname $0`/sievetest.sh" -skew 1.0 ${SUBLAT:+-sublat $SUBLAT} "${RELSR}"
 ndup=`grep -wc DUPE $RELSF || :`
 # remove leading spaces (for openbsd 5.3)
 ndup=`echo $ndup`

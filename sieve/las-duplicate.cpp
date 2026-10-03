@@ -71,6 +71,7 @@ Thus the function to check for duplicates needs the following information:
 #include <array>
 #include <type_traits>
 #include <cstdint>
+#include <numeric>
 #include <vector>
 #include <gmp.h>
 
@@ -234,19 +235,36 @@ sq_finds_relation(las_info const & las,
   }
 
   /* Compute i,j-coordinates of this relation in the special-q lattice when
-     p was used as the special-q value. */
+     p was used as the special-q value. Under sublattices, these are the
+     real coordinates (the conversion of Q itself gives the coordinates
+     within the class Q.sublat), and the lognorms are evaluated there. */
   int i;
   unsigned int j;
   {
+    auto Qr = Q;
+    Qr.sublat = sublat_runtime_t();
     int ok;
-    ok = Q.convert_ab_to_ij(i, j, rel.a, rel.b);
+    ok = Qr.convert_ab_to_ij(i, j, rel.a, rel.b);
     if (!must && !ok) return false;
     ASSERT_ALWAYS(ok);
   }
 
+  /* The sieve covers every class (i0,j0) mod m with gcd(i0,j0,m) = 1, and
+     the region of a class is I x J in the coordinates ((i-i0)/m,
+     (j-j0)/m). The basis has determinant q, coprime to m, so gcd(i,j,m)
+     = gcd(a,b,m), which is 1 for a relation: its class is sieved. With
+     m = 1, the coordinates are (i,j). */
+  int64_t const m = Q.sublat.m;
+  ASSERT(mpz_gcd_ui(nullptr, Q.doing.p, m) == 1);
+  int64_t const im = ((int64_t(i) % m) + m) % m;
+  int64_t const jm = int64_t(j % m);
+  ASSERT(std::gcd(std::gcd(im, jm), m) == 1);
+  int64_t const il = (i - im) / m;
+  uint64_t const jl = (j - jm) / m;
+
   /* If the coordinate is outside the i,j-region used when sieving
      the special-q described in [doing], then it's not a duplicate */
-  if (j >= J || (i < -(1L << (logI-1))) || (i >= (1L << (logI-1))))
+  if (jl >= J || (il < -(1L << (logI-1))) || (il >= (1L << (logI-1))))
   {
     if (talk) verbose_fmt_print(0, VERBOSE_LEVEL,
         "# DUPECHECK (i,j) = ({}, {}) is outside sieve region\n", i, j);

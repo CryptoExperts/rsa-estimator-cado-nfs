@@ -604,6 +604,14 @@ cado_divert_test(F9_dupsup interleaved
         APPEND_ENVIRONMENT nq=4 INTERLEAVE=1 DUPE_COUNT=66
         )
 
+# The same under sublattices, where las -dup used to stop. With I=2^11 per
+# class, the region is the same as with I=2^12 without sublattices, and so
+# are the duplicates.
+cado_divert_test(F9_dupsup sublat_2
+        APPEND_ARGUMENTS -sublat 2
+        APPEND_ENVIRONMENT las_I=11 SUBLAT=2
+        )
+
 # Try fake relation generation
 cado_define_test(F9_fakereltest
     PROVIDE_TEMPORARY_WDIR
