@@ -597,6 +597,13 @@ cado_define_test(F9_dupsup
         TIMEOUT 60
         )
 
+# Several special-q, with the relations of las arranged as with several
+# subjobs (all banners first): dupsup used to take the last banner as the
+# special-q of every relation.
+cado_divert_test(F9_dupsup interleaved
+        APPEND_ENVIRONMENT nq=4 INTERLEAVE=1 DUPE_COUNT=66
+        )
+
 # Try fake relation generation
 cado_define_test(F9_fakereltest
     PROVIDE_TEMPORARY_WDIR

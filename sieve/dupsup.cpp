@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <climits>
 
+#include <set>
 
 #include "fmt/base.h"
 
@@ -114,6 +115,15 @@ static int main_ (int argc, char const * argv[])
 
     special_q doing;
 
+    /* The special-q that las has started and not finished yet. With
+     * several subjobs (-t auto), several of them are active at once, and
+     * the "# Sieving" banners of all of them come before their relations:
+     * the special-q of a relation is then the active one of which (a,b)
+     * is on the lattice. Without these markers (older las output), a
+     * relation belongs to the special-q of the last "# Sieving" banner,
+     * which is only right with a single subjob. */
+    std::set<special_q> active;
+
     for (int argi = 0; argi < argc; argi++) {
       FILE *f = fopen_maybe_compressed(argv[argi], "rb");
       if (f == nullptr) {
@@ -125,9 +135,22 @@ static int main_ (int argc, char const * argv[])
         if (fgets(line, sizeof(line), f) == nullptr)
           break;
 
-        if (auto const m =
-                cado::special_markers::sieving<qlattice_basis>::parse(line)) {
-            doing = m->Q.doing;
+        namespace markers = cado::special_markers;
+        if (auto const begin = markers::begin_special_q::parse(line)) {
+            special_q const & Q = begin->Q;
+            if (las.dupqmin[Q.side] == ULONG_MAX)
+                las.dupqmin[Q.side] = las.config_pool.base.sides[Q.side].lim;
+            active.insert(Q);
+            continue;
+        }
+        if (auto const end = markers::end_special_q::parse(line)) {
+            active.erase(end->Q);
+            continue;
+        }
+
+        if (auto const banner =
+                markers::sieving<qlattice_basis>::parse(line)) {
+            doing = banner->Q.doing;
             /* If qmin is not given, use lim on the (current) special-q
              * side by default.  This makes sense only if the relevant
              * fields have been filled from the command line.
@@ -148,8 +171,21 @@ static int main_ (int argc, char const * argv[])
 
         relation rel;
         if (rel.parse(line)) {
-            int const is_dupe = relation_is_duplicate(rel, doing, las);
-            dupsup(output, rel, doing, is_dupe);
+            special_q const * sq = &doing;
+            for (auto const & A : active) {
+                /* special-q are square-free, and their roots are not
+                 * projective: (a,b) is on the lattice of (q,r) iff
+                 * a = r*b mod q */
+                cxx_mpz z;
+                mpz_mul(z, rel.bz, A.r);
+                mpz_sub(z, rel.az, z);
+                if (mpz_divisible_p(z, A.p)) {
+                    sq = &A;
+                    break;
+                }
+            }
+            int const is_dupe = relation_is_duplicate(rel, *sq, las);
+            dupsup(output, rel, *sq, is_dupe);
         }
       }
       fclose_maybe_compressed(f, argv[argi]);
