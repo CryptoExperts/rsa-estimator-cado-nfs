@@ -10,6 +10,7 @@
 #include <limits>
 #include <list>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <span>
 #include <type_traits>
@@ -573,6 +574,11 @@ class fb_factorbase
 
           public:
             slices_t slices;
+
+            /* The slices of general entries do not point to the factor
+             * base, but to this copy of the general entries of the part,
+             * sorted by logp (see helper_functor_subdivide_slices) */
+            std::shared_ptr<fb_entries_factory<-1>::type const> general_entries;
 
             slice_index_t first_slice_index = 0;
             template <int n>

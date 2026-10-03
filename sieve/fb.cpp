@@ -12,6 +12,7 @@
 #include <array>
 #include <iomanip>
 #include <istream>
+#include <memory>
 #include <ostream>
 #include <queue>
 #include <sstream>
@@ -1058,19 +1059,10 @@ template <typename T> struct slice_classifier {
     int operator()(T const & it) const { return fb_log(it.get_q(), scale, 0); }
 };
 #ifdef BUCKET_SIEVE_POWERS
-/* general entries include non-trivial powers. If we ever want to
- * bucket-sieve them, we must keep track of k0 and k1 */
-struct slice_classifier_general_result {
-    int l;
-    /* We need the conversion below because this is what goes in the
-     * slice's logp field */
-    operator int() const { return l; }
-    unsigned char exp, oldexp;
-    bool operator==(slice_classifier_general_result const & o) const
-    {
-        return l == o.l && exp == o.exp && oldexp == o.oldexp;
-    }
-};
+/* general entries include non-trivial powers, which are sieved with the
+ * logp of p^exp / p^oldexp. Only this logp matters for a slice: the
+ * code that uses the entries of a slice looks at the entries themselves
+ * for anything else. */
 template <> struct slice_classifier<fb_entry_general> {
     double scale;
     /*
@@ -1079,8 +1071,7 @@ template <> struct slice_classifier<fb_entry_general> {
     {
     }
     */
-    slice_classifier_general_result
-    operator()(fb_entry_general const & it) const
+    int operator()(fb_entry_general const & it) const
     {
         ASSERT_ALWAYS(it.nr_roots >= 1);
         /* make sure that all roots here have the same pair (oldexp, exp)
@@ -1089,10 +1080,7 @@ template <> struct slice_classifier<fb_entry_general> {
             ASSERT_ALWAYS(it.roots[i].exp == it.roots[0].exp);
             ASSERT_ALWAYS(it.roots[i].oldexp == it.roots[0].oldexp);
         }
-        return {
-            .l = fb_log_delta(it.p, it.roots[0].exp, it.roots[0].oldexp, scale),
-            .exp = it.roots[0].exp,
-            .oldexp = it.roots[0].oldexp };
+        return fb_log_delta(it.p, it.roots[0].exp, it.roots[0].oldexp, scale);
     }
 };
 #endif
@@ -1108,6 +1096,47 @@ struct helper_functor_subdivide_slices {
     template <typename T> void operator()(T const & x)
     {
         /* T is fb_entries_factory<n>::type for some n */
+        using FB_ENTRY_TYPE = T::container_type::value_type;
+        constexpr int n =
+            FB_ENTRY_TYPE::is_general_type ? -1 : FB_ENTRY_TYPE::fixed_nr_roots;
+        size_t const k0 = local_thresholds[part_index][1 + n];
+        size_t const k1 = local_thresholds[part_index + 1][1 + n];
+
+        ASSERT_ALWAYS(k0 <= k1);
+
+        if (k0 == k1)
+            return;
+
+        if constexpr (FB_ENTRY_TYPE::is_general_type) {
+            /* The general entries are sorted by q, but their logp is
+             * not monotonic in q: a power p^k is sieved with the logp
+             * of p, so that the logp changes almost at every entry.
+             * Since a slice has a single logp, we make the slices point
+             * to a copy of the general entries of this part, sorted by
+             * logp. */
+            auto f = slice_classifier<FB_ENTRY_TYPE>(K.scale);
+            auto by_logp = [&](FB_ENTRY_TYPE const & a,
+                               FB_ENTRY_TYPE const & b) {
+                return f(a) < f(b);
+            };
+            auto sorted = std::make_shared<T>();
+            sorted->reserve(k1 - k0);
+            for (size_t k = k0; k < k1; k++)
+                sorted->push_back(x[k]);
+            std::ranges::stable_sort(*sorted, by_logp);
+            sorted->weight_cdf.push_back(0);
+            for (auto const & e: *sorted)
+                sorted->weight_cdf.push_back(sorted->weight_cdf.back() +
+                                             e.weight());
+            dst.general_entries = sorted;
+            subdivide(*sorted, 0, sorted->size());
+        } else {
+            subdivide(x, k0, k1);
+        }
+    }
+
+    template <typename T> void subdivide(T const & x, size_t k0, size_t k1)
+    {
         using ventry_t = T::container_type;
         using FB_ENTRY_TYPE = ventry_t::value_type;
         using slice_t = fb_slice<FB_ENTRY_TYPE>;
@@ -1118,14 +1147,8 @@ struct helper_functor_subdivide_slices {
 
         constexpr int n =
             FB_ENTRY_TYPE::is_general_type ? -1 : FB_ENTRY_TYPE::fixed_nr_roots;
-        size_t const k0 = local_thresholds[part_index][1 + n];
-        size_t const k1 = local_thresholds[part_index + 1][1 + n];
-
-        ASSERT_ALWAYS(k0 <= k1);
 
         size_t const interval_width = k1 - k0;
-        if (!interval_width)
-            return;
         using it_t = ventry_t::const_iterator;
 
         /* first scan to separate by values of logp */
