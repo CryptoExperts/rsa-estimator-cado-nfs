@@ -7,11 +7,14 @@
 #include <cstdint>
 
 #include <algorithm>
+#include <array>
+#include <fstream>
 #include <functional>
 #include <iosfwd>
 #include <iostream>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <set>
@@ -73,6 +76,69 @@ static int verbose = 0; /* verbosity level */
 // A global mutex for I/O
 static std::mutex io_mutex;
 
+/* With -virtual, there is no renumber table: each prime below the large
+ * prime bound of a side has one ideal on that side, which is what the
+ * table has on average, and the ideals are in the order of the table, by
+ * prime and then by side. With N(p) the number of primes below p (exact
+ * below 2^24, li(p) above), and K[s] = N(2^lpb[s]), the k-th prime has
+ * index_of(k, s) on side s: below both bounds, the sides alternate, and
+ * above the smaller bound only one side is left. perturb() replaces the
+ * ideals of a sample relation by random ideals of about the same size,
+ * so only the density of the ideals matters, and that is right. Two
+ * ideals of the same norm on the same side get the same index: with a
+ * shrink factor, such ideals are merged anyway. This makes it possible
+ * to simulate parameters whose renumber table would not fit */
+struct virtual_numbering {
+    static constexpr uint64_t small_bound = UINT64_C(1) << 24;
+    std::vector<uint32_t> small_primes;
+    long double li_small = 0;
+    std::array<uint64_t, 2> K {};
+
+    static long double li(long double x) {
+        /* li(x) = gamma + log(log(x)) + sum_{k>=1} log(x)^k / (k k!) */
+        long double const L = std::log(x);
+        long double term = 1, sum = 0;
+        for (int k = 1 ; k < 400 ; k++) {
+            term *= L / k;
+            long double const t = term / k;
+            sum += t;
+            if (t < sum * 1e-21L)
+                break;
+        }
+        return 0.57721566490153286060651209L + std::log(L) + sum;
+    }
+
+    explicit virtual_numbering(std::array<int, 2> const & lpb) {
+        std::vector<bool> composite(small_bound, false);
+        for (uint64_t p = 2 ; p < small_bound ; p++) {
+            if (composite[p])
+                continue;
+            small_primes.push_back(uint32_t(p));
+            for (uint64_t m = p * p ; m < small_bound ; m += p)
+                composite[m] = true;
+        }
+        li_small = li((long double) small_bound);
+        for (int side = 0 ; side < 2 ; side++)
+            K[side] = N(UINT64_C(1) << lpb[side]);
+    }
+
+    /* the number of primes below p (p need not be prime) */
+    uint64_t N(uint64_t p) const {
+        if (p < small_bound)
+            return std::ranges::lower_bound(small_primes, uint32_t(p)) - small_primes.begin();
+        return small_primes.size() + uint64_t(std::llround(li((long double) p) - li_small));
+    }
+
+    /* the k-th prime (from 0) on side s, which must be below K[s] */
+    index_t index_of(uint64_t k, int side) const {
+        return std::min(k, K[0]) + std::min(k, K[1]) + (side == 1 && k < K[0]);
+    }
+
+    index_t index(uint64_t p, int side) const {
+        return index_of(N(p), side);
+    }
+};
+
 // A global variable for the number of relations printed
 static unsigned long rels_printed = 0;
 
@@ -90,6 +156,11 @@ static unsigned long rels_printed = 0;
 struct indexrange {
     std::vector <index_t>ind;
     std::vector <p_r_values_t>prime;
+
+    /* With -virtual: the ideals of this side are vn->index_of(k, vside)
+     * for k below vn->K[vside]. */
+    struct virtual_numbering const * vn = nullptr;
+    int vside = 0;
 
     void init() { }
     void finalize() { }
@@ -111,9 +182,11 @@ struct indexrange {
         uint64_t const position = z >> 1; // half of indices on each side
         auto const range = uint64_t((double(position))*0.2);
         uint64_t const low = position > range ? position - range : 0;
-        uint64_t high = MIN(position + range, ind.size());
+        uint64_t high = MIN(position + range, vn ? vn->K[vside] : ind.size());
         if (high == low)
             high++;
+        if (vn)
+            return vn->index_of(low + (u64_random(buf)%(high-low)), vside);
         return ind[low + (u64_random(buf)%(high-low))];
     }
 
@@ -143,10 +216,55 @@ struct indexrange {
 // In case of composite special-qs, also fill-in the list of the
 // corresponding primes on the sqside.
 static std::vector<indexrange> prepare_indexrange(renumber_t const & ren_tab, 
-        int sqside, int compsq) {
+        int sqside, int compsq, int nthreads) {
     std::vector<indexrange> Ind(ren_tab.get_nb_polys());
     for(int side = 0 ; side < ren_tab.get_nb_polys() ; side++)
         Ind[side].init();
+    if (!compsq) {
+        /* Walking the table takes long when lpb is large, so we split it
+         * among the threads: one pass counts the ideals of each side in
+         * each thread's slice, and the second one fills the arrays in
+         * place. */
+        int const nsides = ren_tab.get_nb_polys();
+        index_t const N = ren_tab.get_max_index();
+        /* floor(N*t/nthreads), without overflow: N = a*nthreads + b */
+        auto slice = [&](int t) {
+            index_t const a = N / nthreads;
+            index_t const b = N % nthreads;
+            return a * t + (b * t) / nthreads;
+        };
+        std::vector<std::vector<uint64_t>> count(nthreads, std::vector<uint64_t>(nsides, 0));
+        auto walk = [&](int t, bool fill, std::vector<uint64_t> pos) {
+            index_t i = slice(t);
+            for (renumber_t::const_iterator it(ren_tab, i) ; i < slice(t + 1) ; ++it, ++i) {
+                if (ren_tab.is_additional_column(i))
+                    continue;
+                int const side = (*it).side;
+                if (fill)
+                    Ind[side].ind[pos[side]++] = i;
+                else
+                    count[t][side]++;
+            }
+        };
+        std::vector<std::thread> threads;
+        for (int t = 0 ; t < nthreads ; t++)
+            threads.emplace_back(walk, t, false, std::vector<uint64_t>());
+        for (auto & th : threads) th.join();
+        threads.clear();
+        std::vector<std::vector<uint64_t>> start(nthreads, std::vector<uint64_t>(nsides, 0));
+        for (int side = 0 ; side < nsides ; side++) {
+            uint64_t s = 0;
+            for (int t = 0 ; t < nthreads ; t++) {
+                start[t][side] = s;
+                s += count[t][side];
+            }
+            Ind[side].ind.resize(s);
+        }
+        for (int t = 0 ; t < nthreads ; t++)
+            threads.emplace_back(walk, t, true, start[t]);
+        for (auto & th : threads) th.join();
+        return Ind;
+    }
     index_t i = 0;
     for (auto it = ren_tab.begin() ; it != ren_tab.end() ; ++it, ++i) {
         if (ren_tab.is_additional_column(i))
@@ -181,6 +299,24 @@ struct model_relation : public indexed_relation_byside {
         model_relation(Args&&... args)
         : indexed_relation_byside { std::forward<Args>(args)... }
     {}
+    /* the counterpart of model_relation(rel, renumber_table), with the
+     * ideals numbered by virtual_numbering */
+    static model_relation from_virtual(relation const & rel,
+            virtual_numbering const & vn)
+    {
+        model_relation m((relation_ab const &) rel);
+        m.set_active_sides(rel.active_sides);
+        for (unsigned int side_index = 0 ; side_index < 2 ; side_index++) {
+            int const side = rel.active_sides[side_index];
+            for (auto const & pr : rel.sides[side]) {
+                index_t const i = vn.index(mpz_get_ui(pr.p), side);
+                for (int k = pr.e ; k-- ; )
+                    m[side_index].push_back(i);
+            }
+        }
+        return m;
+    }
+
     model_relation perturb(std::vector<indexrange> const & Ind, gmp_randstate_t buf) const
     {
         relation_ab const ab(i64_random(buf), u64_random(buf));
@@ -198,7 +334,8 @@ struct model_relation : public indexed_relation_byside {
 
 // static std::map<special_q, std::vector<model_relation> >
 static std::pair<std::vector<size_t>, std::vector<model_relation>>
-read_sample_file(int sqside, const char *filename, renumber_t & ren_tab)
+read_sample_file(int sqside, const char *filename,
+        std::function<model_relation(relation const &)> const & to_model)
 {
     ifstream_maybe_compressed in(filename);
 
@@ -240,7 +377,7 @@ read_sample_file(int sqside, const char *filename, renumber_t & ren_tab)
             std::istringstream(line) >> rel;
             if (current.empty() && batch_q) {
                 remove_special_q(rel, *batch_q);
-                sample[*batch_q].emplace_back(rel, ren_tab);
+                sample[*batch_q].push_back(to_model(rel));
                 continue;
             }
             for(auto const & Q : current) {
@@ -275,7 +412,7 @@ read_sample_file(int sqside, const char *filename, renumber_t & ren_tab)
                         continue;
                 }
                 remove_special_q(rel, Q);
-                sample[Q].emplace_back(rel, ren_tab);
+                sample[Q].push_back(to_model(rel));
                 break;
             }
         }
@@ -460,23 +597,46 @@ std::vector<std::vector<index_t>> indexrange::all_composites(uint64_t q0, uint64
     return list;
 }
 
+/* With -virtual, the special-q of [q0,q1) on side sqside are the ideals
+ * vn->index_of(k, sqside) for k in [vk0, vk1). */
+struct virtual_qrange {
+    virtual_numbering const * vn = nullptr;
+    uint64_t vk0 = 0, vk1 = 0;
+    int sqside = 0;
+};
+
 static void worker(int tnum, int nt,
+        std::ostream & os,
         std::vector<indexrange> const & Ind,
         // std::vector<std::pair<special_q, std::vector<model_relation>>> const & sample,
         std::pair<std::vector<size_t>, std::vector<model_relation>> const & sample,
         std::vector<std::vector<index_t>> const & qs,
+        virtual_qrange const & vq,
         double shrink_factor, int dl, unsigned long seed)
 {
     gmp_randstate_t buf;
     gmp_randinit_default(buf);
     gmp_randseed_ui(buf, seed + tnum);
     unsigned long ret = 0;
+    if (vq.vn) {
+        uint64_t const n = vq.vk1 - vq.vk0;
+        uint64_t const k0 = vq.vk0 + (tnum * n) / nt;
+        uint64_t const k1 = vq.vk0 + ((tnum + 1) * n) / nt;
+        std::vector<index_t> block;
+        for (uint64_t k = k0 ; k < k1 ; ) {
+            block.clear();
+            for ( ; k < k1 && block.size() < (1U << 16) ; k++)
+                block.push_back(vq.vn->index_of(k, vq.sqside));
+            ret += print_fake_rel_manyq(os, block.begin(), block.end(),
+                    1, sample, Ind, dl, shrink_factor, buf);
+        }
+    }
     for(size_t n = 1 ; n < qs.size() ; n++) {
         ASSERT_ALWAYS(qs[n].size() % n == 0);
         auto it0 = qs[n].begin() + n * ((tnum * qs[n].size() / n) / nt);
         auto it1 = qs[n].begin() + n * (((tnum + 1) * qs[n].size() / n) / nt);
         ret += print_fake_rel_manyq(
-                std::cout,
+                os,
                 it0, it1,
                 n,
                 sample,
@@ -498,7 +658,14 @@ static void declare_usage(cxx_param_list & pl)
     pl.declare_usage("q1", "upper bound of the qrange");
     pl.declare_usage("sqside", "side of the special-q");
     pl.declare_usage("sample", "file where to find a sample of relations");
+    pl.declare_usage("chunks", "file of lines \"q0 q1 sample output\": do"
+            " each of these q ranges, with its sample, into its own output"
+            " file, in one run (instead of -q0, -q1, -sample; the renumber"
+            " table is then read once)");
     pl.declare_usage("renumber", "renumber table");
+    pl.declare_usage("virtual", "(switch) no renumber table: number the ideals"
+            " by the count of primes below their norm (see virtual_numbering);"
+            " for parameters whose table would not fit");
     pl.declare_usage("shrink-factor", "simulate with a matrix that number (integer >= 1) times smaller");
     pl.declare_usage("dl", "dl mode");
     pl.declare_usage("allow-compsq", "(switch) allows composite sq");
@@ -529,6 +696,7 @@ static int main_(int argc, char const * argv[])
     int dl = 0;
     int mt = 1;
     int compsq = 0;
+    int virt = 0;
     uint64_t qfac_min = 1024;
     uint64_t qfac_max = UINT64_MAX;
     double shrink_factor = 1; // by default, no shrink
@@ -537,6 +705,7 @@ static int main_(int argc, char const * argv[])
     pl.configure_switch_old("-v", &verbose);
     pl.configure_switch_old("-dl", &dl);
     pl.configure_switch_old("-allow-compsq", &compsq);
+    pl.configure_switch_old("-virtual", &virt);
 
     argv++, argc--;
     for( ; argc ; ) {
@@ -563,8 +732,32 @@ static int main_(int argc, char const * argv[])
 
     pl.parse_mandatory("lpb0", lpb[0]);
     pl.parse_mandatory("lpb1", lpb[1]);
-    pl.parse_mandatory("q0", q0);
-    pl.parse_mandatory("q1", q1);
+    struct chunk {
+        uint64_t q0, q1;
+        std::string sample, output;
+    };
+    std::vector<chunk> chunks;
+    if (const char * chunkfile = pl.lookup_old("chunks")) {
+        std::ifstream in(chunkfile);
+        if (!in)
+            pl.fail("Error: cannot read {}", chunkfile);
+        for (std::string line ; std::getline(in, line) ; ) {
+            if (line.empty() || line[0] == '#')
+                continue;
+            chunk c;
+            if (!(std::istringstream(line) >> c.q0 >> c.q1 >> c.sample >> c.output))
+                pl.fail("Error: bad line in {}: {}", chunkfile, line);
+            chunks.push_back(c);
+        }
+    } else {
+        pl.parse_mandatory("q0", q0);
+        pl.parse_mandatory("q1", q1);
+        const char * samplefile = pl.lookup_old("sample");
+        if (!samplefile) {
+            pl.fail("Error: parameter -sample is mandatory");
+        }
+        chunks.push_back({ q0, q1, samplefile, {} });
+    }
 
     pl.parse("shrink-factor", shrink_factor);
     if (shrink_factor < 1) {
@@ -588,118 +781,158 @@ static int main_(int argc, char const * argv[])
         pl.fail("Error: sqside must be 0 or 1");
     }
 
-    const char * renumberfile = pl.lookup_old("renumber");
-    if (!renumberfile) {
-        pl.fail("Error: parameter -renumber is mandatory");
-    }
-    fmt::print ("# Start reading renumber table\n");
-    fflush (stdout);
     renumber_t ren_table(cpoly);
-    ren_table.read_from_file(renumberfile, dl);
-    fmt::print ("# Done reading renumber table\n");
-    fflush (stdout);
+    std::unique_ptr<virtual_numbering> vn;
+    if (virt) {
+        if (compsq)
+            pl.fail("Error: -virtual does not support composite special-q");
+        if (dl)
+            pl.fail("Error: -virtual does not support -dl");
+        vn = std::make_unique<virtual_numbering>(std::array<int, 2> { lpb[0], lpb[1] });
+    } else {
+        const char * renumberfile = pl.lookup_old("renumber");
+        if (!renumberfile) {
+            pl.fail("Error: parameter -renumber is mandatory");
+        }
+        fmt::print ("# Start reading renumber table\n");
+        fflush (stdout);
+        ren_table.read_from_file(renumberfile, dl);
+        fmt::print ("# Done reading renumber table\n");
+        fflush (stdout);
 
-    for (int side = 0; side < ren_table.get_nb_polys(); ++side) {
-        if (ren_table.get_lpb(side) != (unsigned long)lpb[side]) {
-            pl.fail("Error: on side {}, lpb on the command-line is different from the one in the renumber file",
-                    side);
+        for (int side = 0; side < ren_table.get_nb_polys(); ++side) {
+            if (ren_table.get_lpb(side) != (unsigned long)lpb[side]) {
+                pl.fail("Error: on side {}, lpb on the command-line is different from the one in the renumber file",
+                        side);
+            }
         }
     }
-
-    // read sample file
-    const char * samplefile = pl.lookup_old("sample");
-    if (!samplefile) {
-        pl.fail("Error: parameter -sample is mandatory");
-    }
-
-    fmt::print ("# Start reading sample file\n");
-    fflush (stdout);
-
-    std::pair<std::vector<size_t>, std::vector<model_relation>> const sample = read_sample_file(sqside, samplefile, ren_table);
-
-    /*
-       std::vector<std::pair<special_q, std::vector<model_relation>>>
-       sample;
-       for(auto& x : read_sample_file(sqside, samplefile, ren_table))
-       sample.emplace_back(std::move(x));
-       if (verbose) {
-       for(auto const & x : sample) {
-       std::cout << "# " << x.first << ": " << x.second.size() << " relations\n";
-       }
-       }
-       */
-
-    fmt::print ("# Done reading sample file\n");
-    fflush (stdout);
 
     pl.warn_unused();
 
     // Two index ranges, one for each side
     fmt::print ("# Start preparing index ranges\n");
     fflush (stdout);
-    std::vector<indexrange> Ind = prepare_indexrange(ren_table, sqside, compsq);
+    std::vector<indexrange> Ind;
+    if (virt) {
+        Ind.resize(2);
+        for (int side = 0 ; side < 2 ; side++) {
+            Ind[side].vn = vn.get();
+            Ind[side].vside = side;
+        }
+    } else {
+        Ind = prepare_indexrange(ren_table, sqside, compsq, mt);
+    }
     fmt::print ("# Done preparing index ranges\n");
     fflush (stdout);
 
-    std::vector<std::vector<index_t>> qs;
-
-    /* the indexranges contain the prime-to-index conversion functionality
-     * only if compsq holds. In the non-composite case, we fill qs[1]
-     * differently, because we don't want to 
-     */
-    if (!compsq) {
-        qs.emplace_back(); /* 0 -- placeholder */
-        qs.emplace_back(); /* 1 */
-
-        /* jump-start in the renumber table, and enumerate the large primes
-         * from there.
-         */
-        index_t i = ren_table.index_from_p(q0, sqside);
-        renumber_t::const_iterator it(ren_table, i);
-        for( ; it != ren_table.end() && (*it).p < q1 ; ++it, ++i) {
-            if ((*it).side == sqside)
-                qs[1].push_back(i);
-        }
+    std::function<model_relation(relation const &)> to_model;
+    if (virt) {
+        to_model = [&vn](relation const & rel) {
+            return model_relation::from_virtual(rel, *vn);
+        };
     } else {
-        /* In theory, this is overkill. We don't _really_ need the prime[]
-         * cache in the indexrange type. Except that the renumber
-         * "traditional" format has expensive *_from_index lookups, and
-         * that would get in the way if we want to do away with
-         * indexrange::prime[]. Also, we don't have bidirectional iterators
-         * on the renumber table, so it's not really practical to use only
-         * the renumber table.
-         */
-        qs = Ind[sqside].all_composites(q0, q1, qfac_min, qfac_max);
+        to_model = [&ren_table](relation const & rel) {
+            return model_relation(rel, ren_table);
+        };
     }
 
+    for (auto const & C : chunks) {
+        q0 = C.q0;
+        q1 = C.q1;
 
-    std::vector<std::thread> threads;
+        fmt::print ("# Start reading sample file\n");
+        fflush (stdout);
 
-    double t0 = seconds ();
-    double wct_t0 = wct_seconds ();
+        std::pair<std::vector<size_t>, std::vector<model_relation>> const sample = read_sample_file(sqside, C.sample.c_str(), to_model);
 
-    threads.reserve(mt);
-    /* std::thread copies its arguments unless told otherwise: without
-     * std::cref, each thread got its own copy of the index ranges, of
-     * the special-q list and of the sample, which takes gigabytes and
-     * minutes per thread at record sizes. */
-    for(int i = 0 ; i < mt ; i++)
-        threads.emplace_back(worker, i, mt,
-                std::cref(Ind), std::cref(sample), std::cref(qs),
-                shrink_factor, dl, seed);
-    for(auto & t : threads)
-        t.join();
+        fmt::print ("# Done reading sample file\n");
+        fflush (stdout);
 
+        std::vector<std::vector<index_t>> qs;
 
-    t0 = seconds () - t0;
-    wct_t0 = wct_seconds () - wct_t0;
+        /* the indexranges contain the prime-to-index conversion functionality
+         * only if compsq holds. In the non-composite case, we fill qs[1]
+         * differently, because we don't want to 
+         */
+        virtual_qrange vq;
+        if (virt) {
+            vq.vn = vn.get();
+            vq.vk0 = vn->N(q0);
+            vq.vk1 = vn->N(q1);
+            vq.sqside = sqside;
+            fmt::print("# {} special-q (virtual numbering)\n", vq.vk1 - vq.vk0);
+        } else if (!compsq) {
+            qs.emplace_back(); /* 0 -- placeholder */
+            qs.emplace_back(); /* 1 */
 
-    /* print statistics */
+            /* jump-start in the renumber table, and enumerate the large primes
+             * from there.
+             */
+            index_t i = ren_table.index_from_p(q0, sqside);
+            renumber_t::const_iterator it(ren_table, i);
+            for( ; it != ren_table.end() && (*it).p < q1 ; ++it, ++i) {
+                if ((*it).side == sqside)
+                    qs[1].push_back(i);
+            }
+        } else {
+            /* In theory, this is overkill. We don't _really_ need the prime[]
+             * cache in the indexrange type. Except that the renumber
+             * "traditional" format has expensive *_from_index lookups, and
+             * that would get in the way if we want to do away with
+             * indexrange::prime[]. Also, we don't have bidirectional iterators
+             * on the renumber table, so it's not really practical to use only
+             * the renumber table.
+             */
+            qs = Ind[sqside].all_composites(q0, q1, qfac_min, qfac_max);
+        }
 
-    fmt::print ("# Output {} relations in {:.2f}s cpu ({:.0f} rels/s)\n",
-            rels_printed, t0, double_ratio(rels_printed, t0));
-    fmt::print ("# Output {} relations in {:.2f}s wct ({:.0f} rels/s)\n",
-            rels_printed, wct_t0, double_ratio(rels_printed, wct_t0));
+        std::ofstream out;
+        if (!C.output.empty()) {
+            out.open(C.output);
+            if (!out)
+                throw cado::error("cannot write to {}", C.output);
+        }
+        std::ostream & os = C.output.empty() ? std::cout : out;
+
+        std::vector<std::thread> threads;
+
+        double t0 = seconds ();
+        double wct_t0 = wct_seconds ();
+        rels_printed = 0;
+
+        threads.reserve(mt);
+        /* std::thread copies its arguments unless told otherwise: without
+         * std::cref, each thread got its own copy of the index ranges, of
+         * the special-q list and of the sample, which takes gigabytes and
+         * minutes per thread at record sizes. */
+        for(int i = 0 ; i < mt ; i++)
+            threads.emplace_back(worker, i, mt, std::ref(os),
+                    std::cref(Ind), std::cref(sample), std::cref(qs),
+                    std::cref(vq), shrink_factor, dl, seed);
+        for(auto & t : threads)
+            t.join();
+
+        if (!C.output.empty()) {
+            out.close();
+            if (!out)
+                throw cado::error("error writing {}", C.output);
+        }
+
+        t0 = seconds () - t0;
+        wct_t0 = wct_seconds () - wct_t0;
+
+        /* print statistics */
+
+        fmt::print ("# Output {} relations in {:.2f}s cpu ({:.0f} rels/s)\n",
+                rels_printed, t0, double_ratio(rels_printed, t0));
+        fmt::print ("# Output {} relations in {:.2f}s wct ({:.0f} rels/s)\n",
+                rels_printed, wct_t0, double_ratio(rels_printed, wct_t0));
+        if (!C.output.empty())
+            fmt::print ("# q in [{}, {}), sample {}: {} relations to {}\n",
+                    q0, q1, C.sample, rels_printed, C.output);
+        fflush (stdout);
+    }
 
     return 0;
 }

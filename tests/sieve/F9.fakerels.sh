@@ -45,4 +45,32 @@ if [ "$nfake" != "$nfake_exp" ] ; then
     exit 1
 fi
 
+# The same q range through -chunks gives the same relations.
+echo "1000000 1001000 $TMPSAMPLE $WORKDIR/cadotest.fakerel.chunk" > "$WORKDIR/cadotest.fakerel.chunks"
+cmd="${FAKERELS} -poly ${SRCDIR}/parameters/polynomials/F9.poly \
+    -lpb0 23 -lpb1 23 -sqside 0 \
+    -renumber $TMPRENUMBER -chunks $WORKDIR/cadotest.fakerel.chunks"
+echo $cmd
+$cmd > /dev/null
+nfake=`grep -c "^[^#]" "$WORKDIR/cadotest.fakerel.chunk"`
+nfake=`echo $nfake`
+if [ "$nfake" != "$nfake_exp" ] ; then
+    echo "Wrong number of fake relations with -chunks ($nfake, expected $nfake_exp)"
+    exit 1
+fi
+
+# Without the renumber table: the special-q side has one ideal per
+# prime, so -virtual has the same special-q, and draws the same numbers
+# of relations.
+cmd="${FAKERELS} -poly ${SRCDIR}/parameters/polynomials/F9.poly \
+    -lpb0 23 -lpb1 23 -q0 1000000 -q1 1001000 -sqside 0 \
+    -virtual -sample $TMPSAMPLE"
+echo $cmd
+nfake=`$cmd | grep -c "^[^#]"`
+nfake=`echo $nfake`
+if [ "$nfake" != "$nfake_exp" ] ; then
+    echo "Wrong number of fake relations with -virtual ($nfake, expected $nfake_exp)"
+    exit 1
+fi
+
 exit 0
