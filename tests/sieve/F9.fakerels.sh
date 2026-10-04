@@ -80,6 +80,39 @@ if [ "$ncommon" != 0 ] ; then
     exit 1
 fi
 
+# Composite special-q: each relation must carry the ideals of its
+# special-q (two primes in [qfac-min, qfac-max] whose product is in the
+# q range). They used to get positions in the list of the ideals of that
+# side instead of their indices in the table.
+cmd="${FAKERELS} -poly ${SRCDIR}/parameters/polynomials/F9.poly \
+    -lpb0 23 -lpb1 23 -q0 1000000 -q1 1001000 -sqside 0 \
+    -renumber $TMPRENUMBER -sample $TMPSAMPLE \
+    -allow-compsq -qfac-min 400 -qfac-max 3000"
+echo $cmd
+$cmd > "$WORKDIR/cadotest.fakerel.compsq"
+"${CADO_NFS_BINARY_DIR}/misc/debug_renumber" -poly ${SRCDIR}/parameters/polynomials/F9.poly \
+    -renumber $TMPRENUMBER > "$WORKDIR/cadotest.fakerel.table" 2>&1
+python3 - "$WORKDIR/cadotest.fakerel.table" "$WORKDIR/cadotest.fakerel.compsq" <<'PY'
+import sys, re
+side, prime = {}, {}
+for l in open(sys.argv[1]):
+    m = re.match(r"i=0x([0-9a-f]+) .* p=0x([0-9a-f]+) .*side (\d)", l)
+    if m:
+        i = int(m[1], 16)
+        prime[i], side[i] = int(m[2], 16), int(m[3])
+n = bad = 0
+for l in open(sys.argv[2]):
+    if l.startswith("#"):
+        continue
+    ids = [int(x, 16) for x in re.split("[,:]", l.strip())[2:] if x]
+    ps = sorted({prime[i] for i in ids if side[i] == 0 and 400 <= prime[i] <= 3000})
+    n += 1
+    if not any(1000000 <= a * b < 1001000 for k, a in enumerate(ps) for b in ps[k + 1:]):
+        bad += 1
+print(f"{n} relations with composite special-q, {bad} without their special-q")
+sys.exit(1 if n == 0 or bad else 0)
+PY
+
 # Without the renumber table: the special-q side has one ideal per
 # prime, so -virtual has the same special-q, and draws the same numbers
 # of relations.

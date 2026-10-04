@@ -891,6 +891,11 @@ static int main_(int argc, char const * argv[])
              * the renumber table.
              */
             qs = Ind[sqside].all_composites(q0, q1, qfac_min, qfac_max);
+            /* all_composites gives positions in the list of the ideals
+             * of that side; the relations want their indices */
+            for (auto & v : qs)
+                for (auto & x : v)
+                    x = Ind[sqside].ind[x];
         }
 
         std::ofstream out;
