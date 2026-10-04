@@ -29,6 +29,7 @@
 
 #include "cado_poly.hpp"
 #include "cxx_mpz.hpp"
+#include "gmp_aux.h"
 #include "fstream_maybe_compressed.hpp"
 #include "indexed_relation.hpp"
 #include "special-q.hpp"
@@ -612,11 +613,17 @@ static void worker(int tnum, int nt,
         std::pair<std::vector<size_t>, std::vector<model_relation>> const & sample,
         std::vector<std::vector<index_t>> const & qs,
         virtual_qrange const & vq,
-        double shrink_factor, int dl, unsigned long seed)
+        double shrink_factor, int dl, unsigned long seed, uint64_t q0)
 {
-    gmp_randstate_t buf;
-    gmp_randinit_default(buf);
-    gmp_randseed_ui(buf, seed + tnum);
+    cxx_gmp_randstate buf;
+    /* The stream must depend on the q range, not only on the thread:
+     * two runs (or two -chunks) that drew from the same sample with the
+     * same streams would print the same relations, up to the special-q,
+     * and these near-copies make the matrix look much easier to get
+     * than it is. The seed has 64 bits, which an unsigned long may not
+     * hold. */
+    uint64_t const s = seed + tnum + q0 * UINT64_C(0x9E3779B97F4A7C15);
+    gmp_randseed(buf, cxx_mpz(s));
     unsigned long ret = 0;
     if (vq.vn) {
         uint64_t const n = vq.vk1 - vq.vk0;
@@ -644,7 +651,6 @@ static void worker(int tnum, int nt,
                 dl, shrink_factor,
                 buf);
     }
-    gmp_randclear(buf);
     std::lock_guard<std::mutex> const dummy(io_mutex);
     rels_printed += ret;
 }
@@ -909,7 +915,7 @@ static int main_(int argc, char const * argv[])
         for(int i = 0 ; i < mt ; i++)
             threads.emplace_back(worker, i, mt, std::ref(os),
                     std::cref(Ind), std::cref(sample), std::cref(qs),
-                    std::cref(vq), shrink_factor, dl, seed);
+                    std::cref(vq), shrink_factor, dl, seed, q0);
         for(auto & t : threads)
             t.join();
 

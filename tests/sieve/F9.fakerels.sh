@@ -39,7 +39,7 @@ nfake=`$cmd | grep -c "^[^#]"`
 
 # remove leading spaces (for openbsd 5.3)
 nfake=`echo $nfake`
-nfake_exp=186
+nfake_exp=185
 if [ "$nfake" != "$nfake_exp" ] ; then
     echo "Wrong number of fake relations ($nfake, expected $nfake_exp)"
     exit 1
@@ -56,6 +56,27 @@ nfake=`grep -c "^[^#]" "$WORKDIR/cadotest.fakerel.chunk"`
 nfake=`echo $nfake`
 if [ "$nfake" != "$nfake_exp" ] ; then
     echo "Wrong number of fake relations with -chunks ($nfake, expected $nfake_exp)"
+    exit 1
+fi
+
+# Two chunks with the same sample must not draw the same relations
+# (they did when every chunk seeded its threads the same way: the
+# second chunk then printed copies of the first one's relations, up to
+# the special-q).
+echo "1000000 1001000 $TMPSAMPLE $WORKDIR/cadotest.fakerel.chunkA" > "$WORKDIR/cadotest.fakerel.chunks2"
+echo "1001000 1002000 $TMPSAMPLE $WORKDIR/cadotest.fakerel.chunkB" >> "$WORKDIR/cadotest.fakerel.chunks2"
+cmd="${FAKERELS} -poly ${SRCDIR}/parameters/polynomials/F9.poly \
+    -lpb0 23 -lpb1 23 -sqside 0 \
+    -renumber $TMPRENUMBER -chunks $WORKDIR/cadotest.fakerel.chunks2"
+echo $cmd
+$cmd > /dev/null
+for x in A B ; do
+    grep "^[^#]" "$WORKDIR/cadotest.fakerel.chunk$x" | cut -d: -f1 | LC_ALL=C sort > "$WORKDIR/cadotest.fakerel.ab$x"
+done
+ncommon=`LC_ALL=C comm -12 "$WORKDIR/cadotest.fakerel.abA" "$WORKDIR/cadotest.fakerel.abB" | wc -l`
+ncommon=`echo $ncommon`
+if [ "$ncommon" != 0 ] ; then
+    echo "Two chunks with the same sample share $ncommon relations"
     exit 1
 fi
 
