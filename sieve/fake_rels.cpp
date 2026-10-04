@@ -336,7 +336,8 @@ struct model_relation : public indexed_relation_byside {
 // static std::map<special_q, std::vector<model_relation> >
 static std::pair<std::vector<size_t>, std::vector<model_relation>>
 read_sample_file(int sqside, const char *filename,
-        std::function<model_relation(relation const &)> const & to_model)
+        std::function<model_relation(relation const &)> const & to_model,
+        bool keep_sq)
 {
     ifstream_maybe_compressed in(filename);
 
@@ -377,7 +378,8 @@ read_sample_file(int sqside, const char *filename,
             relation rel;
             std::istringstream(line) >> rel;
             if (current.empty() && batch_q) {
-                remove_special_q(rel, *batch_q);
+                if (!keep_sq)
+                    remove_special_q(rel, *batch_q);
                 sample[*batch_q].push_back(to_model(rel));
                 continue;
             }
@@ -412,7 +414,8 @@ read_sample_file(int sqside, const char *filename,
                     if (mpz_sgn(z) != 0)
                         continue;
                 }
-                remove_special_q(rel, Q);
+                if (!keep_sq)
+                    remove_special_q(rel, Q);
                 sample[Q].push_back(to_model(rel));
                 break;
             }
@@ -459,7 +462,9 @@ static unsigned long print_fake_rel_manyq(
 
     auto R = [buf](unsigned long n) { return u64_random(buf) % n; };
 
-    ASSERT_ALWAYS((qend - qbegin) % nq == 0);
+    /* nq == 0: each entry stands for a special-q that adds no ideal to
+     * the relations (composite special-q, see -chunks) */
+    ASSERT_ALWAYS(nq == 0 || (qend - qbegin) % nq == 0);
 
     /* Each thread writes its relations in chunks of about 1 MB, which
      * still shows progress. Writing after each special-q, as we used
@@ -476,6 +481,8 @@ static unsigned long print_fake_rel_manyq(
     for (auto it = qbegin ; it != qend ; ) {
         /* This is the part that will go in _all_ relations */
         std::vector<index_t> qpart;
+        if (nq == 0)
+            ++it;
         for(int n = nq ; n-- ; )
             qpart.push_back(*it++);
 
@@ -604,6 +611,10 @@ struct virtual_qrange {
     virtual_numbering const * vn = nullptr;
     uint64_t vk0 = 0, vk1 = 0;
     int sqside = 0;
+    /* composite special-q (a -chunks line with nsq): nsq special-q that
+     * add no ideal to the relations */
+    bool no_q = false;
+    uint64_t nsq = 0;
 };
 
 static void worker(int tnum, int nt,
@@ -622,10 +633,21 @@ static void worker(int tnum, int nt,
      * and these near-copies make the matrix look much easier to get
      * than it is. The seed has 64 bits, which an unsigned long may not
      * hold. */
-    uint64_t const s = seed + tnum + q0 * UINT64_C(0x9E3779B97F4A7C15);
+    uint64_t const s = seed + tnum + q0 * UINT64_C(0x9E3779B97F4A7C15)
+        + (vq.no_q ? UINT64_C(0x632BE59BD9B4E019) : 0);
     gmp_randseed(buf, cxx_mpz(s));
     unsigned long ret = 0;
-    if (vq.vn) {
+    if (vq.no_q) {
+        uint64_t const k0 = (tnum * vq.nsq) / nt;
+        uint64_t const k1 = ((tnum + 1) * vq.nsq) / nt;
+        std::vector<index_t> const block(1U << 16, 0);
+        for (uint64_t k = k0 ; k < k1 ; ) {
+            uint64_t const n = std::min<uint64_t>(k1 - k, block.size());
+            ret += print_fake_rel_manyq(os, block.begin(), block.begin() + n,
+                    0, sample, Ind, dl, shrink_factor, buf);
+            k += n;
+        }
+    } else if (vq.vn) {
         uint64_t const n = vq.vk1 - vq.vk0;
         uint64_t const k0 = vq.vk0 + (tnum * n) / nt;
         uint64_t const k1 = vq.vk0 + ((tnum + 1) * n) / nt;
@@ -664,10 +686,14 @@ static void declare_usage(cxx_param_list & pl)
     pl.declare_usage("q1", "upper bound of the qrange");
     pl.declare_usage("sqside", "side of the special-q");
     pl.declare_usage("sample", "file where to find a sample of relations");
-    pl.declare_usage("chunks", "file of lines \"q0 q1 sample output\": do"
-            " each of these q ranges, with its sample, into its own output"
+    pl.declare_usage("chunks", "file of lines \"q0 q1 sample output [nsq]\":"
+            " do each of these q ranges, with its sample, into its own output"
             " file, in one run (instead of -q0, -q1, -sample; the renumber"
-            " table is then read once)");
+            " table is then read once). With nsq, the special-q of that line"
+            " are composite, made of factor base primes (-allow-compsq in"
+            " las, with qfac-max below lim), and there are nsq of them: the"
+            " primes of the special-q stay in the sample relations, perturbed"
+            " as the other ideals, and no special-q ideal is added");
     pl.declare_usage("renumber", "renumber table");
     pl.declare_usage("virtual", "(switch) no renumber table: number the ideals"
             " by the count of primes below their norm (see virtual_numbering);"
@@ -741,6 +767,7 @@ static int main_(int argc, char const * argv[])
     struct chunk {
         uint64_t q0, q1;
         std::string sample, output;
+        uint64_t nsq = 0;
     };
     std::vector<chunk> chunks;
     if (const char * chunkfile = pl.lookup_old("chunks")) {
@@ -751,8 +778,10 @@ static int main_(int argc, char const * argv[])
             if (line.empty() || line[0] == '#')
                 continue;
             chunk c;
-            if (!(std::istringstream(line) >> c.q0 >> c.q1 >> c.sample >> c.output))
+            std::istringstream is(line);
+            if (!(is >> c.q0 >> c.q1 >> c.sample >> c.output))
                 pl.fail("Error: bad line in {}: {}", chunkfile, line);
+            is >> c.nsq;    /* optional: composite special-q */
             chunks.push_back(c);
         }
     } else {
@@ -850,7 +879,7 @@ static int main_(int argc, char const * argv[])
         fmt::print ("# Start reading sample file\n");
         fflush (stdout);
 
-        std::pair<std::vector<size_t>, std::vector<model_relation>> const sample = read_sample_file(sqside, C.sample.c_str(), to_model);
+        std::pair<std::vector<size_t>, std::vector<model_relation>> const sample = read_sample_file(sqside, C.sample.c_str(), to_model, C.nsq > 0);
 
         fmt::print ("# Done reading sample file\n");
         fflush (stdout);
@@ -862,7 +891,11 @@ static int main_(int argc, char const * argv[])
          * differently, because we don't want to 
          */
         virtual_qrange vq;
-        if (virt) {
+        if (C.nsq) {
+            vq.no_q = true;
+            vq.nsq = C.nsq;
+            fmt::print("# {} composite special-q, no special-q ideal\n", vq.nsq);
+        } else if (virt) {
             vq.vn = vn.get();
             vq.vk0 = vn->N(q0);
             vq.vk1 = vn->N(q1);
