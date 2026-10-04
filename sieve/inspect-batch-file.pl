@@ -49,8 +49,10 @@ for my $batchfile (@batchfiles) {
     defined($_=<F>) or die;
     chomp($_);
     my $L = $_;
-    printf "batch file corresponds to B=$B (2^%.1f) and L=$L (2^%.1f)\n",
-        log($B)/log(2), log($L)/log(2);
+    # B is 0 when that side is not sieved at all (lim = 0)
+    my $lg = sub { my $x = shift; $x > 0 ? sprintf("2^%.1f", log($x)/log(2)) : "0"; };
+    printf "batch file corresponds to B=$B (%s) and L=$L (%s)\n",
+        $lg->($B), $lg->($L);
     defined($_=<F>) or die;
     chomp($_);
     my @coeffs = split('', $_);
