@@ -387,7 +387,7 @@ sieve2357<SIMDTYPE, ELEMTYPE>::sieve(SIMDTYPE * const sievearray, const size_t a
 
 template class patterns<uint8_t>;
 
-#if GNUC_VERSION_ATLEAST(6,1,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 /* https://gcc.gnu.org/bugzilla/show_bug.cgi?id=69884 */
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wignored-attributes"
@@ -403,6 +403,6 @@ template class sieve2357<__m256i, uint8_t>;
 #ifdef HAVE_ARM_NEON
 template class sieve2357<uint8x16_t, uint8_t>;
 #endif
-#if GNUC_VERSION_ATLEAST(6,1,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 #pragma GCC diagnostic pop
 #endif

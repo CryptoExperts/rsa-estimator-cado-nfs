@@ -24,13 +24,13 @@
 #include "verbose.hpp"
 
 using preferred_simd_type = sieve2357base::preferred_simd_type;
-#if GNUC_VERSION_ATLEAST(6,1,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 /* https://gcc.gnu.org/bugzilla/show_bug.cgi?id=69884 */
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wignored-attributes"
 #endif
 using preferred_sieve2357 = sieve2357<preferred_simd_type, uint8_t>;
-#if GNUC_VERSION_ATLEAST(6,1,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 #pragma GCC diagnostic pop
 #endif
 

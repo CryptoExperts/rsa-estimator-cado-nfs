@@ -460,16 +460,18 @@ u64arith_shrd (uint64_t *r, const uint64_t hi, const uint64_t lo,
    "X" constraint can be resolved even when r does not have an address, e.g.,
    when it is passed around in a register. It seems that "X" is assumed by
    gcc as possibly referring to an input, and since "X" matches anything,
-   that's probably a neccessary assumtion to make. */
-#if GNUC_VERSION_ATLEAST(4,4,0)
-#if GNUC_VERSION_ATLEAST(4,6,0)
+   that's probably a neccessary assumtion to make.
+
+   We need to guard for GENUINE_GNUC here, because clang and icx do not
+   implement -Wmaybe-uninitialized
+*/
+#ifdef PRAGMA_GCC_DIAGNOSTIC && defined(GENUINE_GNUC)
 #pragma GCC diagnostic push
-#endif
 #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
 #endif
   __asm__ ("# u64arith_shrd (*r=%0, hi=%1, lo=%2, i=%3)\n" : : 
            "X" (*r), "X" (hi), "X" (lo), "X" (i));
-#if GNUC_VERSION_ATLEAST(4,6,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC && defined(GENUINE_GNUC)
 #pragma GCC diagnostic pop
 #endif
 #endif
@@ -507,15 +509,13 @@ u64arith_shld (uint64_t *r, const uint64_t lo, const uint64_t hi,
 {
   ASSERT_EXPENSIVE (i < 64);
 #ifdef U64ARITH_VERBOSE_ASM
-#if GNUC_VERSION_ATLEAST(4,4,0)
-#if GNUC_VERSION_ATLEAST(4,6,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 #pragma GCC diagnostic push
-#endif
 #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
 #endif
   __asm__ ("# u64arith_shld (*r=%0, lo=%1, hi=%2, i=%3)\n" : : 
            "X" (*r), "X" (lo), "X" (hi), "X" (i));
-#if GNUC_VERSION_ATLEAST(4,6,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 #pragma GCC diagnostic pop
 #endif
 #endif

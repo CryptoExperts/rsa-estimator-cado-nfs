@@ -348,6 +348,17 @@ LEXLE3(__GNU_MP_VERSION,__GNU_MP_VERSION_MINOR,__GNU_MP_VERSION_PATCHLEVEL,(X),(
 #endif
 #endif  /* OMPI_VERSION_IS */
 
+#ifndef PRAGMA_GCC_DIAGNOSTIC
+#if defined(GENUINE_GNUC)
+#define PRAGMA_GCC_DIAGNOSTIC
+/* Despite the name, clang (and by extension icx) support #pragma GCC diagnostic,
+ * see https://releases.llvm.org/3.4/tools/clang/docs/UsersManual.html#controlling-diagnostics-via-pragmas.
+ * Note that icx presents itself as clang in macros.
+ */
+#elif CLANG_VERSION_ATLEAST(3,4,1)
+#define PRAGMA_GCC_DIAGNOSTIC
+#endif
+#endif /* PRAGMA_GCC_DIAGNOSTIC */
 
 #ifndef MAYBE_UNUSED
 #if GNUC_VERSION_ATLEAST(3,4,0)
