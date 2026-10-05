@@ -563,6 +563,11 @@ relation_is_duplicate(relation const& rel,
             prime_list.push_back(p);
         }
 
+        /* a relation lists p twice when p^2 divides its norm, but the
+         * special-q are squarefree */
+        std::ranges::sort(prime_list);
+        prime_list.erase(std::ranges::unique(prime_list).begin(), prime_list.end());
+
         /* FIXME: For hybrid special-q's, this must be changed! */
 
         for (auto const & sq : all_multiples(prime_list)) {
