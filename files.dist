@@ -1360,6 +1360,7 @@ tests/scripts/gdb/test_gdb_printers.gdb
 tests/scripts/gdb/test_gdb_printers_bwc.cpp
 tests/scripts/gdb/test_gdb_printers_bwc.gdb
 tests/sieve/CMakeLists.txt
+tests/sieve/F9.dupsup-hybrid.sh
 tests/sieve/F9.dupsup.sh
 tests/sieve/F9.fakerels.sh
 tests/sieve/F9.fb32.roots

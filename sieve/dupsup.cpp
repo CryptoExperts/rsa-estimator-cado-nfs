@@ -49,6 +49,8 @@ static void declare_usage(cxx_param_list & pl)
   pl.declare_usage("skew", "skewness");
   pl.declare_usage("dup-qmin", "lower limit of global q-range for 2-sided duplicate removal");
   pl.declare_usage("dup-qmax", "upper limit of global q-range for 2-sided duplicate removal");
+  pl.declare_usage("dup-qmax-prime", "with -allow-compsq: prime special-q beyond qfac-max were also sieved, from dup-qmin up to this bound (default: none)");
+  pl.declare_usage("dup-qmin-composite", "with -allow-compsq: lower limit of the composite special-q (default: dup-qmin)");
   pl.declare_usage("sqside", "side of special-q (default=1)");
   /* those are typical from las invocations, we wish to keep them
    * accepted */
@@ -163,8 +165,11 @@ static int main_ (int argc, char const * argv[])
              * Note that in particular, this mandates the use of the
              * -sync argument.
              */
-            if (las.dupqmin[doing.side] == ULONG_MAX)
+            if (las.dupqmin[doing.side] == ULONG_MAX) {
                 las.dupqmin[doing.side] = las.config_pool.base.sides[doing.side].lim;
+                if (las.dupqmin_composite[doing.side] == ULONG_MAX)
+                    las.dupqmin_composite[doing.side] = las.dupqmin[doing.side];
+            }
 
             continue;
         }

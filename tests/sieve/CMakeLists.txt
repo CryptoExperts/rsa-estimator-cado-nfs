@@ -612,6 +612,21 @@ cado_divert_test(F9_dupsup sublat_2
         APPEND_ENVIRONMENT las_I=11 SUBLAT=2
         )
 
+# A hybrid schedule: prime special-q, then composite ones above
+cado_define_test(F9_dupsup_hybrid
+        ENVIRONMENT
+            poly=${F9_poly}
+            fb1=${F9_roots}
+            LAS_BINARY=$<TARGET_FILE:las>
+            DUPSUP_BINARY=$<TARGET_FILE:dupsup>
+        PROVIDE_TEMPORARY_WDIR
+        SCRIPT
+            ${CMAKE_CURRENT_SOURCE_DIR}/F9.dupsup-hybrid.sh
+        TARGET_DEPENDENCIES las dupsup makefb
+        FIXTURES_REQUIRED F9.fb
+        TIMEOUT 120
+        )
+
 # Try fake relation generation
 cado_define_test(F9_fakereltest
     PROVIDE_TEMPORARY_WDIR

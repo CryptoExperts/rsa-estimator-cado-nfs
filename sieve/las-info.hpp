@@ -169,6 +169,11 @@ struct las_info : public las_parallel_desc, private NonCopyable {
 
     std::vector<unsigned long> dupqmin;   /* smallest q sieved, for dupsup */
     std::vector<unsigned long> dupqmax;   /* largest q sieved, for dupsup */
+    /* With composite special-q, a schedule may also have sieved prime
+     * special-q beyond qfac-max, in [dupqmin, dupqmax_prime); then the
+     * composite ones are in [dupqmin_composite, dupqmax). */
+    std::vector<unsigned long> dupqmax_prime;
+    std::vector<unsigned long> dupqmin_composite;
 
     /* nr_workspaces: number of bucket arrays per reservation array. 0
      * means "derive it from the number of threads". */

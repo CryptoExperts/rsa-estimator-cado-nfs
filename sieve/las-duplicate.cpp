@@ -454,7 +454,21 @@ sq_was_previously_sieved (las_info const & las, const uint64_t sq, int side, spe
     if (mpz_cmp_uint64(doing.p, sq) <= 0)
         return 0;
 
+    if (las.tree->todo->allow_composite_special_q())
+        return sq >= las.dupqmin_composite[side] && sq < las.dupqmax[side];
+
     return sq >= las.dupqmin[side] && sq < las.dupqmax[side];
+}
+
+/* With composite special-q: the prime special-q beyond qfac-max of a
+ * hybrid schedule (-dup-qmax-prime) */
+static int
+prime_sq_was_previously_sieved (las_info const & las, const uint64_t sq, int side, special_q const & doing)
+{
+    if (mpz_cmp_uint64(doing.p, sq) <= 0)
+        return 0;
+
+    return sq >= las.dupqmin[side] && sq < las.dupqmax_prime[side];
 }
 
 // Warning: this function works with side effects:
@@ -536,6 +550,8 @@ relation_is_duplicate(relation const& rel,
         // Step 1: prepare a list of potential special-q on this side.
         // They involve only prime factors within the allowed bounds
         std::vector<uint64_t> prime_list;
+        /* the prime special-q of a hybrid schedule */
+        std::vector<uint64_t> large_prime_list;
 
         for(unsigned int i = 0 ; i < rel.sides[side].size() ; i++) {
             uint64_t const p = mpz_get_uint64(rel.sides[side][i].p);
@@ -549,9 +565,11 @@ relation_is_duplicate(relation const& rel,
                 if ((p < las.dupqmin[side]) || (p >= las.dupqmax[side])) {
                     continue;
                 }
-            } else {
-                if (!las.tree->todo->is_in_qfac_range(p))
-                    continue;
+            } else if (!las.tree->todo->is_in_qfac_range(p)) {
+                if (p >= las.dupqmin[side] && p < las.dupqmax_prime[side]
+                        && !mpz_divisible_ui_p(mpz_poly_lc(las.cpoly[side]), p))
+                    large_prime_list.push_back(p);
+                continue;
             }
 
             /* projective primes are currently not allowed for composite
@@ -567,13 +585,21 @@ relation_is_duplicate(relation const& rel,
          * special-q are squarefree */
         std::ranges::sort(prime_list);
         prime_list.erase(std::ranges::unique(prime_list).begin(), prime_list.end());
+        std::ranges::sort(large_prime_list);
+        large_prime_list.erase(std::ranges::unique(large_prime_list).begin(), large_prime_list.end());
 
-        /* FIXME: For hybrid special-q's, this must be changed! */
-
+        std::vector<sq_with_fac> candidates;
         for (auto const & sq : all_multiples(prime_list)) {
             // keep sq only if it was sieved before [doing]
-            if (!sq_was_previously_sieved(las, sq.q, side, doing))
-                continue;
+            if (sq_was_previously_sieved(las, sq.q, side, doing))
+                candidates.push_back(sq);
+        }
+        for (auto const p : large_prime_list) {
+            if (prime_sq_was_previously_sieved(las, p, side, doing))
+                candidates.push_back({ .q = p, .facq = { p } });
+        }
+
+        for (auto const & sq : candidates) {
 
             // emulate sieving for the valid sq, and check if it finds our
             // relation.
