@@ -358,40 +358,43 @@ class Program(object, metaclass=InspectType):
       should map to an instance Toggle("v"), and "threads" should map to
       an instance Parameter("t")
 
+    NOTE: The tests below assume that `which ls` is one of /bin/ls or
+    /usr/bin/ls. This is usually the case, but obviously depends on
+    the testing machine.
     >>> p = Ls()
-    >>> p.make_command_line()
+    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
     '/bin/ls'
     >>> p = Ls(stdout='foo')
-    >>> p.make_command_line()
+    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
     '/bin/ls > foo'
     >>> p = Ls(stderr='foo')
-    >>> p.make_command_line()
+    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
     '/bin/ls 2> foo'
     >>> p = Ls(stdout='foo', stderr='bar')
-    >>> p.make_command_line()
+    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
     '/bin/ls > foo 2> bar'
     >>> p = Ls(stdout='foo', stderr='foo')
-    >>> p.make_command_line()
+    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
     '/bin/ls > foo 2>&1'
     >>> p = Ls(stdout='foo', append_stdout=True)
-    >>> p.make_command_line()
+    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
     '/bin/ls >> foo'
     >>> p = Ls(stderr='foo', append_stderr=True)
-    >>> p.make_command_line()
+    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
     '/bin/ls 2>> foo'
     >>> p = Ls(stdout='foo', append_stdout=True, stderr='bar',
     ...        append_stderr=True)
-    >>> p.make_command_line()
+    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
     '/bin/ls >> foo 2>> bar'
     >>> p = Ls(stdout='foo', append_stdout=True, stderr='foo',
     ...        append_stderr=True)
-    >>> p.make_command_line()
+    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
     '/bin/ls >> foo 2>&1'
     >>> p = Ls('foo', 'bar')
-    >>> p.make_command_line()
+    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
     '/bin/ls foo bar'
     >>> p = Ls('foo', 'bar', long = True)
-    >>> p.make_command_line()
+    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
     '/bin/ls -l foo bar'
     """
 
@@ -991,13 +994,13 @@ class FreeRel(Program):
     >>> p = FreeRel(poly="foo.poly", renumber="foo.renumber",
     ...             lpb0=1, lpb1=2, out="foo.freerel",
     ...             skip_check_binary_exists=True)
-    >>> p.make_command_line()
+    >>> p.make_command_line() # doctest: +NORMALIZE_WHITESPACE
     'sieve/freerel -poly foo.poly -renumber foo.renumber
     -lpb0 1 -lpb1 2 -out foo.freerel'
     >>> p = FreeRel(poly="foo.poly", renumber="foo.renumber",
     ...             lpb0=1, lpb1=2, out="foo.freerel", pmin=123, pmax=234,
     ...             skip_check_binary_exists=True)
-    >>> p.make_command_line()
+    >>> p.make_command_line() # doctest: +NORMALIZE_WHITESPACE
     'sieve/freerel -poly foo.poly -renumber foo.renumber
     -lpb0 1 -lpb1 2 -out foo.freerel -pmin 123 -pmax 234'
     """
