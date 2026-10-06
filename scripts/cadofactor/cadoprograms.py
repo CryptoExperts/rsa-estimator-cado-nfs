@@ -330,12 +330,6 @@ class ShaCache(object):
 shacache = {c: ShaCache(c) for c in 'sha1 sha256 sha3_256'.split()}
 
 
-if os.name == "nt":
-    defaultsuffix = ".exe"
-else:
-    defaultsuffix = ""
-
-
 class Program(object, metaclass=InspectType):
     """
     Base class that represents programs of the CADO suite
@@ -365,39 +359,39 @@ class Program(object, metaclass=InspectType):
       an instance Parameter("t")
 
     >>> p = Ls()
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
+    >>> p.make_command_line()
     '/bin/ls'
     >>> p = Ls(stdout='foo')
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
+    >>> p.make_command_line()
     '/bin/ls > foo'
     >>> p = Ls(stderr='foo')
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
+    >>> p.make_command_line()
     '/bin/ls 2> foo'
     >>> p = Ls(stdout='foo', stderr='bar')
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
+    >>> p.make_command_line()
     '/bin/ls > foo 2> bar'
     >>> p = Ls(stdout='foo', stderr='foo')
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
+    >>> p.make_command_line()
     '/bin/ls > foo 2>&1'
     >>> p = Ls(stdout='foo', append_stdout=True)
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
+    >>> p.make_command_line()
     '/bin/ls >> foo'
     >>> p = Ls(stderr='foo', append_stderr=True)
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
+    >>> p.make_command_line()
     '/bin/ls 2>> foo'
     >>> p = Ls(stdout='foo', append_stdout=True, stderr='bar',
     ...        append_stderr=True)
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
+    >>> p.make_command_line()
     '/bin/ls >> foo 2>> bar'
     >>> p = Ls(stdout='foo', append_stdout=True, stderr='foo',
     ...        append_stderr=True)
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
+    >>> p.make_command_line()
     '/bin/ls >> foo 2>&1'
     >>> p = Ls('foo', 'bar')
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
+    >>> p.make_command_line()
     '/bin/ls foo bar'
     >>> p = Ls('foo', 'bar', long = True)
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
+    >>> p.make_command_line()
     '/bin/ls -l foo bar'
     """
 
@@ -406,7 +400,7 @@ class Program(object, metaclass=InspectType):
     path = '.'
     subdir = ""
     lookup_PATH = False
-    paramnames = ("execpath", "execsubdir", "execbin", "execsuffix",
+    paramnames = ("execpath", "execsubdir", "execbin",
                   "runprefix")
 
     # These should be abstract properties, but we want to reference them
@@ -422,7 +416,7 @@ class Program(object, metaclass=InspectType):
     def __init__(self, options, stdin=None,
                  stdout=None, append_stdout=False, stderr=None,
                  append_stderr=False, background=False, execpath=None,
-                 execsubdir=None, execbin=None, execsuffix=defaultsuffix,
+                 execsubdir=None, execbin=None,
                  runprefix=None, lookup_PATH=None, skip_check_binary_exists=None):
         """
         Takes a dict of of command line options. Defaults are filled in
@@ -497,7 +491,7 @@ class Program(object, metaclass=InspectType):
 
         exec_search_successful = False
         subdir = str(execsubdir or self.subdir)
-        binary = str(execbin or self.binary) + execsuffix
+        binary = str(execbin or self.binary)
         self.suggest_subdir = dict()
         if self.lookup_PATH:
             lookupdirs = os.get_exec_path()
@@ -817,11 +811,11 @@ class Polyselect(Program):
     """
     >>> p = Polyselect(P=5, N=42, degree=4, verbose=True,
     ...                skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ", " ", 1)
+    >>> p.make_command_line()
     'polyselect/polyselect -P 5 -N 42 -degree 4 -v'
     >>> p = Polyselect(P=5, N=42, degree=4, verbose=True,
     ...                skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ", " ", 1)
+    >>> p.make_command_line()
     'polyselect/polyselect -P 5 -N 42 -degree 4 -v'
     """
     binary = "polyselect"
@@ -855,7 +849,7 @@ class PolyselectRopt(Program):
     """
     >>> p = PolyselectRopt(ropteffort=5, inputpolys="foo.polys",
     ...                    verbose=True, skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ", " ", 1)
+    >>> p.make_command_line()
     'polyselect/polyselect_ropt -v -inputpolys foo.polys -ropteffort 5'
     """
     binary = "polyselect_ropt"
@@ -970,11 +964,11 @@ class Alpha(Program):
 class MakeFB(Program):
     """
     >>> p = MakeFB(poly="foo.poly", lim=1, skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ", " ", 1)
+    >>> p.make_command_line()
     'sieve/makefb -poly foo.poly -lim 1'
     >>> p = MakeFB(poly="foo.poly", lim=1, maxbits=5,
     ...            stdout="foo.roots", skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ", " ", 1)
+    >>> p.make_command_line()
     'sieve/makefb -poly foo.poly -lim 1 -maxbits 5 > foo.roots'
     """
     binary = "makefb"
@@ -997,15 +991,13 @@ class FreeRel(Program):
     >>> p = FreeRel(poly="foo.poly", renumber="foo.renumber",
     ...             lpb0=1, lpb1=2, out="foo.freerel",
     ...             skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ",
-    ...                               " ", 1)  # doctest: +NORMALIZE_WHITESPACE
+    >>> p.make_command_line()
     'sieve/freerel -poly foo.poly -renumber foo.renumber
     -lpb0 1 -lpb1 2 -out foo.freerel'
     >>> p = FreeRel(poly="foo.poly", renumber="foo.renumber",
     ...             lpb0=1, lpb1=2, out="foo.freerel", pmin=123, pmax=234,
     ...             skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ",
-    ...                               " ", 1)  # doctest: +NORMALIZE_WHITESPACE
+    >>> p.make_command_line()
     'sieve/freerel -poly foo.poly -renumber foo.renumber
     -lpb0 1 -lpb1 2 -out foo.freerel -pmin 123 -pmax 234'
     """
@@ -1387,9 +1379,6 @@ class BWC(Program):
                  seed: ParameterEq() = None,
                  balancing_options: ParameterEq() = None,
                  **kwargs):
-        if os.name == "nt":
-            kwargs.setdefault("runprefix", "perl.exe")
-            kwargs.setdefault("execsuffix", "")
         super().__init__(locals(), **kwargs)
 
     def make_command_line(self, *args, **kwargs):
@@ -1572,8 +1561,6 @@ class CadoNFSClient(Program):
                  certsha1: DashParameter() = None,
                  wustatuscheck_interval: Parameter(prefix='--') = None,  # noqa
                  **kwargs):
-        if os.name == "nt":
-            kwargs.setdefault("runprefix", "python3.exe")
         super().__init__(locals(), **kwargs)
 
 
