@@ -401,8 +401,11 @@ class Program(object, metaclass=InspectType):
     '/bin/ls -l foo bar'
     """
 
+    # Either find an executable by a specific path, or
+    # look it up in $PATH. These two options are exclusive.
     path = '.'
     subdir = ""
+    lookup_PATH = False
     paramnames = ("execpath", "execsubdir", "execbin", "execsuffix",
                   "runprefix")
 
@@ -420,7 +423,7 @@ class Program(object, metaclass=InspectType):
                  stdout=None, append_stdout=False, stderr=None,
                  append_stderr=False, background=False, execpath=None,
                  execsubdir=None, execbin=None, execsuffix=defaultsuffix,
-                 runprefix=None, skip_check_binary_exists=None):
+                 runprefix=None, lookup_PATH=None, skip_check_binary_exists=None):
         """
         Takes a dict of of command line options. Defaults are filled in
         from the cadoparams.Parameters instance parameters.
@@ -484,23 +487,45 @@ class Program(object, metaclass=InspectType):
 
         # Look for location of the binary executable at __init__, to avoid
         # calling os.path.isfile() multiple times
-        path = str(execpath or self.path)
+
+        # Most other options have reasonable defaults in the explicit
+        # arguments. However there's no one size fits all default for
+        # lookup_PATH, so we have it be three way: None keeps the
+        # behavior of the specific program subclass, overrides go both ways.
+        self.lookup_PATH = bool(lookup_PATH) \
+            if not (lookup_PATH is None) else self.lookup_PATH
+
+        exec_search_successful = False
         subdir = str(execsubdir or self.subdir)
         binary = str(execbin or self.binary) + execsuffix
-        execfile = os.path.normpath(os.sep.join([path, binary]))
-        execsubfile = os.path.normpath(os.sep.join([path, subdir, binary]))
         self.suggest_subdir = dict()
-        if execsubfile != execfile and os.path.isfile(execsubfile):
-            self.execfile = execsubfile
-        elif os.path.isfile(execfile):
-            self.execfile = execfile
+        if self.lookup_PATH:
+            lookupdirs = os.get_exec_path()
+            for execdir in lookupdirs:
+                execfile = os.path.normpath(os.sep.join([execdir, binary]))
+                if(os.path.isfile(execfile)):
+                    self.execfile = execfile
+                    exec_search_successful = True
+                    break
         else:
+            path = str(execpath or self.path)
+            execfile = os.path.normpath(os.sep.join([path, binary]))
+            execsubfile = os.path.normpath(os.sep.join([path, subdir, binary]))
+            if execsubfile != execfile and os.path.isfile(execsubfile):
+                self.execfile = execsubfile
+                exec_search_successful = True
+            elif os.path.isfile(execfile):
+                self.execfile = execfile
+                exec_search_successful = True
+
+        if not exec_search_successful:
             self.execfile = os.sep.join([self.subdir, binary])
             if not skip_check_binary_exists:
                 # Raising an exception here makes it impossible to run
                 # doctests for each Program subclass
                 raise Exception(f"Binary executable file {binary} not found"
                                 " (did you run \"make\" ?)")
+
         self.suggest_subdir[self.execfile] = subdir
 
     @classmethod
@@ -1555,7 +1580,7 @@ class CadoNFSClient(Program):
 class SSH(Program):
     binary = "ssh"
     name = binary
-    path = "/usr/bin"
+    lookup_PATH = True
 
     def __init__(self,
                  host: PositionalParameter(),
@@ -1574,7 +1599,7 @@ class SSH(Program):
 class RSync(Program):
     binary = "rsync"
     name = binary
-    path = "/usr/bin"
+    lookup_PATH = True
 
     def __init__(self,
                  sourcefile: PositionalParameter(),
@@ -1586,7 +1611,7 @@ class RSync(Program):
 class Ls(Program):
     binary = "ls"
     name = binary
-    path = "/bin"
+    lookup_PATH = True
 
     def __init__(self,
                  *args: PositionalParameter(),
@@ -1598,7 +1623,7 @@ class Ls(Program):
 class Kill(Program):
     binary = "kill"
     name = binary
-    path = "/bin"
+    lookup_PATH = True
 
     def __init__(self,
                  *args: PositionalParameter(),
