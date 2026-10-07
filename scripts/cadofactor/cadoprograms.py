@@ -362,40 +362,40 @@ class Program(object, metaclass=InspectType):
     /usr/bin/ls. This is usually the case, but obviously depends on
     the testing machine.
     >>> p = Ls()
-    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
-    '/bin/ls'
+    >>> p.make_command_line()
+    'ls'
     >>> p = Ls(stdout='foo')
-    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
-    '/bin/ls > foo'
+    >>> p.make_command_line()
+    'ls > foo'
     >>> p = Ls(stderr='foo')
-    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
-    '/bin/ls 2> foo'
+    >>> p.make_command_line()
+    'ls 2> foo'
     >>> p = Ls(stdout='foo', stderr='bar')
-    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
-    '/bin/ls > foo 2> bar'
+    >>> p.make_command_line()
+    'ls > foo 2> bar'
     >>> p = Ls(stdout='foo', stderr='foo')
-    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
-    '/bin/ls > foo 2>&1'
+    >>> p.make_command_line()
+    'ls > foo 2>&1'
     >>> p = Ls(stdout='foo', append_stdout=True)
-    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
-    '/bin/ls >> foo'
+    >>> p.make_command_line()
+    'ls >> foo'
     >>> p = Ls(stderr='foo', append_stderr=True)
-    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
-    '/bin/ls 2>> foo'
+    >>> p.make_command_line()
+    'ls 2>> foo'
     >>> p = Ls(stdout='foo', append_stdout=True, stderr='bar',
     ...        append_stderr=True)
-    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
-    '/bin/ls >> foo 2>> bar'
+    >>> p.make_command_line()
+    'ls >> foo 2>> bar'
     >>> p = Ls(stdout='foo', append_stdout=True, stderr='foo',
     ...        append_stderr=True)
-    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
-    '/bin/ls >> foo 2>&1'
+    >>> p.make_command_line()
+    'ls >> foo 2>&1'
     >>> p = Ls('foo', 'bar')
-    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
-    '/bin/ls foo bar'
+    >>> p.make_command_line()
+    'ls foo bar'
     >>> p = Ls('foo', 'bar', long = True)
-    >>> p.make_command_line().replace("/usr/bin", "/bin", 1)
-    '/bin/ls -l foo bar'
+    >>> p.make_command_line()
+    'ls -l foo bar'
     """
 
     # Either find an executable by a specific path, or
@@ -497,11 +497,18 @@ class Program(object, metaclass=InspectType):
         binary = str(execbin or self.binary)
         self.suggest_subdir = dict()
         if self.lookup_PATH:
+            # If this happens, it's probably an error on the programmer's part
+            if(len(subdir) > 0):
+                raise Exception("Specifying a subdirectory when searching in"
+                                "$PATH is unsupported.")
             lookupdirs = os.get_exec_path()
             for execdir in lookupdirs:
                 execfile = os.path.normpath(os.sep.join([execdir, binary]))
                 if(os.path.isfile(execfile)):
-                    self.execfile = execfile
+                    # Record binary instead of execfile, because we resolved
+                    # the binary on the local machine, whereas the command
+                    # might have to execute on a remote machine.
+                    self.execfile = binary
                     exec_search_successful = True
                     break
         else:
@@ -515,6 +522,10 @@ class Program(object, metaclass=InspectType):
                 self.execfile = execfile
                 exec_search_successful = True
 
+        # These tests are a bit misleading: we check that we found the binary
+        # on the local machine, yet we may be preparing a command for a
+        # remote client... Since we expect all of them to have a working cado
+        # installation, it does work.
         if not exec_search_successful:
             self.execfile = os.sep.join([self.subdir, binary])
             if not skip_check_binary_exists:
