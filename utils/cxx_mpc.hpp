@@ -213,16 +213,16 @@ struct cxx_mpc {
     */
 };
 
-#if GNUC_VERSION_ATLEAST(4, 3, 0)
+#ifdef ATTRIBUTE_ERROR
 extern void mpc_init(cxx_mpc & pl)
-    __attribute__((error("mpc_init must not be called on a mpc reference -- "
-                         "it is the caller's business (via a ctor)")));
+    ATTRIBUTE_ERROR("mpc_init must not be called on a mpc reference -- "
+                    "it is the caller's business (via a ctor)");
 extern void mpc_init2(cxx_mpc & pl, mpfr_prec_t)
-    __attribute__((error("mpc_init must not be called on a mpc reference -- "
-                         "it is the caller's business (via a ctor)")));
+    ATTRIBUTE_ERROR("mpc_init must not be called on a mpc reference -- "
+                    "it is the caller's business (via a ctor)");
 extern void mpc_clear(cxx_mpc & pl)
-    __attribute__((error("mpc_clear must not be called on a mpc reference -- "
-                         "it is the caller's business (via a dtor)")));
+    ATTRIBUTE_ERROR("mpc_clear must not be called on a mpc reference -- "
+                    "it is the caller's business (via a dtor)");
 #endif
 
 std::ostream & operator<<(std::ostream & os, cxx_mpc const & x);

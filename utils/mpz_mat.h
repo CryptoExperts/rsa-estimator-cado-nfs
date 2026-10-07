@@ -280,10 +280,12 @@ struct cxx_mpz_mat {
     mpz_ptr operator ()(unsigned int i, unsigned int j) { return mpz_mat_entry(x, i, j); }
     mpz_srcptr operator ()(unsigned int i, unsigned int j) const { return mpz_mat_entry_const(x, i, j); }
 };
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void mpz_mat_init(cxx_mpz_mat & pl, unsigned int, unsigned int) __attribute__((error("mpz_mat_init must not be called on a mpz_mat reference -- it is the caller's business (via a ctor)")));
-extern void mpz_mat_clear(cxx_mpz_mat & pl) __attribute__((error("mpz_mat_clear must not be called on a mpz_mat reference -- it is the caller's business (via a dtor)")));
+
+#ifdef ATTRIBUTE_ERROR
+extern void mpz_mat_init(cxx_mpz_mat & pl, unsigned int, unsigned int) ATTRIBUTE_ERROR("mpz_mat_init must not be called on a mpz_mat reference -- it is the caller's business (via a ctor)");
+extern void mpz_mat_clear(cxx_mpz_mat & pl) ATTRIBUTE_ERROR("mpz_mat_clear must not be called on a mpz_mat reference -- it is the caller's business (via a dtor)");
 #endif
+
 struct cxx_mpq_mat {
     using cxx_coeff_type = cxx_mpq;
     mpq_mat x;

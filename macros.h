@@ -429,6 +429,19 @@ LEXLE3(__GNU_MP_VERSION,__GNU_MP_VERSION_MINOR,__GNU_MP_VERSION_PATCHLEVEL,(X),(
 #endif
 #endif
 
+/* If it is not supported, do not define ATTRIBUTE_ERROR.
+ * This avoids declaring error-ed functions as regular
+ * functions in case the compiler does not support it. */
+#ifndef ATTRIBUTE_ERROR
+#if GNUC_VERSION_ATLEAST(4,3,0)
+#define ATTRIBUTE_ERROR(msg) __attribute__ ((error(msg)))
+#elif defined(__clang__)
+#if __has_attribute(error)
+#define ATTRIBUTE_ERROR(msg) __attribute__((error(msg)))
+#endif
+#endif
+#endif /* ATTRIBUTE_ERROR */
+
 #ifndef ATTRIBUTE_ARTIFICIAL
 #if GNUC_VERSION_ATLEAST(4,3,0)
 #define ATTRIBUTE_ARTIFICIAL __attribute__ ((__artificial__))

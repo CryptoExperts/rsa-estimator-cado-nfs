@@ -228,16 +228,16 @@ struct cxx_mpfr {
     };
 };
 
-#if GNUC_VERSION_ATLEAST(4, 3, 0)
+#ifdef ATTRIBUTE_ERROR
 extern void mpfr_init(cxx_mpfr & pl)
-    __attribute__((error("mpfr_init must not be called on a mpfr reference -- "
-                         "it is the caller's business (via a ctor)")));
+    ATTRIBUTE_ERROR("mpfr_init must not be called on a mpfr reference -- "
+                    "it is the caller's business (via a ctor)");
 extern void mpfr_init2(cxx_mpfr & pl, mpfr_prec_t)
-    __attribute__((error("mpfr_init must not be called on a mpfr reference -- "
-                         "it is the caller's business (via a ctor)")));
+    ATTRIBUTE_ERROR("mpfr_init must not be called on a mpfr reference -- "
+                    "it is the caller's business (via a ctor)");
 extern void mpfr_clear(cxx_mpfr & pl)
-    __attribute__((error("mpfr_clear must not be called on a mpfr reference -- "
-                         "it is the caller's business (via a dtor)")));
+    ATTRIBUTE_ERROR("mpfr_clear must not be called on a mpfr reference -- "
+                    "it is the caller's business (via a dtor)");
 #endif
 
 std::ostream & operator<<(std::ostream & os, cxx_mpfr const & x);
