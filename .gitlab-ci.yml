@@ -542,6 +542,19 @@ checks on osx system:
     - *checks-script
   <<: *checks-junit-report
  
+checks on osx system with apple clang:
+  <<: *common-template
+  stage: early
+  variables:
+    CADO_NFS_NIX_FILE: shell-nocc.nix
+  tags:
+    - osx
+  before_script:
+    - ci/ci/00-prepare-shell.sh
+  script:
+    - *checks-script
+  <<: *checks-junit-report
+ 
 checks on freebsd14.5 system with clang:
   <<: *common-template
   stage: thorough
