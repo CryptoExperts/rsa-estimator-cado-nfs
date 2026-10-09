@@ -329,3 +329,28 @@
    ...
    fun:*get_fd_to_pid*
 }
+
+# mpz_ui_sub(w, u, v) with v == 0 reads the limb of v, which need not
+# have been written (a copy of a zero allocates one), and masks it out
+# with & -SIZ(v): the result does not depend on it, but memcheck reports
+# the read, and then the result as undefined where test_cxx_mpz
+# compares it.
+{
+   gmp_ui_sub_reads_the_unused_limb_of_a_zero
+   Memcheck:Cond
+   fun:__gmpz_ui_sub
+}
+{
+   gmp_ui_sub_unused_limb_then_cmp_cond
+   Memcheck:Cond
+   fun:__gmpz_cmp
+   ...
+   fun:_Z18check_left_operand*
+}
+{
+   gmp_ui_sub_unused_limb_then_cmp_value
+   Memcheck:Value8
+   fun:__gmpz_cmp
+   ...
+   fun:_Z18check_left_operand*
+}

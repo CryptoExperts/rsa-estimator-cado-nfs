@@ -111,7 +111,7 @@ void search_survivors_in_line(
 #ifdef HAVE_SSE2
 /* j, i0 and i1 are sublattice coordinates; the real coordinates are
  * ii = sublat.m*(i0+x) + sublat.i0 and jj = sublat.m*j + sublat.j0, and
- * sublat.m == 0 means no sublattices, in which case the two coincide. */
+ * sublat.m == 1 means no sublattices, in which case the two coincide. */
 void search_survivors_in_line_sse2(unsigned char * const SS[2],
         const unsigned char bound[2],
         unsigned int j, int i0, int i1,

@@ -60,6 +60,8 @@ void las_info::configure(cxx_param_list & pl)
     pl.declare_usage("dup", "suppress duplicate relations");
     pl.declare_usage("dup-qmin", "lower limit of global q-range for 2-sided duplicate removal");
     pl.declare_usage("dup-qmax", "upper limit of global q-range for 2-sided duplicate removal");
+    pl.declare_usage("dup-qmax-prime", "with -allow-compsq: prime special-q beyond qfac-max were also sieved, from dup-qmin up to this bound (default: none)");
+    pl.declare_usage("dup-qmin-composite", "with -allow-compsq: lower limit of the composite special-q (default: dup-qmin)");
     pl.configure_switch("-dup");
 
     pl.declare_usage("nr-workspaces", "Number of bucket arrays per reservation array (default: one per thread, plus two)");
@@ -163,6 +165,17 @@ las_info::las_info(cxx_param_list & pl, Algo)
         }
         /* The command-line value 0 also means ULONG_MAX */
         for (auto & x : dupqmin) if (x == 0) x = ULONG_MAX;
+    }
+    dupqmax_prime.assign(nsides, 0);
+    dupqmin_composite = dupqmin;
+    if (suppress_duplicates) {
+        std::vector<unsigned long> v;
+        if (pl.parse_per_side("dup-qmax-prime", v, nsides, 0UL))
+            dupqmax_prime = v;
+        if (pl.parse_per_side("dup-qmin-composite", v, nsides, ULONG_MAX))
+            dupqmin_composite = v;
+        /* as for dup-qmin, 0 means no special-q on that side */
+        for (auto & x : dupqmin_composite) if (x == 0) x = ULONG_MAX;
     }
 
     /* }}} */

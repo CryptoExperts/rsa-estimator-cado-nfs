@@ -102,6 +102,7 @@ def process_strategy0(file):
     Jx=0
     plist0=[]
     for line in file:
+        # las output: see sieve/las-special-markers.hpp
         for foo in re.finditer("^# Sieving side-(\d) q=\d+; rho=\d+; a0=(-?\d+); b0=(-?\d+); a1=(-?\d+); b1=(-?\d+); I=(\d+); J=(\d+);$", line):
             side=int(foo.groups()[0])
             assert sqside is None or sqside == side
