@@ -829,6 +829,15 @@ cado_define_test(test-reduce-plattice.cpp LIBRARIES utils ARGUMENTS
     )
 cado_divert_test(test-reduce-plattice seed APPEND_ARGUMENTS -seed 1)
 
+cado_define_test(test-fb-slicing.cpp
+    ${PROJECT_SOURCE_DIR}/sieve/fb.cpp
+    ${PROJECT_SOURCE_DIR}/sieve/las-config.cpp
+    $<TARGET_OBJECTS:las_core_0>
+    ARGUMENTS
+        -poly ${PROJECT_SOURCE_DIR}/parameters/polynomials/F9.poly
+        -lim0 4194304 -lim1 4194304
+    LIBRARIES utils tests)
+
 cado_define_test(test-inline-polynomials-and-expressions
     PROGRAM
         $<TARGET_FILE:makefb>
