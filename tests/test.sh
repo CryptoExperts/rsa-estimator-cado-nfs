@@ -74,10 +74,10 @@ dotest() {
     if ! [ "$repeats" ] ; then
         dotest1 "$@"
     else
-        let i=0
+        i=0
         while [ $i -lt "$repeats" ] ; do
             dotest1 "$@"
-            let i+=1
+            i=$((i+1))
             echo "# $i ok"
         done
     fi
