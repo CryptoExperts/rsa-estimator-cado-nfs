@@ -268,7 +268,9 @@ tabular_strategy_t *generate_strategies_oneside(tabular_decomp const & init_tab,
     unsigned int const fbb = ceil (log2 ((double) (lim + 1)));
     unsigned int const lim_is_prime = 2 * fbb - 1;
 
-    ASSERT_ALWAYS(!init_tab.empty() == (r >= lim_is_prime));
+    /* fbb is rounded up, so a few sizes from lim_is_prime on may still
+     * have no decomposition: no two primes above lim fit in r bits. */
+    ASSERT_ALWAYS(init_tab.empty() || r >= lim_is_prime);
 
     /*
       In this case, r is already a prime number!
@@ -279,7 +281,7 @@ tabular_strategy_t *generate_strategies_oneside(tabular_decomp const & init_tab,
       fbb^2) or because the lenght of r is impossible (r<fbb).
       - |-> the probability is equal to 0.
     */
-    if (r < lim_is_prime) {
+    if (init_tab.empty()) {
 	strategy_t *st_zero = strategy_create();
 	strategy_add_fm(st_zero, zero);
 	strategy_set_time(st_zero, 0.0);
