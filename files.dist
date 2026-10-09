@@ -1479,6 +1479,7 @@ tests/sieve/strategies/utils_st/test_decomp.cpp
 tests/sieve/strategies/utils_st/test_fm.cpp
 tests/sieve/strategies/utils_st/test_strategy.cpp
 tests/sieve/test-fb-large-primes.cpp
+tests/sieve/test-fb-slicing.cpp
 tests/sieve/test-reduce-plattice.cpp
 tests/sieve/test-sieve2357.cpp
 tests/sieve/test-smallsieve-mock.hpp
