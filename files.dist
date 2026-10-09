@@ -946,6 +946,8 @@ scripts/scan-headers.py
 scripts/setup-venv.sh
 scripts/split.py
 scripts/version.sh
+shell-nocc.nix
+shell.nix
 sieve/CMakeLists.txt
 sieve/Makefile
 sieve/README.descent
