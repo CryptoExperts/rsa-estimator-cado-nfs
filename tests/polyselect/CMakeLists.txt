@@ -173,7 +173,6 @@ include(CMakeLists-nodist.txt OPTIONAL)
 
 cado_define_test(test_sopt PROGRAM
     $<TARGET_FILE:sopt>
-    -sopteffort 2
     NO_DEFAULT_RUN
     SHA1_ON_REGEXP_LINES "^[^#]"
     TARGET_DEPENDENCIES sopt
@@ -184,6 +183,7 @@ cado_define_test(test_sopt PROGRAM
 
 cado_divert_test(test_sopt 1
     APPEND_ARGUMENTS
+    -sopteffort 2
     -inputpolys ${CMAKE_CURRENT_SOURCE_DIR}/sopt.input1.txt
     # EXPECT_SHA1 465209edaa2c8bbad4e7254a7d6fcf2f121a71b8
     # the sha1 above is when skewness is limited to 10 bits of precision.
@@ -193,6 +193,9 @@ cado_divert_test(test_sopt 1
 )
 cado_divert_test(test_sopt 2
     APPEND_ARGUMENTS
+    # sopteffort 2 takes more than 30s on a coverage build, and gives the
+    # same output as 0 on this input.
+    -sopteffort 1
     -inputpolys ${CMAKE_CURRENT_SOURCE_DIR}/sopt.input2.txt
     # EXPECT_SHA1 a3aadd110944689565adb70ae7456b69d8d97dbc
     # same as above
