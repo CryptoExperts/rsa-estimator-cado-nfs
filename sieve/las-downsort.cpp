@@ -188,7 +188,7 @@ struct downsort_object {
 
                 pool.add_task(
                         tg,
-                        [this, side, rank, bucket_index, m, has_short_above, has_long_above](worker_thread * worker, where_am_I && w) {
+                        [this, side, rank, bucket_index, m, toplevel](worker_thread * worker, where_am_I && w) {
                         nfs_work::side_data & wss(ws.sides[side]);
                         fb_factorbase::slicing const & fbs(*wss.fbs);
                         int const id = worker->rank();
@@ -208,12 +208,16 @@ struct downsort_object {
                         auto & BA_out =
                             wss.acquire_BA<LEVEL, my_longhint_t>(rank, m);
 
-                        if (has_short_above) {
-                            downsort<LEVEL + 1>(fbs, BA_out,
-                                    wss.bucket_arrays<LEVEL + 1, my_shorthint_t>()[rank],
-                                    bucket_index + m, taux.w);
+                        {
+                            bool const has_short_above = toplevel > LEVEL;
+                            if (has_short_above) {
+                                downsort<LEVEL + 1>(fbs, BA_out,
+                                        wss.bucket_arrays<LEVEL + 1, my_shorthint_t>()[rank],
+                                        bucket_index + m, taux.w);
+                            }
                         }
                         if constexpr (LEVEL + 2 <= MAX_TOPLEVEL) {
+                            bool const has_long_above = toplevel > LEVEL + 1;
                             if (has_long_above) {
                                 downsort<LEVEL + 1>(fbs, BA_out,
                                         wss.bucket_arrays<LEVEL + 1, my_longhint_t>()[rank],
