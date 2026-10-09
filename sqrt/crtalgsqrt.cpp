@@ -93,7 +93,6 @@
 #include "fmt/base.h"
 #include "fmt/std.h"
 
-#include "double_poly.h"
 #include "polynomial.hpp"
 
 #include "barrier.h"

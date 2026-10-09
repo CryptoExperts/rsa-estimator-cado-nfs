@@ -108,3 +108,15 @@ GNUC_VERSION(x,y,z)
 GNUC_VERSION_ATLEAST(x,y,z)
 GNUC_VERSION_ATMOST(x,y,z)
         Same for version >= x.y.z, or <= x.y.z
+
+ATTRIBUTE_ERROR(x)
+	Corresponds to GCC's __attribute__((error(x))). Use it to decorate a
+	function declaration. If that function ends up called (the compiler
+	may remove calls coming from dead code) then compilation will fail,
+	with message x. If ATTRIBUTE_ERROR is unsupported in a given
+	compilation, it is undefined. Usage should guard against this; for
+	instance one could write:
+		#ifdef ATTRIBUTE_ERROR
+		void strangeFoo(int x)
+			ATTRIBUTE_ERROR("Don't call strangeFoo on ints!");
+		#endif

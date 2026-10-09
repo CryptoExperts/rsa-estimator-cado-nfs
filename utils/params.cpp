@@ -502,10 +502,6 @@ void cxx_param_list::print_command_line(FILE * stream) const
 ...
 */
 
-#if GNUC_VERSION_ATLEAST(4,1,2) && GNUC_VERSION_ATMOST(4,2,2) \
-        && ! (__llvm__ || __clang__)
-        fmt::print(stream, "# WARNING: this version of GCC is known to miscompile CADO-NFS. See https://gitlab.inria.fr/cado-nfs/cado-nfs/-/issues/14490\n");
-#endif
 #endif
         fmt::print(stream, "# Compilation flags (C) " CFLAGS "\n");
         fmt::print(stream, "# Compilation flags (C++) " CXXFLAGS "\n");
