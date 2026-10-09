@@ -110,7 +110,7 @@ Required software tools
    - Apple Clang: the minimal required version is >= 16.0.0
    - Intel ICX: the minimal required version is >= 2023
  * GNU make and CMake (`cmake 3.18` or later) for building.
- * Python 3.8 or later is required, as well as a few fairly common
+ * Python 3.10.7 or later is required, as well as a few fairly common
    packages such as python3-requests and python3-flask. These are
    packaged with most software distributions, or alternatively you can
    install them via pip.  As a convenience means, we also provide the script
