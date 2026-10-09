@@ -597,6 +597,36 @@ cado_define_test(F9_dupsup
         TIMEOUT 60
         )
 
+# Several special-q, with the relations of las arranged as with several
+# subjobs (all banners first): dupsup used to take the last banner as the
+# special-q of every relation.
+cado_divert_test(F9_dupsup interleaved
+        APPEND_ENVIRONMENT nq=4 INTERLEAVE=1 DUPE_COUNT=66
+        )
+
+# The same under sublattices, where las -dup used to stop. With I=2^11 per
+# class, the region is the same as with I=2^12 without sublattices, and so
+# are the duplicates.
+cado_divert_test(F9_dupsup sublat_2
+        APPEND_ARGUMENTS -sublat 2
+        APPEND_ENVIRONMENT las_I=11 SUBLAT=2
+        )
+
+# A hybrid schedule: prime special-q, then composite ones above
+cado_define_test(F9_dupsup_hybrid
+        ENVIRONMENT
+            poly=${F9_poly}
+            fb1=${F9_roots}
+            LAS_BINARY=$<TARGET_FILE:las>
+            DUPSUP_BINARY=$<TARGET_FILE:dupsup>
+        PROVIDE_TEMPORARY_WDIR
+        SCRIPT
+            ${CMAKE_CURRENT_SOURCE_DIR}/F9.dupsup-hybrid.sh
+        TARGET_DEPENDENCIES las dupsup makefb
+        FIXTURES_REQUIRED F9.fb
+        TIMEOUT 120
+        )
+
 # Try fake relation generation
 cado_define_test(F9_fakereltest
     PROVIDE_TEMPORARY_WDIR
@@ -884,6 +914,9 @@ cado_define_test(test-reduce-plattice.cpp LIBRARIES utils ARGUMENTS
     -T
     )
 cado_divert_test(test-reduce-plattice seed APPEND_ARGUMENTS -seed 1)
+
+# the lines of las that other programs read back
+cado_define_test(test_special_markers.cpp LIBRARIES las_core_a utils)
 
 cado_define_test(test-fb-slicing.cpp
     ${PROJECT_SOURCE_DIR}/sieve/fb.cpp

@@ -31,6 +31,7 @@
 #include "misc.h"
 #include "params.hpp"
 #include "relation.hpp"
+#include "las-special-markers.hpp"
 #include "renumber.hpp"
 #include "timing.h"
 #include "typedefs.h"
@@ -207,12 +208,9 @@ read_sample_file(int sqside, const char *filename, renumber_t & ren_tab)
     int nbegin = 0, nend = 0, maxdepth = 0;
 
     for(std::string line ; std::getline(in, line) ; ) {
-        if (line.rfind("# Now sieving side-", 0) != std::string::npos) {
-            std::istringstream is(line.c_str() + 14);
-            special_q Q;
-            is >> Q;
-            if (!is)
-                throw cado::error("parse error at line: {}", line);
+        namespace markers = cado::special_markers;
+        if (auto const begin = markers::begin_special_q::parse(line)) {
+            special_q const & Q = begin->Q;
             ASSERT_ALWAYS(sqside == Q.side);
             sample[Q];  // auto-vivify
             if (current.insert(Q).second) {
@@ -220,15 +218,11 @@ read_sample_file(int sqside, const char *filename, renumber_t & ren_tab)
                 nbegin++;
                 maxdepth = std::max(maxdepth, nbegin - nend);
             }
-        } else if (line.rfind("# Time for side-", 0) != std::string::npos) {
+        } else if (auto const end = markers::end_special_q::parse(line)) {
             nend++;
-            for(auto & x : line) if (x == ':') x = ' ';
-            std::istringstream is(line.c_str() + 11);
-            special_q Q;
-            is >> Q;
-            if (!is)
-                throw cado::error("parse error at line: {}", line);
-            current.erase(Q);
+            current.erase(end->Q);
+        } else if (line.starts_with(markers::begin_special_q::prefix)) {
+            throw cado::error("parse error at line: {}", line);
         } else if (line[0] == '#') {
             continue;
         } else {
