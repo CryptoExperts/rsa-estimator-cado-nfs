@@ -893,7 +893,7 @@ std::string renumber_t::header_string_with_padding() const
      * fixed width, so the length of the line does not depend on it and
      * we can compute the one from the other.
      */
-    auto placement = [this](size_t off) {
+    auto placement = [](size_t off) {
         return fmt::format("{:016d} {} {}", off, sizeof(p_r_values_t),
                 std::endian::native == std::endian::little ? 'L' : 'B');
     };

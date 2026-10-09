@@ -5,6 +5,7 @@
 # are *NOT* recognized (by the fascist sanity check program).
 .clang-format
 .clang-tidy
+.gitignore
 .gitlab-ci.yml
 .gitmodules
 AUTHORS

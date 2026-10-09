@@ -909,7 +909,7 @@ cado_define_test(SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/test-matcache-heatmap.sh
 cado_define_test(test_bench_polmatmul
     PROGRAM
     $<TARGET_FILE:bench_polmatmul>
-    5000 4 4
+    --bench-time 0.002 5000 4 4
     TARGET_DEPENDENCIES bench_polmatmul TIMEOUT 40)
 
 #########################################################################
