@@ -197,7 +197,7 @@ fb_root_in_qlattice_31bits (const fbprime_t p, const fb_root_p1 R,
       if (UNLIKELY(!aux2))
 	{
 	  fprintf (stderr, "fb_root_in_qlattice_31bits(%" FBPRIME_FORMAT ", %"
-                   FBROOT_FORMAT ", %" PRIu32 "): Error, root %" PRIu32 "/%"
+                   PRIu64 ", %" PRIu32 "): Error, root %" PRIu32 "/%"
                    PRIu32 " in (i,j)-plane is projective\n", p, R.to_old_format(p), invp, u, v);
           ASSERT_ALWAYS(0);
 	}

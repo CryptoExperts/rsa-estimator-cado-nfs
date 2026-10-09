@@ -1180,6 +1180,19 @@ void small_sieve::do_pattern_sieve(where_am_I & w MAYBE_UNUSED)
 /* }}} */
 
 
+/* The start positions of the ordinary small sieve primes in a bucket
+ * region. ssdpos_many is empty when there are no such primes, as with a
+ * factor base that has no small primes on this side. */
+static std::vector<spos_t> const & ssdpos_of_region(
+        std::vector<std::vector<spos_t>> const & ssdpos_many,
+        int const bucket_relative_index)
+{
+    static std::vector<spos_t> const none;
+    if (ssdpos_many.empty())
+        return none;
+    return ssdpos_many[bucket_relative_index];
+}
+
 /* {{{ Normal small sieve */
 // Sieve small primes (up to p < bucket_thresh) of the factor base fb in the
 // next sieve region S.
@@ -1192,7 +1205,8 @@ las_small_sieve_data::sieve_small_bucket_region(
         sublat_runtime_t const & sl,
         where_am_I & w) const
 {
-    std::vector<spos_t> const & ssdpos = ssdpos_many[bucket_relative_index];
+    std::vector<spos_t> const & ssdpos =
+        ssdpos_of_region(ssdpos_many, bucket_relative_index);
     small_sieve SS(ssdpos, ssps, ssp, S, logI, N, sl);
     SS.do_pattern_sieve(w);
     SS.exceptional_sieve(w);
@@ -1223,7 +1237,8 @@ las_small_sieve_data::resieve_small_bucket_region(
         sublat_runtime_t const & sl,
         where_am_I & w MAYBE_UNUSED)
 {
-    std::vector<spos_t> const & ssdpos = ssdpos_many[bucket_relative_index];
+    std::vector<spos_t> const & ssdpos =
+        ssdpos_of_region(ssdpos_many, bucket_relative_index);
     SMALLSIEVE_COMMON_DEFS();
     small_sieve_base const C(logI, N, sl);
 

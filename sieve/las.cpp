@@ -52,8 +52,10 @@
 #include "las-downsort.hpp"
 #include "las-duplicate.hpp"
 #include "las-fill-in-buckets.hpp"
+#include "las-forwardtypes.hpp"
 #include "las-globals.hpp"
 #include "las-info.hpp"
+#include "las-memory.hpp"
 #include "las-multiobj-globals.hpp"
 #include "las-norms.hpp"
 #include "las-output.hpp"
@@ -99,7 +101,7 @@ static void configure_aliases(cxx_param_list & pl)
 {
     pl.configure_alias("log-bucket-region", "B");
     pl.configure_alias("log-bucket-region-step", "Bi");
-    pl.configure_alias("bucket-batch-size", "bbs");
+    pl.configure_alias("bucket-pass-log-updates", "bkpass");
     pl.configure_alias("nr-workspaces", "nw");
     las_output::configure_aliases(pl);
     tdict::configure_aliases(pl);
@@ -139,7 +141,10 @@ static void declare_usage(cxx_param_list & pl)/*{{{*/
     pl.declare_usage("sublat", "modulus for sublattice sieving");
 
     pl.declare_usage("log-bucket-region", "set bucket region to 2^x");
-    pl.declare_usage("log-bucket-region-step", "set the number of level-(n-1) buckets inside a level-n bucket to 2^x");
+    pl.declare_usage("log-bucket-region-step", "set the number of level-(n-1) buckets inside a level-n bucket to 2^x (default 8, or 12 with two bucket levels)");
+    pl.declare_usage("bucket-pass-log-updates", "fill the top-level buckets in windows sized so that each prime writes about 2^x updates per window (default 7; 0 = one pass over all buckets)");
+    pl.declare_usage("bucket-pass-ratio", "ratio between the primes that get two consecutive window sizes with -bucket-pass-log-updates (default 2)");
+    pl.declare_usage("bucket-pass-max-window", "cap the windows of -bucket-pass-log-updates at 2^x buckets (default -1: a quarter of the buckets when there are at least 2^15; 0: no cap)");
 
     siever_config::declare_usage<ALGO>(pl);
 
@@ -286,6 +291,19 @@ static size_t expected_memory_usage_per_binding_zone(siever_config const & sc,/*
     }
     return memory;
 }/*}}}*/
+/* What narrays bucket arrays that hold `bytes` of updates in total
+ * occupy: each has some slack at its end (see
+ * bucket_array_t::allocate_memory), and is rounded up to large pages.
+ * With many threads, there are many small arrays, and this is far from
+ * negligible. */
+static size_t bucket_arrays_footprint(double bytes, size_t narrays)/*{{{*/
+{
+    if (!narrays || bytes <= 0)
+        return 0;
+    size_t const per_array = bytes / narrays + (1 << 20);
+    return narrays * las_memory_accessor::physical_footprint(per_array);
+}/*}}}*/
+
 /* This does not count the footprint per binding zone */
 static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
         las_info const & las,
@@ -501,7 +519,8 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
                         fib_level, side, nprimes, nupdates,
                         fib_level, fib_level,
                         nba,
-                        size_disp(more = ms[fib_level] * nupdates * ss[fib_level]));
+                        size_disp(more = bucket_arrays_footprint(
+                                ms[fib_level] * nupdates * ss[fib_level], nba)));
                 memory += more;
             }
             if (use_precomputed_lattices) {
@@ -566,7 +585,8 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
                             level,
                             side, nupdates_D,
                             level, level,
-                            size_disp(more = ml[level] * nupdates_D * sl[level]));
+                            size_disp(more = bucket_arrays_footprint(
+                                    ml[level] * nupdates_D * sl[level], nba)));
                     memory += more;
                 }
                 {
@@ -598,6 +618,38 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
         }
     }
 
+    return memory;
+}/*}}}*/
+/* The small sieve start positions: one per region and per prime below
+ * the first threshold, for the regions of one level-2 bucket
+ * (2^LOG_BUCKET_REGION_step of them, or all the sieve area if it is
+ * smaller), plus w more, in two sets (the second is filled while pbr
+ * uses the first). See small_sieve_prepare_many_start_positions.
+ * siqs_pos_t has the same size as spos_t.
+ */
+static size_t expected_memory_usage_start_positions(siever_config const & sc,/*{{{*/
+        las_info const & las,
+        int print)
+{
+    int const hush = print ? 0 : 3;
+    size_t memory = 0;
+    size_t more;
+    for(int side = 0 ; side < las.cpoly.nsides() ; side++) {
+        if (!sc.sides[side].lim) continue;
+        size_t const nsmall = nprimes_interval(2,
+                sc.instantiate_thresholds(side).thresholds[0]);
+        size_t const nregions = std::min(
+                size_t(1) << LOG_BUCKET_REGION_step,
+                iceildiv(size_t(1) << sc.logA, BUCKET_REGIONS[1]));
+        int const v = sc.logI - LOG_BUCKET_REGION;
+        size_t const w = v > 0 ? size_t(1) << v : 1;
+        verbose_fmt_print(0, 3 + hush,
+                "# side {}: small sieve start positions"
+                " for {} primes in {} regions: {}\n",
+                side, nsmall, nregions + w,
+                size_disp(more = 2 * (nregions + w) * nsmall * sizeof(spos_t)));
+        memory += more;
+    }
     return memory;
 }/*}}}*/
 static size_t expected_memory_usage_per_subjob_worst_logI(siever_config const & sc0, las_info const & las, int nthreads, int print, bkmult_specifier const * hypothetical_bkmult = nullptr)/*{{{*/
@@ -638,6 +690,14 @@ static size_t expected_memory_usage_per_subjob_worst_logI(siever_config const & 
             max_memory = memory;
         }
     }
+    /* The start positions are allocated anew for each special-q, but
+     * what they take at the largest logI stays with the process, next
+     * to the bucket arrays of the logI that needs the most. */
+    sc.logI = logImax;
+    verbose_fmt_print(0, 3 + hush,
+            "# Expected memory usage per subjob for logI={},"
+            " small sieve start positions:\n", sc.logI);
+    max_memory += expected_memory_usage_start_positions(sc, las, print);
     if (logImin != logImax || main_output->verbose < 2 + hush)
         verbose_fmt_print(0, 0 + hush,
                 "# Expected memory use per subjob (max reached for logI={}):"
@@ -1450,7 +1510,24 @@ static int las_main (int argc0, char const * argv0[])/*{{{*/
     if (dlp_descent)
         pl.parse("grace-time-ratio", general_grace_time_ratio);
     pl.parse("log-bucket-region", LOG_BUCKET_REGION);
+    /* With two bucket levels, the level-1 primes are filled once per
+     * level-2 bucket, so that the size of a level-2 bucket is also the
+     * window of the level-1 fill. With the default step of 8, that is
+     * 256 level-1 buckets, over which the primes near bkthresh1 write a
+     * fraction of an update, and the fixed cost of each pass dominates.
+     * With a step of 12, two-level sieving costs about half as much with
+     * the RSA-240 and RSA-250 parameters. With three levels, level-3
+     * buckets would then be 2^40 positions, so the default stays there.
+     */
+    if (!pl.lookup_old("log-bucket-region-step")
+            && pl.lookup_old("bkthresh1") && !pl.lookup_old("bkthresh2"))
+        LOG_BUCKET_REGION_step = 12;
     pl.parse("log-bucket-region-step", LOG_BUCKET_REGION_step);
+    pl.parse("bucket-pass-log-updates", BUCKET_PASS_LOG_UPDATES);
+    pl.parse("bucket-pass-ratio", BUCKET_PASS_RATIO);
+    pl.parse("bucket-pass-max-window", BUCKET_PASS_MAX_LOG_WINDOW);
+    if (BUCKET_PASS_RATIO <= 1)
+        throw cado::error("-bucket-pass-ratio must be > 1");
     set_LOG_BUCKET_REGION();
 
     tdict::interpret_parameters(pl);

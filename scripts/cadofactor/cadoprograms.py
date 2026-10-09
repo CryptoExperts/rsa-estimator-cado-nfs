@@ -1,5 +1,4 @@
 import os
-import platform
 import abc
 import inspect
 import hashlib
@@ -415,7 +414,8 @@ class Program(object, metaclass=InspectType):
                  stdout=None, append_stdout=False, stderr=None,
                  append_stderr=False, background=False, execpath=None,
                  execsubdir=None, execbin=None,
-                 runprefix=None, lookup_PATH=None, skip_check_binary_exists=None):
+                 runprefix=None, lookup_PATH=None,
+                 skip_check_binary_exists=None):
         """
         Takes a dict of of command line options. Defaults are filled in
         from the cadoparams.Parameters instance parameters.
@@ -493,13 +493,13 @@ class Program(object, metaclass=InspectType):
         self.suggest_subdir = dict()
         if self.lookup_PATH:
             # If this happens, it's probably an error on the programmer's part
-            if(len(subdir) > 0):
+            if subdir:
                 raise Exception("Specifying a subdirectory when searching in"
                                 "$PATH is unsupported.")
             lookupdirs = os.get_exec_path()
             for execdir in lookupdirs:
                 execfile = os.path.normpath(os.sep.join([execdir, binary]))
-                if(os.path.isfile(execfile)):
+                if os.path.isfile(execfile):
                     # Record binary instead of execfile, because we resolved
                     # the binary on the local machine, whereas the command
                     # might have to execute on a remote machine.
