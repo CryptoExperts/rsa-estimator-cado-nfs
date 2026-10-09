@@ -868,9 +868,10 @@ cado_define_test(test_fb_root.cpp
 
 # root transform, p-lattice reduction and enumeration, against a direct
 # computation, for primes up to the top of the factor base range.
-cado_define_test(test-fb-large-primes.cpp LIBRARIES las_core_a utils)
-cado_divert_test(test-fb-large-primes I15 APPEND_ARGUMENTS -I 15 -J 65536 -ntests 50)
-cado_divert_test(test-fb-large-primes I17 APPEND_ARGUMENTS -I 17 -J 65536 -ntests 50)
+cado_define_test(test-fb-large-primes.cpp LIBRARIES las_core_a utils
+    ARGUMENTS -ntests 50)
+cado_divert_test(test-fb-large-primes I15 APPEND_ARGUMENTS -I 15 -J 65536)
+cado_divert_test(test-fb-large-primes I17 APPEND_ARGUMENTS -I 17 -J 65536)
 
 cado_define_test(test_batchinv.cpp LIBRARIES utils tests)
 
