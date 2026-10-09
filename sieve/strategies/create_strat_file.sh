@@ -170,13 +170,13 @@ echo "######## Strategies"
 mkdir -p res_precompt_st
 xmin=`echo "l($lim0*$lim0)/l(2)" | bc -l | cut -d "." -f 1`
 for r0 in `seq 0 $mfb0`; do
-    cmd="$GST -gst_r -lim0 $lim0 -lpb0 $lpb0 -r0 $r0 -ncurves 20 -in All_methods -decomp decomp/decomp_${lim0}_${x} -out res_precompt_st"
+    cmd="$GST -gst_r -lim0 $lim0 -lpb0 $lpb0 -r0 $r0 -ncurves 20 -in All_methods -decomp decomp/decomp_${lim0}_${r0} -out res_precompt_st"
     echo $cmd
     $cmd
 done
 xmin=`echo "l($lim1*$lim1)/l(2)" | bc -l | cut -d "." -f 1`
 for r0 in `seq 0 $mfb1`; do
-    cmd="$GST -gst_r -lim0 $lim1 -lpb0 $lpb1 -r0 $r0 -ncurves 20 -in All_methods -decomp decomp/decomp_${lim1}_${x} -out res_precompt_st"
+    cmd="$GST -gst_r -lim0 $lim1 -lpb0 $lpb1 -r0 $r0 -ncurves 20 -in All_methods -decomp decomp/decomp_${lim1}_${r0} -out res_precompt_st"
     echo $cmd
     $cmd
 done
