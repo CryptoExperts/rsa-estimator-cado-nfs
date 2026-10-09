@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <ios>
 #include <ostream>
 #include <sstream>
@@ -339,7 +340,6 @@ struct gf2_base
     {
         int w = 0;
         T const* tx = static_cast<T const*>(this);
-#if GNUC_VERSION_ATLEAST(3, 4, 0)
         const auto * xp =
           reinterpret_cast<const unsigned long*>(p.data());
         static_assert(!T::elt::is_constant_size ||
@@ -349,15 +349,10 @@ struct gf2_base
         // https://gcc.gnu.org/pipermail/gcc-patches/2020-September/553888.html
         for (size_t b = 0; b < tx->elt_stride() / (sizeof(unsigned long));
              b++) {
-            w += __builtin_popcountl(xp[b]);
+            // expands the same as __builtin_popcountl in compilers that
+            // support it, but is more portable.
+            w += std::popcount<unsigned long>(xp[b]);
         }
-#else
-        int tab[16] = { 0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4 };
-        uint8_t const* xp = reinterpret_cast<uint8_t const*>(p.data());
-        for (size_t b = 0; b < tx->elt_stride(); b++) {
-            w += tab[xp[b] & 15] + tab[xp[b] >> 4];
-        }
-#endif
         return w;
     }
 

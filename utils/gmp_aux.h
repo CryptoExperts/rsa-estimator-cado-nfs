@@ -252,9 +252,9 @@ struct cxx_gmp_randstate {
     gmp_randstate_srcptr operator->() const { return x; }
 };
 
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void gmp_randinit_default(cxx_gmp_randstate & pl) __attribute__((error("gmp_randinit_default must not be called on a cxx_gmp_randstate reference -- it is the caller's business (via a ctor)")));
-extern void gmp_randclear(cxx_gmp_randstate & pl) __attribute__((error("gmp_randclear must not be called on a cxx_gmp_randstate reference -- it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+extern void gmp_randinit_default(cxx_gmp_randstate & pl) ATTRIBUTE_ERROR("gmp_randinit_default must not be called on a cxx_gmp_randstate reference -- it is the caller's business (via a ctor)");
+extern void gmp_randclear(cxx_gmp_randstate & pl) ATTRIBUTE_ERROR("gmp_randclear must not be called on a cxx_gmp_randstate reference -- it is the caller's business (via a dtor)");
 #endif
 
 #endif

@@ -314,11 +314,6 @@ class Cado_NFS_toplevel(object):
             if first_attempt:
                 return int(first_attempt[0])
             return int(backquote("sysctl -n hw.ncpu")[0])
-        if platform.uname()[0] == "Windows":
-            # not clear whether it's physical or logical.
-            crap = backquote("wmic cpu get Caption")
-            return max(len(crap) - 1, 1)
-            # we don't believe mingw will support multithreading well.
         # this would work as well on linux and darwin, but pretty surely does
         # not count hyperthreading. Does not work on openbsd5.3
         return max(int(backquote("getconf _NPROCESSORS_ONLN")[0]), 1)
@@ -366,11 +361,6 @@ class Cado_NFS_toplevel(object):
             if first_attempt:
                 return int(first_attempt[0])
             return int(backquote("sysctl -n hw.ncpu")[0])
-        if platform.uname()[0] == "Windows":
-            # not clear whether it's physical or logical.
-            crap = backquote("wmic cpu get Caption")
-            return max(len(crap) - 1, 1)
-            # we don't believe mingw will support multithreading well.
         # this would work as well on linux and darwin, but pretty surely does
         # not count hyperthreading. Does not work on openbsd5.3
         return max(int(backquote("getconf _NPROCESSORS_ONLN")[0]), 1)

@@ -292,9 +292,15 @@ search_survivors_in_line1_sse2_oneside(unsigned char * SS,
     }
 }
 
+/* The four pattern-based functions below are only reached through
+ * "if constexpr (use_patterns)" branches, which are discarded when
+ * use_unsieve_patterns is false (the default). Hence [[maybe_unused]].
+ */
+
+
 /* This function assumes j % 3 == 0. It uses an SSE bound pattern where 
    i-coordinates with i % 3 == 0 are set to a bound of 0. */
-static void
+[[maybe_unused]] static void
 search_survivors_in_line3_sse2(unsigned char * const SS[2], 
         const unsigned char bound[2], 
         unsigned int j,
@@ -364,7 +370,7 @@ search_survivors_in_line3_sse2(unsigned char * const SS[2],
 
 /* This function assumes j % 3 == 0. It uses an SSE bound pattern where 
    i-coordinates with i % 3 == 0 are set to a bound of 0. */
-static void
+[[maybe_unused]] static void
 search_survivors_in_line3_sse2_oneside(unsigned char * const SS, 
         const unsigned char bound, 
         unsigned int j,
@@ -433,7 +439,7 @@ search_survivors_in_line3_sse2_oneside(unsigned char * const SS,
 /* This function assumes j % 3 != 0 and j % 5 == 0. It uses an SSE bound 
    pattern where i-coordinates with i % 5 == 0 are set to a bound of 0,
    and trial divides only by primes > 5. */
-static void
+[[maybe_unused]] static void
 search_survivors_in_line5_sse2(unsigned char * const SS[2], 
         const unsigned char bound[2],
         unsigned int j,
@@ -505,7 +511,7 @@ search_survivors_in_line5_sse2(unsigned char * const SS[2],
 /* This function assumes j % 3 != 0 and j % 5 == 0. It uses an SSE bound 
    pattern where i-coordinates with i % 5 == 0 are set to a bound of 0,
    and trial divides only by primes > 5. */
-static void
+[[maybe_unused]] static void
 search_survivors_in_line5_sse2_oneside(unsigned char * const SS, 
         const unsigned char bound,
         unsigned int j,
