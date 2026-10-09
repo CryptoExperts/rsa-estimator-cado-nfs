@@ -481,10 +481,8 @@ class imaginary_quadratic_cl_structure
         Exponent E(*this);
 
         cxx_mpz_factored::valuations v;
-        prime_info pi;
-        prime_info_init(pi);
 
-        for (unsigned long p = 2; p < B; p = getprime_mt(pi)) {
+        for (auto const p: prime_range(2, B)) {
             if (E.exponent == group_order) {
                 break; /* early abort if exponent is the group order */
             }
@@ -527,7 +525,6 @@ class imaginary_quadratic_cl_structure
         }
         E.exponent.remove_unused_primes();
 
-        prime_info_clear(pi);
         return E;
     }
 
