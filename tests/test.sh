@@ -90,7 +90,17 @@ else
     do_filter() { grep "$filter_regex" || : ; }
 fi
 
-got_sha1=$(dotest "$@" <"$stdin" | tee >(cat >&3) | do_filter | $SHA1BIN)
+# Not tee: the output goes to a file, which is printed when we exit
+# (also on failure or timeout), and checksummed from there. uutils' tee
+# (the default on recent Ubuntu) can panic when it does not get the pipe
+# sizes it asks for.
+output=$(mktemp "${TMPDIR:-/tmp}/cado-nfs-test.XXXXXXXX")
+show_output() { cat "$output" >&3 ; rm -f "$output" ; }
+trap show_output EXIT
+trap 'exit 1' INT TERM
+
+dotest "$@" <"$stdin" > "$output"
+got_sha1=$(do_filter < "$output" | $SHA1BIN)
 
 if ! [ "$expect_sha1" ] ; then
     # echo "========= $got_sha1 ========"
