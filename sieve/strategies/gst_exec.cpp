@@ -7,6 +7,7 @@
 
 #include <exception>
 #include <fstream>
+#include <memory>
 #include <string>
 
 #include "fmt/base.h"
@@ -26,6 +27,18 @@
 /************************************************************************/
 /*                            USAGE                                     */
 /************************************************************************/
+
+namespace {
+struct tabular_fm_deleter {
+    void operator()(tabular_fm_t * t) const { tabular_fm_free(t); }
+};
+struct fm_deleter {
+    void operator()(fm_t * t) const { fm_free(t); }
+};
+/* so that the tables are freed on every way out, errors included */
+using tabular_fm_ptr = std::unique_ptr<tabular_fm_t, tabular_fm_deleter>;
+using fm_ptr = std::unique_ptr<fm_t, fm_deleter>;
+} // namespace
 
 static void declare_usage(cxx_param_list & pl)
 {
@@ -259,27 +272,30 @@ static int gst(int argc, char const * argv[])
 
             FILE * file_in = fopen(name_file_in, "r");
             DIE_ERRNO_DIAG(!file_in, "fopen(%s)", name_file_in);
-            tabular_fm_t * c = tabular_fm_fscan(file_in);
+            tabular_fm_ptr const c(tabular_fm_fscan(file_in));
             ASSERT_ALWAYS(c);
             fclose(file_in);
 
-            tabular_fm_t * data_pp1_27 = extract_fm_method(c, PP1_27_METHOD, 0);
-            tabular_fm_t * data_pp1_65 = extract_fm_method(c, PP1_65_METHOD, 0);
+            tabular_fm_ptr const data_pp1_27(
+                extract_fm_method(c.get(), PP1_27_METHOD, 0));
+            tabular_fm_ptr const data_pp1_65(
+                extract_fm_method(c.get(), PP1_65_METHOD, 0));
 
-            tabular_fm_t * data_pm1 = extract_fm_method(c, PM1_METHOD, 0);
+            tabular_fm_ptr const data_pm1(
+                extract_fm_method(c.get(), PM1_METHOD, 0));
 
-            tabular_fm_t * data_ecm_m16 =
-                extract_fm_method(c, EC_METHOD, MONTY16);
+            tabular_fm_ptr const data_ecm_m16(
+                extract_fm_method(c.get(), EC_METHOD, MONTY16));
 
-            tabular_fm_t * data_ecm_m12 =
-                extract_fm_method(c, EC_METHOD, MONTY12);
+            tabular_fm_ptr const data_ecm_m12(
+                extract_fm_method(c.get(), EC_METHOD, MONTY12));
 
-            tabular_fm_t * data_ecm_b12 =
-                extract_fm_method(c, EC_METHOD, BRENT12);
+            tabular_fm_ptr const data_ecm_b12(
+                extract_fm_method(c.get(), EC_METHOD, BRENT12));
 
-            tabular_fm_t * data_pp1 = tabular_fm_create();
-            tabular_fm_concat(data_pp1, data_pp1_27);
-            tabular_fm_concat(data_pp1, data_pp1_65);
+            tabular_fm_ptr const data_pp1(tabular_fm_create());
+            tabular_fm_concat(data_pp1.get(), data_pp1_27.get());
+            tabular_fm_concat(data_pp1.get(), data_pp1_65.get());
 
             /* The code below indexes tab[0] of each of these tables, and
              * later on feeds them to the convex hull computation. A
@@ -289,11 +305,11 @@ static int gst(int argc, char const * argv[])
                 tabular_fm_t const * data;
                 char const * name;
             } const families[] = {
-                {data_pm1, "PM1"},
-                {data_pp1, "PP1-27 or PP1-65"},
-                {data_ecm_b12, "ECM-B12"},
-                {data_ecm_m12, "ECM-M12"},
-                {data_ecm_m16, "ECM-M16"},
+                {data_pm1.get(), "PM1"},
+                {data_pp1.get(), "PP1-27 or PP1-65"},
+                {data_ecm_b12.get(), "ECM-B12"},
+                {data_ecm_m12.get(), "ECM-M12"},
+                {data_ecm_m16.get(), "ECM-M16"},
             };
             for (auto const & f : families)
                 if (f.data->size == 0)
@@ -301,29 +317,29 @@ static int gst(int argc, char const * argv[])
                             name_file_in, f.name);
 
             // add zero method if doesn't exist!
-            fm_t * zero = fm_create();
+            fm_ptr const zero(fm_create());
             unsigned long method_zero[4] = {0, 0, 0, 0};
-            fm_set_method(zero, method_zero, 4);
+            fm_set_method(zero.get(), method_zero, 4);
 
             if (data_pm1->tab[0]->method[2] != 0) // B1=0
-                tabular_fm_add_fm(data_pm1, zero);
+                tabular_fm_add_fm(data_pm1.get(), zero.get());
             if (data_pp1->tab[0]->method[2] != 0) // B1=0
-                tabular_fm_add_fm(data_pp1, zero);
+                tabular_fm_add_fm(data_pp1.get(), zero.get());
             if (data_ecm_b12->tab[0]->method[2] != 0) // B1=0
-                tabular_fm_add_fm(data_ecm_b12, zero);
+                tabular_fm_add_fm(data_ecm_b12.get(), zero.get());
             if (data_ecm_m12->tab[0]->method[2] != 0) // B1=0
-                tabular_fm_add_fm(data_ecm_m12, zero);
+                tabular_fm_add_fm(data_ecm_m12.get(), zero.get());
             if (data_ecm_m16->tab[0]->method[2] != 0) // B1=0
-                tabular_fm_add_fm(data_ecm_m16, zero);
+                tabular_fm_add_fm(data_ecm_m16.get(), zero.get());
 
-            tabular_fm_t * data_ecm = tabular_fm_create();
-            tabular_fm_concat(data_ecm, data_ecm_m16);
-            tabular_fm_concat(data_ecm, data_ecm_b12);
-            tabular_fm_concat(data_ecm, data_ecm_m12);
+            tabular_fm_ptr const data_ecm(tabular_fm_create());
+            tabular_fm_concat(data_ecm.get(), data_ecm_m16.get());
+            tabular_fm_concat(data_ecm.get(), data_ecm_b12.get());
+            tabular_fm_concat(data_ecm.get(), data_ecm_m12.get());
 
-            tabular_fm_sort(data_pm1);
-            tabular_fm_sort(data_pp1);
-            tabular_fm_sort(data_ecm);
+            tabular_fm_sort(data_pm1.get());
+            tabular_fm_sort(data_pp1.get());
+            tabular_fm_sort(data_ecm.get());
 
             if (gst_r) {
 
@@ -345,8 +361,8 @@ static int gst(int argc, char const * argv[])
                 }
 
                 tabular_strategy_t * res = generate_strategies_oneside(
-                    tab_decomp, zero, data_pm1, data_pp1, data_ecm, ncurves,
-                    lim0, lpb0, r0);
+                    tab_decomp, zero.get(), data_pm1.get(), data_pp1.get(),
+                    data_ecm.get(), ncurves, lim0, lpb0, r0);
 
                 char name_file[strlen(directory_out) + 64];
                 snprintf(name_file, sizeof(name_file), "%s/strategies%lu_%d",
@@ -356,7 +372,6 @@ static int gst(int argc, char const * argv[])
                 tabular_strategy_fprint(file_out, res);
                 fclose(file_out);
                 tabular_strategy_free(res);
-                fm_free(zero);
 
             } else {
                 /*
@@ -382,8 +397,9 @@ static int gst(int argc, char const * argv[])
                     pl.fail("Error: parameter -decomp is mandatory\n");
 
                 tabular_strategy_t *** matrix = generate_matrix(
-                    name_directory_decomp, data_pm1, data_pp1, data_ecm,
-                    ncurves, lim0, lpb0, mfb0, lim1, lpb1, mfb1);
+                    name_directory_decomp, data_pm1.get(), data_pp1.get(),
+                    data_ecm.get(), ncurves, lim0, lpb0, mfb0, lim1, lpb1,
+                    mfb1);
 
                 char res_file[strlen(directory_out) + 64];
                 for (int r0 = 0; r0 <= mfb0; r0++)
@@ -404,16 +420,6 @@ static int gst(int argc, char const * argv[])
                 }
                 delete[] matrix;
             }
-            // free
-            tabular_fm_free(data_pp1_65);
-            tabular_fm_free(data_pp1_27);
-            tabular_fm_free(data_pp1);
-            tabular_fm_free(data_pm1);
-            tabular_fm_free(data_ecm_m16);
-            tabular_fm_free(data_ecm_m12);
-            tabular_fm_free(data_ecm_b12);
-            tabular_fm_free(data_ecm);
-            tabular_fm_free(c);
         }
     }
     return EXIT_SUCCESS;
