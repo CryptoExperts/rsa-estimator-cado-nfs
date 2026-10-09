@@ -1084,6 +1084,7 @@ sieve/las-smallsieve-glue.hpp
 sieve/las-smallsieve-lowlevel.hpp
 sieve/las-smallsieve.cpp
 sieve/las-smallsieve.hpp
+sieve/las-special-markers.hpp
 sieve/las-special-q-task-collection.cpp
 sieve/las-special-q-task-collection.hpp
 sieve/las-special-q-task-simple.hpp
@@ -1490,6 +1491,7 @@ tests/sieve/test_fb_root.cpp
 tests/sieve/test_init_norms.cpp
 tests/sieve/test_invmod_redc_32.cpp
 tests/sieve/test_logapprox.cpp
+tests/sieve/test_special_markers.cpp
 tests/sieve/test_trialdiv.cpp
 tests/sieve/test_trialdiv_example_stdin.txt
 tests/sieve/torture-redc.cpp

@@ -66,6 +66,7 @@
 #include "las-side-config.hpp"
 #include "las-sieve-shared-data.hpp"
 #include "las-siever-config.hpp"
+#include "las-special-markers.hpp"
 #include "las-special-q-task-collection.hpp"
 #include "las-special-q-task.hpp"
 #include "las-threads-work-data.hpp"
@@ -804,7 +805,8 @@ static void per_special_q_banner(special_q const & doing)
     // arrange so that we don't have the same header line as the one
     // which prints the q-lattice basis
     verbose_fmt_print(0, 2, "#\n");
-    verbose_fmt_print(0, 1, "# Now sieving {}\n", doing);
+    verbose_fmt_print(0, 1, "{}\n",
+            cado::special_markers::begin_special_q { doing });
 }
 
 /* This is the core of the sieving routine. We do fill-in-buckets,
@@ -998,14 +1000,11 @@ do_one_special_q(
 
         std::string extra;
         if (ws.task->depth())
-            extra = fmt::format(" # within descent, currently at depth ", ws.task->depth());
+            extra = fmt::format(" # within descent, currently at depth {}", ws.task->depth());
 
-        /* should stay consistent with DUPECHECK line printed in
-         * sq_finds_relation() */
-        verbose_fmt_print(0, 2,
-                "# Sieving {}; I={}; J={};{}\n",
-                Q,
-                1U << ws.conf.logI, ws.J, extra);
+        verbose_fmt_print(0, 2, "{}\n",
+                cado::special_markers::sieving<ALGO::special_q_data> {
+                    Q, 1U << ws.conf.logI, ws.J, extra });
 
         if (!las.tree->todo->allow_composite_special_q()
                 && !Q.doing.is_prime()){
@@ -1018,7 +1017,8 @@ do_one_special_q(
     for (auto const & ij: Q.sublat.sublattices()) {
         Q.sublat = ij;
         if (Q.sublat.m > 1)
-            verbose_fmt_print(0, 1, "# Sublattice {}\n", Q.sublat);
+            verbose_fmt_print(0, 1, "{}\n",
+                    cado::special_markers::begin_sublattice { Q.sublat });
         do_one_special_q_sublat(ws, wc_p, aux_p, Q, pool);
     }
 
@@ -1414,8 +1414,9 @@ static void quick_subjob_loop_using_cache(las_info & las)/*{{{*/
         if (!choose_sieve_area(las, *task, conf, Q, J)) continue;
         check_whether_q_above_large_prime_bound(conf, doing);
 
-        verbose_fmt_print(0, 2, "# Sieving {}; I={}; J={};\n",
-                Q, 1U << conf.logI, J);
+        verbose_fmt_print(0, 2, "{}\n",
+                cado::special_markers::sieving<ALGO::special_q_data> {
+                    Q, 1U << conf.logI, J });
 
         std::string const filepath = las.rel_cache.find_filepath(doing.p);
 
@@ -1444,7 +1445,8 @@ static void quick_subjob_loop_using_cache(las_info & las)/*{{{*/
             verbose_fmt_print(0, 1, "{}{}\n", prefix, rel);
         }
         
-        verbose_fmt_print (0, 1, "# Time for {}: [not reported in relation-cache mode]\n", Q.doing);
+        verbose_fmt_print (0, 1, "{} [not reported in relation-cache mode]\n",
+                cado::special_markers::end_special_q { Q.doing });
     }
 
     ct0 = seconds() - ct0;
@@ -1788,9 +1790,9 @@ static int las_main (int argc0, char const * argv0[])/*{{{*/
             nfs_aux::rel_hash_t rel_hash;
             size_t nondup = 0;
             for(auto const & rq : rels) {
-                verbose_fmt_print(0, 1, "# {} relations for {}\n",
-                        rq.second.size(),
-                        rq.first);
+                verbose_fmt_print(0, 1, "{}\n",
+                        cado::special_markers::batch_relations {
+                            rq.second.size(), rq.first });
                 for(auto const & rel : rq.second) {
                     nfs_aux::abpair_t const ab(rel.a, rel.b);
                     bool const is_new_rel = rel_hash.insert(ab).second;

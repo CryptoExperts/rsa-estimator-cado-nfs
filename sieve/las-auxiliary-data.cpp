@@ -17,6 +17,7 @@
 
 #include "las-config.hpp"
 #include "las-info.hpp"
+#include "las-special-markers.hpp"
 #include "tdict.hpp"
 #include "arith/ularith.h"
 #include "verbose.hpp"
@@ -106,8 +107,8 @@ nfs_aux::~nfs_aux()
     auto D = rt.timer.filter_by_category();
     timetree_t::timer_data_type const qtcpu = rt.timer.total_counted_time();
 
-    verbose_fmt_print (0, 1, "# Time for {}: ({:.1f} elapsed)",
-            doing.sq(), wct_qt0);
+    verbose_fmt_print (0, 1, "{} ({:.1f} elapsed)",
+            cado::special_markers::end_special_q { doing.sq() }, wct_qt0);
     if (tdict::is_production_mode()) {
         verbose_fmt_print (0, 1, " [-production mode, no timings]");
     } else {

@@ -885,6 +885,9 @@ cado_define_test(test-reduce-plattice.cpp LIBRARIES utils ARGUMENTS
     )
 cado_divert_test(test-reduce-plattice seed APPEND_ARGUMENTS -seed 1)
 
+# the lines of las that other programs read back
+cado_define_test(test_special_markers.cpp LIBRARIES las_core_a utils)
+
 cado_define_test(test-fb-slicing.cpp
     ${PROJECT_SOURCE_DIR}/sieve/fb.cpp
     ${PROJECT_SOURCE_DIR}/sieve/las-config.cpp

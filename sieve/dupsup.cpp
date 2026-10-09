@@ -4,15 +4,16 @@
 #include <cstdio>
 #include <climits>
 
-#include <sstream>
 
 #include "fmt/base.h"
 
 #include "gzip.h"
 #include "las-duplicate.hpp"
 #include "las-info.hpp"
+#include "las-qlattice.hpp"
 #include "las-siever-config.hpp"
 #include "las-side-config.hpp"
+#include "las-special-markers.hpp"
 #include "special-q.hpp"
 #include "params.hpp"
 #include "relation.hpp"
@@ -30,18 +31,6 @@ dupsup (FILE *output, relation & rel, special_q const& doing, const int is_dupe)
       fmt::print("# {}\n", doing);
   rel.print(output, is_dupe ? "# DUPE " : "");
   return nullptr;
-}
-
-/* If the line is a special-q comment, sets sq and rho and returns 1.
-   Otherwise returns 0. */
-static bool
-read_sq_comment(special_q & doing, const char *line)
-{
-    std::istringstream is(line);
-    if (!(is >> expect("# Sieving ")))
-        return false;
-    is >> doing;
-    return is.good();
 }
 
 /* FIXME: we should really have static class functions like
@@ -136,7 +125,9 @@ static int main_ (int argc, char const * argv[])
         if (fgets(line, sizeof(line), f) == nullptr)
           break;
 
-        if (read_sq_comment(doing, line)) {
+        if (auto const m =
+                cado::special_markers::sieving<qlattice_basis>::parse(line)) {
+            doing = m->Q.doing;
             /* If qmin is not given, use lim on the (current) special-q
              * side by default.  This makes sense only if the relevant
              * fields have been filled from the command line.

@@ -67,6 +67,7 @@ Thus the function to check for duplicates needs the following information:
 #include <climits>
 #include <cstdio>
 #include <array>
+#include <type_traits>
 #include <cstdint>
 #include <vector>
 #include <gmp.h>
@@ -85,6 +86,7 @@ Thus the function to check for duplicates needs the following information:
 #include "las-side-config.hpp"
 #include "las-siever-config.hpp"
 #include "special-q.hpp"
+#include "las-special-markers.hpp"
 #include "las-special-q-task-simple.hpp"
 #include "macros.h"
 #include "mpz_poly.h"
@@ -222,11 +224,11 @@ sq_finds_relation(las_info const & las,
               " (a,b) = ({})"
               " is a dupe of sieving special-q {}\n",
               rel.ab(), doing);
-      // should stay consistent with "Sieving side" line printed in
-      // do_one_special_q()
-      verbose_fmt_print(0, VERBOSE_LEVEL,
-              "# DUPECHECK Trying {}; I={}; J={};\n",
-              Q, 1U << conf.logI, J);
+      /* the same text as the "# Sieving" line of las */
+      verbose_fmt_print(0, VERBOSE_LEVEL, "# DUPECHECK Trying {}\n",
+              cado::special_markers::sieving<
+                  std::remove_cvref_t<decltype(Q)>> {
+                  Q, 1U << conf.logI, J }.body());
   }
 
   /* Compute i,j-coordinates of this relation in the special-q lattice when
