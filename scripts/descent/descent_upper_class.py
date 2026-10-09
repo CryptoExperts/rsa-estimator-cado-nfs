@@ -344,6 +344,7 @@ class DescentUpperClass(object):
             if line[0] != '#':
                 rel_holder.set((idx, line))
                 return True
+            # las output: see sieve/las-special-markers.hpp
             if re.match(r"^# (Now sieving.*q=|\d+ relation)", line):
                 sys.stdout.write('\n')
                 print(line.rstrip())
