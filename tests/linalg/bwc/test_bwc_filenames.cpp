@@ -23,8 +23,8 @@ int main()
         "/tmp/cado.4nt73is9/c30.bwc/X",
         "/tmp/cado.4nt73is9/c30.bwc/V0-64.0",
         "/tmp/cado.4nt73is9/c30.bwc/c30.sparse.1x2",
-        "/tmp/cado.4nt73is9/c30.bwc/c30.sparse.1x2/c30.sparse.1x2.2707664384.h0.v1-bucketT.bin",
-        "/tmp/cado.4nt73is9/c30.bwc/c30.sparse.1x2/c30.sparse.1x2.2707664384.h0.v0-bucketT.bin",
+        "/tmp/cado.4nt73is9/c30.bwc/c30.sparse.1x2/c30.sparse.1x2.a163ae00.h0.v1-bucketT.bin",
+        "/tmp/cado.4nt73is9/c30.bwc/c30.sparse.1x2/c30.sparse.1x2.a163ae00.h0.v0-bucketT.bin",
         "/tmp/cado.4nt73is9/c30.bwc/c30.sparse.1x2/c30.sparse.1x2.bin",
         /* Add a few extras, including near-matches */
         "A0-64.0-64.txt",

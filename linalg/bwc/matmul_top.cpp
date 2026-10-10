@@ -904,7 +904,7 @@ static std::string matrix_get_derived_cache_filename_stem(std::string const & ma
         pos[d] = wr.jrank * wr.ncores + wr.trank;
     }
     std::string const dn = matrix_get_derived_cache_subdir(matrixname, pi);
-    return fmt::format("{}/{}.{}.h{}.v{}", dn, dn, checksum, pos[1], pos[0]);
+    return fmt::format("{}/{}.{:08x}.h{}.v{}", dn, dn, checksum, pos[1], pos[0]);
 }
 
 static std::string matrix_get_derived_submatrix_filename(std::string const & matrixname, parallelizing_info & pi)
