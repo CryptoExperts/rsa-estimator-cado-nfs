@@ -89,6 +89,9 @@ cado_define_test(test_purge_heavy_torture
     PROGRAM
     ${CMAKE_CURRENT_SOURCE_DIR}/heavy_torture_test_purge.sh
     TARGET_DEPENDENCIES purge
+    # 64 runs of purge on tiny inputs: this costs very little cpu, but
+    # it is all process startup, which a loaded machine makes slow.
+    TIMEOUT 60
 )
 endif()
 
