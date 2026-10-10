@@ -633,7 +633,7 @@ cado_define_test(F9_fakereltest
     SCRIPT
     ${CMAKE_CURRENT_SOURCE_DIR}/F9.fakerels.sh
     ${F9_roots}
-    TARGET_DEPENDENCIES fake_rels freerel las
+    TARGET_DEPENDENCIES fake_rels freerel las debug_renumber
     FIXTURES_REQUIRED F9.fb
     TIMEOUT 120
 )
