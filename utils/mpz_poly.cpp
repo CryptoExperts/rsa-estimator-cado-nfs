@@ -2154,7 +2154,7 @@ void mpz_poly_eval_diff_poly(mpz_poly_ptr res, mpz_poly_srcptr f,
     mpz_t t;
     mpz_init(t);
     mpz_mul_ui(t, f->_coeff[d], d);
-    mpz_poly_add_mpz(res, res, t);
+    mpz_poly_set_mpz(res, t);
     for (int i = d - 1; i >= 1; i--) {
         mpz_poly_mul(res, res, x);
         mpz_mul_ui(t, f->_coeff[i], i); /* res <- res + i*f[i] */
