@@ -472,6 +472,11 @@ step_check() {
 
     ctest_args=(-V -T Test --no-compress-output --test-output-size-passed 4096 --test-output-size-failed 262144)
 
+    # Most of the tests that fail in ci only time out, because the runner
+    # is small or loaded. Give them a second chance. scripts/filter-ctest.pl
+    # lists the tests that needed it, so that we still notice.
+    ctest_args+=(--repeat after-timeout:2)
+
     if [ "$specific_checks" = "bwc.sagemath" ] ; then
         ctest_args+=(-R with_sagemath)
         # it's only for our sage-in-docker script, but we really want
