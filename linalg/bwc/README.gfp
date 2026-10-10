@@ -46,7 +46,7 @@ You need to call bwc.pl with a command line similar to the following:
             m=4 n=4                                                     \
             wdir=/tmp/bwc
 
-The script eventually outputs three solution vectors in files named
-K.sols* ; those are vectors such that the equation (M||RHS)*x=0 holds.
-The number of solution vectors produced is equal to the dimension of the
-right-hand side.
+The script eventually outputs solution vectors in files named K.sols*
+(one per solution range given by the solutions= parameter; the default
+is solutions=0-1, which gives a single file K.sols0-1.0) ; those are
+vectors such that the equation (M||RHS)*x=0 holds.

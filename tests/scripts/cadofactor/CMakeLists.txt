@@ -59,8 +59,8 @@ if(DEFINED ENV{CHECKS_EXPENSIVE})
         )
     endif()
 
-    # this one isn't really expensive, but it does pull
-    # full_F7_dependencies, which belong to an expensive test
+    # this one isn't really expensive. It pulls full_F7_dependencies,
+    # like the full_F7 test does.
     cado_define_test(test_python_resubmit
         PROVIDE_TEMPORARY_WDIR
         SCRIPT

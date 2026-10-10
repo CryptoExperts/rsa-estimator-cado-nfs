@@ -68,10 +68,10 @@ the source tree as `scriptpath` should be fine.
 
 For complex set-ups, it is preferable to write a parameter file. Some
 examples are in
-[`scripts/cadofactor/parameters`](scripts/cadofactor/parameters),
-[`scripts/cadofactor/parameters.oar`](scripts/cadofactor/parameters.oar),
-[`scripts/cadofactor/parameters.rsa512.oar`](scripts/cadofactor/parameters.rsa512.oar),
-The [`parameters/factor/params.c90`](parameters/factor/params.c90) file
+[`scripts/cadofactor/parameters`](parameters),
+[`scripts/cadofactor/parameters.oar`](parameters.oar),
+[`scripts/cadofactor/parameters.rsa512.oar`](parameters.rsa512.oar).
+The [`parameters/factor/params.c90`](../../parameters/factor/params.c90) file
 contains extensive comments describing the most common parameters.
 
 The `.oar` parameter files are meant for `cado-nfs.py` scripts that run
@@ -88,7 +88,7 @@ oarsub -I
 
 factors the usual c59 test number using the nodes reserved via OAR, in
 this case one node.  The
-[`scripts/cadofactor/parameters.oar`](scripts/cadofactor/parameters.oar),
+[`scripts/cadofactor/parameters.oar`](parameters.oar),
 file contains the line `slaves.catrel.nrclients = 8` which tells the
 script to launch 8 clients on each unique host name (=node); the
 parameter `threads=2` causes all the programs to use two threads,

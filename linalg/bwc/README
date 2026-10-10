@@ -176,9 +176,10 @@ expected to be present in the same directory as the calling binary.
 * rhs=<file>
 
     Indicate that we want to solve an inhomogeneous linear system. Right
-    now this only works over GF(p), for a system of the kind M*X=R*Y (so,
-    "nullspace=right"), and with n being at least as large as the number
-    of columns of R.
+    now this only works over GF(p), for a system of the kind M*X=R*Y
+    with "nullspace=right" (with "nullspace=left", M is transposed, and R
+    has as many rows as M has columns), and with n being at least as
+    large as the number of columns of R.
 
 * keep_rolling_checkpoints=<n>
     instructs the program to keep only the last <n> vector
@@ -280,12 +281,13 @@ Some more internal parameters.
     random seed. the ``prep'' program is not deterministic, so for debugging
     purposes, setting this parameter to a fixed value may be wise.
 
-* lingen_threshold=<number>
-* lingen_mpi_threshold=<number>
+* tuning_thresholds=<algorithm>:<number>,...
 
-    Threshold for recursive algorithm, only relevant for lingen. The
-    default is to auto-tune these values, which should give fine
-    behavior. It is also possible to set them by hand.
+    Thresholds for the recursive algorithm (recursive:) and for MPI-level
+    operations (collective:), only relevant for lingen (see the lingen
+    usage for the full list). When lingen is run directly, the default is
+    to auto-tune these values, which should give fine behavior. bwc.pl
+    does not pass this parameter, and uses fixed values instead.
 
 * Some cpu-level parameters, relevant for the low-level routines.
     - l1_cache_size=<number>

@@ -31,10 +31,10 @@ means (in order):
 
 There are in fact three ways to specify the parameters on both sides.
 400000,47,65 : set lim, lpb, mfb
-400000,47,1.2 : set lim, lpb, lambda (based on the fact the the third field is < 10)
+400000,47,1.2 : set lim, lpb, lambda (based on the fact that the third field is < 10)
 400000,47,65,1.2 : set lim, lpb, mfb, lambda
-(in the first case, lambda defaults to mfb0/lpb0+0.1 as everywhere else
-in cado-nfs).
+(in the first case, lambda defaults to mfb/lpb+0.3 as everywhere else
+in las; in the second case, mfb is set to lambda*lpb).
 
 At the moment, it is *mandatory* to have the same values for lim0, lim1
 on each line. This might change if we see a clear need to make them vary.

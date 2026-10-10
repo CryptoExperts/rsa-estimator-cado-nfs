@@ -73,6 +73,8 @@ running the server.
 
 5. MySQL
 
-If you wish to use MySQL you first need to install the Python MySQL connector library available at
-https://dev.mysql.com/get/Downloads/Connector-Python/mysql-connector-python-py3_2.1.3-1ubuntu14.04_all.deb
-You then pass the -mysql flag to ./cado-nfs.py
+If you wish to use MySQL you first need to install the Python MySQL
+connector library (python3-mysql.connector on Debian). You then pass
+the database URI to ./cado-nfs.py, e.g.
+database=db:mysql://USER:PASS@host:port/foobar
+(see scripts/cadofactor/README.md).

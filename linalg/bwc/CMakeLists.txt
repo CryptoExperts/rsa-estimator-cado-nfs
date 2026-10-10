@@ -470,7 +470,7 @@ else()
     include_directories(${GF2X_INCDIR})
     link_directories(${GF2X_LIBDIR})
 endif()
-# This **MUST** match the #define in gf2x/Makefile.am
+# This **MUST** match the #define in gf2x/fft/gf2x-cantor-fft.h
 set_property(SOURCE lingen_qcode_binary.cpp
     APPEND PROPERTY COMPILE_DEFINITIONS GF2X_CANTOR_BASE_FIELD_SIZE=128)
 

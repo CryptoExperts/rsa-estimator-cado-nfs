@@ -558,7 +558,7 @@ no longer supported by cado-nfs anyway)
   in GMP (<https://gmplib.org/list-archives/gmp-bugs/2015-March/003607.html>).
   Workaround: use tasks.sqrt.threads=1 or GMP >= 6.1.0.
 * GCC 4.1.2 is known to miscompile CADO-NFS (see
-  <https://gitlab.com/cado-nfs/cado-nfs/-/issues/14490>),
+  <https://gitlab.com/cado-nfs/cado-nfs/-/work_items/14490>)
   GCC 4.2.0, 4.2.1 and 4.2.2 are also affected.
 * under NetBSD 5.1 amd64, Pthreads in the linear algebra step seem not to
   work, please use `-t 1` option in `cado-nfs.py` or `tasks.linalg.bwc.threads=1x1`.
