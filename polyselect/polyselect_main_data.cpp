@@ -45,6 +45,7 @@ void polyselect_main_data_init_defaults(polyselect_main_data_ptr main)
     pthread_mutex_init(&main->lock, NULL);
     main->verbose = 0;
     main->sopt_effort = SOPT_DEFAULT_EFFORT;
+    main->nq = DEFAULT_NQ;
     main->maxtime = DBL_MAX;
     main->target_E = 0;
     main->keep = DEFAULT_POLYSELECT_KEEP;

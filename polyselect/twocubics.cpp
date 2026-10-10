@@ -465,6 +465,7 @@ static int main_(int argc, char const * argv[])
   polyselect_main_data main_data;
 
   polyselect_main_data_init_defaults(main_data);
+  main_data->nq = INT_MAX;
 
   mpz_init (maxS);
 
