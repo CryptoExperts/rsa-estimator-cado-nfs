@@ -1,7 +1,7 @@
 ###########################################################################
 #     Parameter file for Cado-NFS ; class group version
 ###########################################################################
-# See params/params.c90 for an example which contains some documentation.
+# See parameters/factor/params.c90 for an example which contains some documentation.
 
 # This parameter file is only here to allow tests on small input. It may
 # not be optimal but it is fast enough so the tests do not run for too

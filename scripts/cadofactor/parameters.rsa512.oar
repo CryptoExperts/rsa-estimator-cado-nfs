@@ -43,6 +43,6 @@ tasks.linalg.threads = 16
 
 slaves.catrel.hostnames = @${OAR_NODE_FILE}
 slaves.catrel.nrclients = 8
-slaves.catrel.scriptpath = $(srcdir)/scripts/cadofactor
+slaves.catrel.scriptpath = $(srcdir)
 slaves.catrel.downloadretry = 10
 slaves.catrel.ssh.execbin = oarsh

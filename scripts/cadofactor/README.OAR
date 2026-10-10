@@ -45,7 +45,7 @@ If cadofactor runs on a machine outside the OAR-managed cluster, only the
 slaves need to be started via OAR. They need the URL of the server, and if
 the server uses SSL (which is the default), the server's certificate
 fingerprint. A simple example shell script to launch slaves is in
-start_clients.sh.
+scripts/oar_start_clients.sh.
 
 
 

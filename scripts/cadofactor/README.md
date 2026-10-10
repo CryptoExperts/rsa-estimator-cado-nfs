@@ -18,7 +18,7 @@ For example, running
 
 starts the `cado-nfs.py` script, which also starts the server. It does not
 start any clients with this command line, so those would have to be
-started manually. This is caused by the `--server flag`, which enforces the
+started manually. This is caused by the `--server` flag, which enforces the
 "do not start clients" feature. The version above with `tasks.execpath`
 gives you control over the place where the binaries will be found.
 
@@ -61,9 +61,9 @@ If you want to let the server automatically start clients, you need to supply a 
 to let it start two clients on localhost. The second version gives you
 more control power, but should hardly be needed.  The `slaves.scriptpath`
 parameter must be the path to the directory on the client machine which
-contains `cado-nfs-client.py` and `workunit.py`. The latter can also be
-fetched from `scriptpath+"/scripts/cadofactor"`, whence giving the path to
-the source tree as `scriptpath` should be fine.
+contains `cado-nfs-client.py`. That script locates by itself the python
+modules it needs (e.g., `scripts/cadofactor/workunit.py`), whence giving
+the path to the source tree as `scriptpath` should be fine.
 
 
 For complex set-ups, it is preferable to write a parameter file. Some
@@ -332,7 +332,7 @@ place (see next)
 Storing the database elsewhere, or using a different database back-end
 ======================================================================
 
-The database which that the computation state can be backed by a mysql
+The database which stores the computation state can be backed by a mysql
 server. This is optional, and requires the `python3-mysql.connector`
 package (on Debian linux -- actual package name depends on your OS
 distribution).
@@ -433,8 +433,9 @@ sets the `next_dep` variable in the `SqrtTask`'s state to the integer value 0.
 Using several threads for the square root step
 ==============================================
 
-By default the given number of threads (`-t` option of `cado-nfs.py`, or
-`tasks.threads`) is used in the square root step. To use say
+By default the square root step uses only one thread (to avoid running
+out of memory), regardless of the `-t` option of `cado-nfs.py` or of
+`tasks.threads`. To use say
 16 threads in parallel, add the following to the `cado-nfs.py` command line:
 
 ```
@@ -461,8 +462,9 @@ Debugging
 For debugging the `cado-nfs.py` script, you might use:
 
 ```
-$ ./cado-nfs.py ... --filelog DEBUG
+$ ./cado-nfs.py ... --screenlog DEBUG
 ```
 
-and this will print more information in the `cxxx.log` file.
+and this will print on screen the debugging information which by
+default (`--filelog DEBUG`) only goes to the `cxxx.log` file.
 

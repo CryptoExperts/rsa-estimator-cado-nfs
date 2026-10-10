@@ -1356,7 +1356,7 @@ class Task(patterns.Colleague, SimpleStatistics, HasState, DoesLogging,
         self.logger.debug("state = %s", self.state)
         # Set default parameters for this task, if any are given
         # The parameters that are relative to the _task_ itself ("run",
-        # "wdir"), and that affect all programs in a given task (e.g.,
+        # "workdir"), and that affect all programs in a given task (e.g.,
         # below "mergetask": the "merge" and "replay" programs) are
         # prefixed with the task name, simply because there is no program
         # to play with.
@@ -1365,7 +1365,7 @@ class Task(patterns.Colleague, SimpleStatistics, HasState, DoesLogging,
         self.logger.debug("params = %s", self.params)
         # Set default parameters for our programs
         # The progparams entries should not be modified after a class'
-        # constuctor (within __init__() is fine tho)
+        # constructor (within __init__() is fine tho)
         self.progparams = []
         maindict = self.parameters.parameters
         for prog, override, needed_input in self.programs:
@@ -7481,7 +7481,7 @@ class CompleteFactorization(HasState,
             elif disc % 16 in (0, 4):
                 raise ValueError("discriminant divisible by 4 must be 8 or 12 "
                                  "mod 16 (discriminant/4 must be 2 or 3)")
-            # Set tasks.linalg.nmatrices to 2 by default
+            # Set tasks.nmatrices to 2 by default
             parameters.set_if_unset("tasks.nmatrices", 2)
 
         if self.params["algo"] == Algorithm.QS:

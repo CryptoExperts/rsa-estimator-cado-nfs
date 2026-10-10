@@ -6,7 +6,7 @@
 # cadofactor run should take a few seconds.
 #
 # In order to accelerate the wct of the script, it is possible to 
-# set DOWNLOADRETRY to 1 seconds in cado-nfs-client.py. (don't do that in
+# set slaves.downloadretry = 1 (the default is 10 seconds). (don't do that in
 # production, your clients might ddos your server!)
 
 # This polynomial file is intended for factoring F7 = 2^(2^7)+1
