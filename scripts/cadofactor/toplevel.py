@@ -1280,18 +1280,6 @@ class Cado_NFS_toplevel(object):
             action='store_const',
             const=Algorithm.QS)
         parser.add_argument(
-            "--mysql", "-mysql",
-            help="Use a mysql db for tracking workunits etc",
-            action='store_true')
-        parser.add_argument(
-            "--mysql-user", "-mysql-user",
-            help="Use a mysql db for tracking workunits etc",
-            action='store')
-        parser.add_argument(
-            "--mysql-password", "-mysql-password",
-            help="Use a mysql db for tracking workunits etc",
-            action='store')
-        parser.add_argument(
             "--verboseparam",
             help="Enable very verbose parameter parsing",
             action='store_true')
