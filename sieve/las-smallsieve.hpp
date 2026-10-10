@@ -207,6 +207,15 @@ private:
      */
     std::vector<std::vector<spos_t>> ssdpos_many;
     std::vector<std::vector<spos_t>> ssdpos_many_next;
+    /* The number of rows of the two arrays above that are in use; 0
+     * means that no start positions have been computed yet for this
+     * special-q. The storage itself is kept from one special-q to the
+     * next: freeing it and allocating it again, in all threads, makes
+     * the allocator grow and shrink its heaps all the time, and that
+     * takes a process-wide lock (mprotect) that hundreds of threads
+     * then queue for. */
+    size_t ssdpos_rows = 0;
+    size_t ssdpos_rows_next = 0;
 
     /* This vectors are computed at the same time as ssd is
      * intialized, in small_sieve_start.  We use it to compute the

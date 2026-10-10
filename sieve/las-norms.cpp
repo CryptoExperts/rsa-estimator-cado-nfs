@@ -391,21 +391,24 @@ template unsigned char lognorm_base::lognorm(
  * only useful position is (1,0), which the class contains only when
  * sl.i0 == 1, at abscissa 0 (the class with sl.i0 == m-1 contains
  * (-1,0), which is the same thing). Note that fijd is scaled by m^deg.
+ *
+ * When logI > LOG_BUCKET_REGION, the axis spans several regions, and
+ * all of them must be handled here: the general code below evaluates
+ * the norm at (i/j)*j, which is degenerate for j=0.
  */
 #define LOGNORM_COMMON_HANDLE_ORIGIN() do {				\
     const bool has_haxis = !j0 && sl.j0 == 0;                           \
-    const bool has_vaxis = region_rank_in_line == ((regions_per_line-1)/2);   \
-    const bool has_origin = has_haxis && has_vaxis;                     \
-    if (UNLIKELY(has_origin)) {						\
+    if (UNLIKELY(has_haxis)) {						\
 	/* compute only the norm for i = 1. Everybody else is 255. */	\
         memset(S, 255, i1-i0);						\
-        if (sl.m == 1 || sl.i0 == 1) {					\
+        const int i_one = (sl.m == 1);                                  \
+        if ((sl.m == 1 || sl.i0 == 1) && i0 <= i_one && i_one < i1) {	\
             const double norm = (log2(fabs(fijd.lc()))                  \
                     - fijd.degree() * log2(sl.m)) * scale;              \
-            S[(sl.m == 1) - i0] = LOGNORM_GUARD_BITS + (unsigned char) (norm);	\
+            S[i_one - i0] = LOGNORM_GUARD_BITS + (unsigned char) (norm);	\
         }								\
         /* And now make sure we start at the next line */		\
-        S+=I;								\
+        S += i1 - i0;							\
 	j0++;								\
     }									\
 } while (0)

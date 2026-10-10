@@ -835,7 +835,11 @@ static void do_one_special_q_sublat(nfs_work & ws, std::shared_ptr<nfs_work_cofa
 
     /* TODO: is there a way to share this in sublat mode ? */
 
-    std::vector<cado::multityped_array<precomp_plattice_t, 1, FB_MAX_PARTS - 1>> precomp_plattices(nsides);
+    /* This lives as long as the thread of the subjob, so that the
+     * storage of the lattices is reused from one special-q to the next
+     * (see fill_in_buckets_prepare_plattices()). */
+    static thread_local std::vector<cado::multityped_array<precomp_plattice_t, 1, FB_MAX_PARTS - 1>> precomp_plattices;
+    precomp_plattices.resize(nsides);
 
     {
         {
