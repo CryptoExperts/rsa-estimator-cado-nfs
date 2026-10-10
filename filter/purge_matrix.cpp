@@ -90,6 +90,13 @@ void purge_matrix::print_stats_row_weights(FILE * out, int verbose) const
 template <typename F>
 static void apply_fragment_multithread(size_t nrows, size_t nthreads, F const & f)
 {
+    /* this is called once per pass, and there can be many passes. A
+     * thread creation per pass is a waste when there is only one.
+     */
+    if (nthreads <= 1) {
+        f(size_t(0), nrows);
+        return;
+    }
     std::vector<std::thread> T;
     T.reserve(nthreads);
     auto const S = subdivision(nrows, nthreads);

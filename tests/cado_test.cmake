@@ -393,6 +393,12 @@ macro(cado_epilogue_create_test)
 
         cado_nfs_test_forward_to_test_property()
 
+        # see sagemath_warmup in tests/CMakeLists.txt
+        if(SAGE AND TEST_NAME MATCHES "with_sagemath")
+            set_property(TEST ${TEST_NAME}
+                APPEND PROPERTY FIXTURES_REQUIRED sagemath_warmup)
+        endif()
+
         set_tests_properties(${TEST_NAME} PROPERTIES SKIP_RETURN_CODE 125)
         cado_nfs_test_process_keyword(EXPECT_FAIL)
     endif()

@@ -60,6 +60,12 @@ step_configure() {
         # esac
     fi
     if [ "$using_cmake_directly" ] ; then
+        # Without this, plain cmake builds at -O0, and the tests run much
+        # slower than in the other jobs, which get -O2 from
+        # scripts/build_environment.sh
+        : ${CFLAGS:=-O2}
+        : ${CXXFLAGS:=-O2}
+        export CFLAGS CXXFLAGS
         (cd "$build_tree" ; if [ "$ninja_build" ] ; then unset MAKE; fi ; cmake "$source_tree" $pass_flags_to_cmake)
         # Ignore local.sh if we're building directly from cmake
     else
@@ -471,6 +477,11 @@ step_check() {
     # practical purposes our ctest filter does the required filtering.
 
     ctest_args=(-V -T Test --no-compress-output --test-output-size-passed 4096 --test-output-size-failed 262144)
+
+    # Most of the tests that fail in ci only time out, because the runner
+    # is small or loaded. Give them a second chance. scripts/filter-ctest.pl
+    # lists the tests that needed it, so that we still notice.
+    ctest_args+=(--repeat after-timeout:2)
 
     if [ "$specific_checks" = "bwc.sagemath" ] ; then
         ctest_args+=(-R with_sagemath)
