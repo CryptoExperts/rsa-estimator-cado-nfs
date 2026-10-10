@@ -365,7 +365,8 @@ static int main_(int argc, char const * argv[])
     std::cout << "Rewriting relations files\n";
 
 
-    std::cout << "Reading files (using 1 auxiliary thread):\n";
+    std::cout << "Reading files (using " << fg.nthreads()
+              << " auxiliary threads):\n";
     timingstats_dict_t stats;
     timingstats_dict_init(stats);
 
