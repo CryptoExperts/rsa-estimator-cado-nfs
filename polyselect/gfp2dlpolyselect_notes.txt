@@ -52,38 +52,7 @@ conclusion : D = (2),(3),5,8,12,77.
 add: f with constant coeff +/- 1.
 Then Galois automorphism could be x -> -1/x
 
-
-MURPHY E
-
-MurphyE(f,g) is computed with
-
-guillevic@cormoran:~/Libs/cado-nfs$ ./build/cormoran/polyselect/rotate <poly file> 0 0
-
-in C, could use directly function in polyselect/murphyE.c
-double MurphyE (cado_poly cpoly, double Bf, double Bg, double area, int K);
-test: le brancher dans Magma ?
-binaire qui calcule alpha et MurphyE pour les deux derniers polynomes des fichiers au bon format.
--- ecrire le fichier avec (f,g) (ouverture/ecriture/fermeture fichier)
--- lancer le binaire avec la commande System() et rediriger la sortie dans un fichier
--- recuperer alpha, Murphy, Murphy conjoint sur la sortie.
-
-
-double get_alpha (mpz_poly_ptr f, unsigned long B); // auxiliary.c:1176
-
+The 8 polynomials above (tabV4 and tabC4) are those of
+table_f_Py_phi__f_deg4_s02_C4V4_h1_Py_s20_f01.hpp, used by
+gfpkdlpolyselect.cpp.
  */
-
-
-// TRUE/FALSE are designed somehow like 
-/*
-#if 1
-#define TRUE 1
-#define FALSE 0
-#else
-#if 0
-#define TRUE 0
-#define FALSE 1
-#else
-#error
-#endif
-#endif
-*/

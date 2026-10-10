@@ -1,3 +1,7 @@
+[Historical note, written in 2013. The methodology still applies, but
+the cluster, branch names and the las command line are those of the time:
+current las also needs -lim, -lpb and -mfb for each side (e.g. -lim0,
+-lim1, ...), see las -h.]
 
 This short text indicates how it is possible to use one of the grid5000
 clusters for testing for performance regressions in a range of commits.
@@ -24,7 +28,7 @@ if [ "$1" = client ] ; then
     (
         echo "Building $c on $h" >&2
         git clone ~/cado/.git . ; cp $HOME/cado/local.sh .
-        git co "$c" ; make cmake ; make -j8 las
+        git checkout "$c" ; make cmake ; make -j8 las
     ) >/dev/null 2>&1
     eval `make show` ; echo "Running $c on $h" >&2
     $build_tree/sieve/las   -poly $HOME/rsa704.poly -fb $HOME/rsa704.roots -I 15 -q0 1000000000 -q1 1000000800 > ~/cado/bench-$c-$h-`date +%s`.txt

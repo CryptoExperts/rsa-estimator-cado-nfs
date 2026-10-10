@@ -74,22 +74,22 @@ data_ecm_b12_pt > data_ecm_rc_pt
 
 cat pm1 pp1 ecm_rc ecm_m16 > All_methods
 
-#precompite our decompositions
-mkdir decomp
+#precompute our decompositions
+mkdir decomp_tmp
 ./script_gen_dec.sh 250000000 55 66
 ./script_gen_dec.sh 500000000 57 99
 
 
 #create strategies for one length!
 mkdir res_precompt_st
-./script_str_r.sh 250000000 33 0 20 20 decomp All_methods res_precompt_st
-./script_str_r.sh 250000000 33 21 40 20 decomp All_methods res_precompt_st
-./script_str_r.sh 250000000 33 41 66 20 decomp All_methods res_precompt_st
-./script_str_r.sh 500000000 33 0  20 20 decomp All_methods res_precompt_st
-./script_str_r.sh 500000000 33 21 40 20 decomp All_methods res_precompt_st
-./script_str_r.sh 500000000 33 41 60 20 decomp All_methods res_precompt_st
-./script_str_r.sh 500000000 33 61 80 20 decomp All_methods res_precompt_st
-./script_str_r.sh 500000000 33 81 99 20 decomp All_methods res_precompt_st
+./script_str_r.sh 250000000 33 0 20 20 decomp_tmp All_methods res_precompt_st
+./script_str_r.sh 250000000 33 21 40 20 decomp_tmp All_methods res_precompt_st
+./script_str_r.sh 250000000 33 41 66 20 decomp_tmp All_methods res_precompt_st
+./script_str_r.sh 500000000 33 0  20 20 decomp_tmp All_methods res_precompt_st
+./script_str_r.sh 500000000 33 21 40 20 decomp_tmp All_methods res_precompt_st
+./script_str_r.sh 500000000 33 41 60 20 decomp_tmp All_methods res_precompt_st
+./script_str_r.sh 500000000 33 61 80 20 decomp_tmp All_methods res_precompt_st
+./script_str_r.sh 500000000 33 81 99 20 decomp_tmp All_methods res_precompt_st
 
 #create strategies for all couple of one length!
 mkdir res_matrix
