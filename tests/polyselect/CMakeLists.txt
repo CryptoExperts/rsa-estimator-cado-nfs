@@ -210,6 +210,8 @@ cado_divert_test(test_sopt 2
     # polynomial which is a close tie. We encountered the following hash
     # as a possible outcome: 3f7600bbd043b9c97eb8deec9fccd2e6be039a02
     EXPECT_SHA1 83a512c121fec35711d03a91901e04f1aeee21b6
+    # coverage tests on small runners regularly needed more than twice 60
+    TIMEOUT 90
 )
 
 
