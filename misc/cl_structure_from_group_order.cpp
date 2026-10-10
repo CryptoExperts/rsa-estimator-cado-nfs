@@ -729,7 +729,7 @@ struct command_line
     void check_inconsistencies(cxx_param_list & pl) const
     {
         if (factored_order.empty())
-            pl.fail("Error, -primes must not be empty\n");
+            pl.fail("Error, -order must not be empty\n");
         for(auto const & [ p, e ] : factored_order) {
             if (e <= 0)
                 pl.fail("Error, exponents in the factored order must be positive\n");

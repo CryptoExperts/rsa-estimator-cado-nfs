@@ -418,7 +418,7 @@ struct command_line
         pl.declare_usage("seed", "seed for random generator");
         pl.declare_usage("pm1-B1", "B1 used for P-1 algo");
         pl.declare_usage("pp1-B1", "B1 used for P+1 algo");
-        pl.declare_usage("effort", "number of ECM round");
+        pl.declare_usage("effort", "number of ECM rounds");
         pl.declare_usage("v", "enable verbose output");
         pl.declare_usage("hints", "list of possible factors");
         verbose_decl_usage(pl);

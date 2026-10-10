@@ -125,8 +125,8 @@ struct smooth_detect_params
     double minB1;
 };
 
-// The main exported function. Smooth candidate is put in C.
-// Last argument is for changing default strategy. NULL can be passed.
+// The main exported function. Returns the smooth candidate.
+// Last argument is for changing default strategy.
 descent_init_candidate
 smooth_detect(int (*next_cand)(descent_init_candidate&, const void*),
               const void* param_next_cand,
