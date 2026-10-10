@@ -890,11 +890,14 @@ best_norm2 (cxx_mpz_poly & fopt, cxx_mpz_poly & gopt,
 /* Size optimize the polynomial pair (f_raw, g_raw) with rotations and
    translations.
    Assume that deg(g) = 1.
-   Return the size-optimized pair (f_opt, g_opt) and the skew lognorm of f_opt.
-   The sopt_effort parameter is used to increase the number of translations
-   that are considered. sopt_effort = 0 means that we consider only rotations.
-   Consider rotation up to x^max_rot*g(x), usually max_rot = d-2 or d-3.
-   found by sopt_find_translation_deg* and the translation k = 0.
+   The translations k that are tried are k = 0, plus (for degree 5 and 6
+   only) those found by sopt_find_translations_deg*; the sopt_effort
+   parameter is used to increase the number of the latter.
+   For each k, best_norm2 optimizes the translation near k together with
+   a rotation by up to x^max_rot*g(x) (usually max_rot = d-2), and the
+   result is then refined with sopt_local_descent.
+   Return the best pair (f_opt, g_opt) found, and its skew lognorm plus the
+   expected rotation gain.
    TODO: LLL on gram matrix to be faster
    TODO: precompute skew^i for i in [0..d]
    TODO: return the n better poly not only the best one

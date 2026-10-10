@@ -44,7 +44,7 @@ void todo_list_base::configure_switches(cxx_param_list & pl)
 void todo_list_base::declare_usage(cxx_param_list & pl)
 {
     pl.declare_usage("sqside", "put special-q on this side");
-    pl.declare_usage("seed", "Use this seed for random state seeding (currently used only by --random-sample)");
+    pl.declare_usage("seed", "Use this seed for random state seeding (used by --random-sample, and by the randomized root finding)");
     pl.declare_usage("random-sample", "Sample this number of special-q's at random, within the range [q0,q1[");
     pl.declare_usage("nq", "Process this number of special-q's and stop");
     pl.declare_usage("todo", "provide file with a list of special-q to sieve instead of qrange");

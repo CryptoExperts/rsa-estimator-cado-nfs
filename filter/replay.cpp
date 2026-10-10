@@ -660,19 +660,6 @@ struct replay_read_data {
     }
 };
 
-/* if for_msieve=1, generate the *.cyc file needed by msieve to construct
-   its matrix, which is of the following (binary) format:
-      small_nrows
-      n1 i1 i2 ... in1
-      n2 j1 j2 ... jn2
-      ...
-      nk ...
-   where each value is stored as a 32-bit integer (no linebreak),
-   small_nrows is the number of relation-sets of the matrix,
-   n1 is the number of relations in the first relation-set,
-   i1 is the index of the first relation in the first relation-set
-   (should correspond to line i1+2 in *.purged.gz), and so on */
-
 static void
 writeIndex(const char *indexname, index_data_t index_data, index_t small_nrows)
 {
@@ -698,6 +685,19 @@ writeIndex(const char *indexname, index_data_t index_data, index_t small_nrows)
     }
     fclose_maybe_compressed(indexfile, indexname);
 }
+
+/* if for_msieve=1, generate the *.cyc file needed by msieve to construct
+   its matrix, which is of the following (binary) format:
+      small_nrows
+      n1 i1 i2 ... in1
+      n2 j1 j2 ... jn2
+      ...
+      nk ...
+   where each value is stored as a 32-bit integer (no linebreak),
+   small_nrows is the number of relation-sets of the matrix,
+   n1 is the number of relations in the first relation-set,
+   i1 is the index of the first relation in the first relation-set
+   (should correspond to line i1+2 in *.purged.gz), and so on */
 
 static void
 generate_cyc (const char *outname, typerow_t **rows, index_t nrows)

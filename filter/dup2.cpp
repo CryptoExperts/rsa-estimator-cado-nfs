@@ -1,6 +1,6 @@
 /* dup2: 2nd pass
 
-   {{{ some (very certainly outdated) documentation:
+   {{{ documentation:
 
    Usage: dup2 -poly <polyfile> -nrels <nrels> -renumber <renumberfile>
                [ -outdir <dir> ] [ -outfmt <fmt> ] [ -dl ] [ -large-ab ]
@@ -35,8 +35,8 @@
 
    The format of each file is recognized by counting the number of ':' in the
    first line: if two we have the raw format (*), if only one we have the
-   renumbered format (**). It is assumed that all files in renumbered format
-   come first.
+   renumbered format (**). Files in renumbered format are processed first,
+   regardless of their order on input.
 
    Algorithm: for each (a,b) pair, we compute h(a,b) = (CA*a+CB*b) % 2^64.
 

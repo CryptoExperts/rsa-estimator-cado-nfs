@@ -51,7 +51,7 @@ struct bw_params {
      */
     int interval;
 
-    /* defined, but unused */
+    /* set by -v ; only used to print the parameter list at startup */
     int verbose;
 
     /* Whether the current job/thread may print to stdout */

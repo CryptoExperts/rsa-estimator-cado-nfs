@@ -25,8 +25,8 @@ void siever_side_config::declare_usage(cxx_param_list & pl)
 void batch_side_config::declare_usage(cxx_param_list & pl)
 {
     pl.declare_usage("batchfile", "prime product tree files per side");
-    pl.declare_usage("batchmfb", "cofactor bounds, per side, to be considered after batch cofactorization. After primes below 2^batchlpbX have been extracted, cofactors below this bound will go through ecm. Defaults to lpbX.");
-    pl.declare_usage("batchlpb", "large prime bounds, per side, to be considered by batch cofactorization. Primes between limX and 2^batchlpbX will be extracted by product trees. Defaults to lpbX.");
+    pl.declare_usage("batchmfb", "cofactor bounds, per side, to be considered after batch cofactorization. After primes below 2^batchlpbX have been extracted, cofactors below this bound will go through ecm. Defaults to lpbX in las (mandatory for finishbatch).");
+    pl.declare_usage("batchlpb", "large prime bounds, per side, to be considered by batch cofactorization. Primes between limX and 2^batchlpbX will be extracted by product trees. Defaults to lpbX in las (mandatory for finishbatch and precompbatch).");
 }
 
 #define DISPATCH_PARAMETER_COPY(type, name, argname, dfl) do {              \

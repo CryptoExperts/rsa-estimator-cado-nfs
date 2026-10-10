@@ -314,4 +314,4 @@ namespace arithxx_details {
 } /* namespace arithxx_details */
 
 
-#endif	/* UTILS_ARITHXX_API_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_API_HPP */

@@ -1,4 +1,4 @@
-/* gauss.c ; solve small linear systems over GF(2)
+/* bblas_gauss.c ; solve small linear systems over GF(2)
  * 
  * Algorithm: Gaussian elimination as described in ...
    
@@ -25,20 +25,11 @@
 
 
 /*
-Compile with one of these:
-
-gcc -I../ -I../utils -I../build/x86_64 -L../build/x86_64/utils gauss.c -lgmp -lutils -lm
-
-gcc -O4 -DNDEBUG -funroll-loops -I../ -I../utils -I../build/x86_64 -L../build/x86_64/utils -DMULTI_ROW=3 -DNB_TEST=10 gauss.c -lgmp -lutils -lm
-
-
 Note: for small sizes (100-200), MULTI_ROW=2 seems to be fine,
       for larger sizes (also for small sizes on alpha), try MULTI_ROW=3
+      (this is the default).
 
-      With NO_MAIN option, a .o file is generated, exporting only the
-      kernel function.  In that case, the code does not use GMP at all.
-      
-The exported function is the following:
+The main exported function is the following:
 
  int kernel(mp_limb_t* mat, mp_limb_t** ker, int nrows, int ncols,
             int limbs_per_row, int limbs_per_col);

@@ -156,4 +156,4 @@ struct arithxx_details::redc
 
 
 
-#endif	/* UTILS_ARITHXX_REDC_INTERFACE_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_REDC_INTERFACE_HPP */

@@ -71,12 +71,12 @@ cxx_cado_poly::cxx_cado_poly(cxx_cado_poly::plist const &, cxx_param_list & pl)
 
     /* Parse value of N. Keys n, N, or an empty key. Fail if not found. */
     if (!pl.parse("n", n) && !pl.parse("N", n) && !pl.parse("", n))
-        pl.fail("Error, no value for N in cado_poly_set_plist\n");
+        pl.fail("Error, no value for N in polynomial description\n");
 
     for (int side = 0; side < nsides(); side++)
         if ((*this)[side]->deg < 0)
             pl.fail("Error, polynomial on side {} has degree < 0 in "
-                    "cado_poly_set_plist", side);
+                    "polynomial description", side);
 
     for (int side = 0; side < nsides(); side++) {
         auto & g = (*this)[side];
@@ -165,7 +165,7 @@ int cxx_cado_poly::read(const char *filename)
         file = fopen(filename, "r");
         if (file == NULL)
         {
-          ::fprintf(stderr, "Error, in cado_poly_read: could not open %s\n", filename);
+          ::fprintf(stderr, "Error, in cxx_cado_poly::read: could not open %s\n", filename);
           return 0;
         }
         r = read(file);
