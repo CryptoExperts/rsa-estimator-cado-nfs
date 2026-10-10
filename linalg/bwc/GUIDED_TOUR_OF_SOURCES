@@ -246,34 +246,36 @@ Some of the calls offered with the parallelizing_info structure are
 reminiscent of the MPI calling interface.
 
 The parameters given to pi_go() are:
-   . an outer description of how many mpi jobs and threads should be set up.
-   . a pointer to the function that must be called in parallel.
+   . a reference to the function that must be called in parallel.
+   . the parameter list, whose mpi= and thr= parameters say how many
+     mpi jobs and threads should be set up.
    . arguments which are to be passed to the function.
 
 Its implementation is in parallelizing_info.[ch]pp .  The main data
-structure that conveys information on the parallel setting is 
-  struct parallelizing_info_s
+structure that conveys information on the parallel setting is
+  struct parallelizing_info
 The details are not so simple... but in a nutshell, we get 3
-communicators, the meaning of which is more or less a generalization of
-"MPI_Comm" to encompass also the pthread level. The first communicator
-allows full communication, the second is for row-wise communications, the
-third is for column-wise communications.
+communicators (of type pi_comm), the meaning of which is more or less a
+generalization of "MPI_Comm" to encompass also the pthread level. The
+first communicator (pi.m) allows full communication, the second
+(pi.wr[0]) is for row-wise communications, the third (pi.wr[1]) is for
+column-wise communications.
 
 The prototype of the function passed to pi_go() is
-  void *(*fcn)(parallelizing_info_ptr pi, void * arg)
-where parallelizing_info_ptr pi is built by pi_go and passed to the
-function. The last argument allows any additional thing to be passed
-through.
+  void *(&&fcn)(parallelizing_info & pi, cxx_param_list & pl, void * arg)
+where pi is built by pi_go and passed to the function, together with the
+parameter list. The last argument allows any additional thing to be
+passed through.
 
 Below are a few things you can do with the pi variable. In these protos,
 wr should be one of the communicator inside pi.
   pi.hello()           // a small hello-world that tests the pi
-  wr.thread_bcast(void* ptr, size_t size, BWC_PI_BYTE, uint root)
+  wr.thread_bcast(void * ptr, size_t count, pi_datatype * type, unsigned int root)
                         // Broadcasting function at thread level
   wr.bcast(...)
                         // Broadcasting function at MPI+thread level
-  serialize(wr)         // Serializing stuff
-  serialize_threads(wr)
+  wr.serialize(__FILE__, __LINE__)         // Serializing stuff
+  wr.serialize_threads(__FILE__, __LINE__)
 The most interesting example of using these is matmul_top.[ch]pp . Be
 careful: in these files, the pi's communicators are completed by others
 communicators that links pieces of the matrix. In particular, there are
@@ -312,37 +314,40 @@ have the two main types:
 Each instance of the arith mechanism is in a header file, either:
     arith-mod2.hpp
     arith-modp.hpp
-This may describe elements whose sizes are known at compile-time
-(uint64_t), or blocks of them, of width possibly known only at
-running-time (temporarily disabled)
+This may describe elements whose sizes are known at compile-time, or
+elements whose width is known only at running-time (bz and pz below).
 
 The idea is to have genericity and variable width for boring stuff (like
 prep) that does not need maximal efficiency, and fixed sized- code for
 the main operations inside Krylov.
 
-See the example uses of the abase layer in either high level or low level
+See the example uses of the arith layer in either high level or low level
 code for details on how to use this.
 
-Currently the following are implemented:
-  // uint64_t
-  // uint128_t, packed into SSE2
-  // block of # uint64_t, size known at compile-time, with
-  // # being 1,2,3, or 4
+Currently the following are implemented (see BWC_GF2_ARITHMETIC_BACKENDS
+and BWC_GFP_ARITHMETIC_BACKENDS in CMakeLists.txt):
+  // over GF(2): b64, b128, b256 (blocks of 64, 128, 256 bits), and bz
+  // (block width known only at running-time)
+  // over GF(p): p1 to p15 (p fits in that many 64-bit words), and pz
+  // (size of p known only at running-time)
 
-The main use of this type is for vectors to be multiplied by the binary
-matrix. We have for instance in matmul.[ch]pp a function called:
-  void matmul_mul(matmul_ptr M , void * B , void const * A , int d)
-that computes B = M . A  (or transpose if d=1), where A and B are vectors
-of "abase".
+The main use of these types is for vectors to be multiplied by the
+matrix. We have for instance in matmul.hpp a method called:
+  void matmul_interface::mul(void * dst, const void * src, int d)
+that computes dst = M . src if d=1, or dst = src . M if d=0, where src and
+dst are vectors of elements of the arith layer.
 
 Matrix - vector product
 -----------------------
 
 The code that will run on a single thread is in matmul.[ch]pp and the
-different implementations it encapsulates. For the moment:
+different implementations it encapsulates. For the moment, over GF(2):
     matmul-basic.cpp
     matmul-sliced.cpp
     matmul-bucket.cpp           [ default ]
+and over GF(p):
+    matmul-basicp.cpp
+    matmul-zone.cpp             [ default ]
 
 practically all cpu time is spent in these routines. Therefore, optimizing
 these for a particular CPU/memory controller combination is very relevant. See
@@ -376,7 +381,7 @@ matching the in-memory representation for a given implementation is
 generated on first use, and saved on disk
 
 [ Note that this single task can be benched separately of the bw
-  infrastructure by the standalone bench program. Be aware though that
+  infrastructure by the standalone bench_matcache program. Be aware though that
   some of the difficulty performance-wise arises when all cpu cores are
   trying to interact with memory simultaneously. ]
 
@@ -398,30 +403,30 @@ We first focus on the chunks (of size N/(nh*nv)) owned by the various threads. H
 distributed depends on the ordering in which these parts are spread
 across threads. This is controlled by a "direction" parameter.
 We say that an mmt_vec is distributed "in direction d", where d is the
-field m->d. For d==0, the chunks are distributed row-major with respect
+field v.d. For d==0, the chunks are distributed row-major with respect
 to the parallelizing_info structure:
- - chunks 0 to nv-1 go to the first row (threads with pi->wr[1]->trank ==
-   0 and pi->wr[1]->jrank == 0)
+ - chunks 0 to nv-1 go to the first row (threads with pi.wr[1].trank ==
+   0 and pi.wr[1].jrank == 0)
  - chunks nv to 2nv-1 go to the second row, and so on.
 When d==1, the chunks are distributed column-major.
 
 Now as said above, a vector has storage for slightly more than the chunk
-it owns. The storage area for v is v->v.  As a whole, v->v is meant to
-contain coefficients for the index range [v->i0..v->i1[.
+it owns. The storage area for v is v.v.  As a whole, v.v is meant to
+contain coefficients for the index range [v.i0..v.i1[.
 
-The chunk owned by v is a subpart of v->v ; It starts at the pointer
+The chunk owned by v is a subpart of v.v ; It starts at the pointer
 mmt_my_own_subvec(), namely at offset mmt_my_own_offset_in_items() within
-v->v, and for a length which is mmt_my_own_size(). The index range
+v.v, and for a length which is mmt_my_own_size_in_items(). The index range
 corresponding to this sub-area is
-[v->i0+own_offset..v->i0+own_offset+own_size[.
+[v.i0+own_offset..v.i0+own_offset+own_size[.
 
-Several threads and jobs are likely to have data areas (v->v) relative to
-the same index range [v->i0..v->i1[. There appears, then, the problem of
+Several threads and jobs are likely to have data areas (v.v) relative to
+the same index range [v.i0..v.i1[. There appears, then, the problem of
 deciding how consistent these data areas may be.
 
-A vector may be:
+A vector may be (this is the v.consistency field, 2, 1, or 0):
      - fully consistent: this means that all threads and job which
-     have a data area for the range [v->i0..v->i1[ agree on its
+     have a data area for the range [v.i0..v.i1[ agree on its
      contents.
      - partially consistent: each job and thread is correct about its
      own sub-area, but the other parts may be bogus.
@@ -438,23 +443,28 @@ product.
 
 The matmul_top_data object (generally abbreviated mmt) contains in
 particular
- - on each thread/job, a pointer to the local share of the matrix.
- - pointer to a parallelizing_info structure, which brings the different
-   communicators
+ - on each thread/job, the local share of the matrix (in fact of each
+   of the matrices[] whose product is considered), as a matmul_interface
+   object.
+ - a reference to the parallelizing_info structure, which brings the
+   different communicators
  - more bookkeeping info about the matrix (embedded permutations and
    such, as well as the number of rows and columns of the matrix in total)
 
-The main function is matmul_top_mul(), which decomposes in two steps:
+The main function is matmul_top_mul(), which, for each matrix,
+decomposes in two steps:
   matmul_top_mul_cpu(), which does no communication
   matmul_top_mul_comm(), which does (almost) no computation
 
 In a Wiedemann setting, bw->dir (nullspace=... at the top-level) should
-be the same as the d-parameter passed to matmul_top_mul().
+be the same as the direction v[0].d of the vector passed to
+matmul_top_mul().
 
-In a Lanczos setting, matmul_top_mul() is called in both directions.
+In a Lanczos setting, matmul_top_mul_cpu() is called in both directions.
 
-Apart from this d=[0|1] nightmare, matmul_top_mul_cpu() just calls matmul_mul(),
-and put the result in the destination (partial) vector.
+Apart from this d=[0|1] nightmare, matmul_top_mul_cpu() just calls the
+mul() method of the local matmul_interface object, and put the result in
+the destination (partial) vector.
 
 The input of matmul_top_mul_cpu() must be a distributed vector with full
 consistency.
@@ -481,7 +491,7 @@ the vector being passed is distributed in the "d=1" direction,
 even though "d=0" is probably the most extensively tested.
 Such a point of view is also visible in the naming of variables, e.g.
 when we write:
-    pi_comm & picol = mmt->pi->wr[d];
+    pi_comm & picol = mmt.pi.wr[d];
 this does actually correspond to a column communicator only when d==1.
 
 
@@ -505,10 +515,10 @@ knowing one for M. There's more about this in matmul_top.cpp.
 
 
 
-*** Reduce_accross:
+*** mmt_vec_reduce:
 
-If at the top-level, one has d=1 (nullspace=right), then reduce_accross()
-will be called with d=0, i.e. we want to reduce accross rows. 
+If at the top-level, one has d=1 (nullspace=right), then mmt_vec_reduce()
+will be called on a vector with d=0, i.e. we want to reduce accross rows.
 First, the reduction is done at the thread level. This is just some
 additions of vectors, done in the appropriate places of memory. Advantage
 is taken of multithread, here: each thread is in charge of a subset of
@@ -522,12 +532,13 @@ where they should be.
 The reduction at the MPI level is where the result is written back in the
 src vector in order to be ready for the next iteration.
 
-*** Broadcast_down:
+*** mmt_vec_broadcast:
 
 The broadcast is simply a nop at the thread level, since with shared
 memory, everyone sees everyone else's data.
 At the MPI level, though, again, there is some work to do, and only the
 thread number 0 in each node is in charge. The MPI primitive that is used
 here is MPI_Allgather. If at the top-level on has d=1, then this is
-called with d=1, i.e. the communications are down within columns.
+called on a vector with d=1, i.e. the communications are down within
+columns.
 
