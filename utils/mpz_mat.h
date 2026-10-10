@@ -282,8 +282,8 @@ struct cxx_mpz_mat {
 };
 
 #ifdef ATTRIBUTE_ERROR
-extern void mpz_mat_init(cxx_mpz_mat & pl, unsigned int, unsigned int) ATTRIBUTE_ERROR("mpz_mat_init must not be called on a mpz_mat reference -- it is the caller's business (via a ctor)");
-extern void mpz_mat_clear(cxx_mpz_mat & pl) ATTRIBUTE_ERROR("mpz_mat_clear must not be called on a mpz_mat reference -- it is the caller's business (via a dtor)");
+CXX_WRAPPER_POISON(cxx_mpz_mat, mpz_mat_init);
+CXX_WRAPPER_POISON(cxx_mpz_mat, mpz_mat_clear);
 #endif
 
 struct cxx_mpq_mat {
@@ -341,9 +341,9 @@ struct cxx_mpq_mat {
 
 extern std::ostream& operator<<(std::ostream& os, cxx_mpz_mat const& M);
 extern std::ostream& operator<<(std::ostream& os, cxx_mpq_mat const& M);
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void mpq_mat_init(cxx_mpq_mat & pl, unsigned int, unsigned int) __attribute__((error("mpq_mat_init must not be called on a mpq_mat reference -- it is the caller's business (via a ctor)")));
-extern void mpq_mat_clear(cxx_mpq_mat & pl) __attribute__((error("mpq_mat_clear must not be called on a mpq_mat reference -- it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+CXX_WRAPPER_POISON(cxx_mpq_mat, mpq_mat_init);
+CXX_WRAPPER_POISON(cxx_mpq_mat, mpq_mat_clear);
 #endif
 
 namespace fmt {

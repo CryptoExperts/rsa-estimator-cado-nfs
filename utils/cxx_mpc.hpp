@@ -214,15 +214,9 @@ struct cxx_mpc {
 };
 
 #ifdef ATTRIBUTE_ERROR
-extern void mpc_init(cxx_mpc & pl)
-    ATTRIBUTE_ERROR("mpc_init must not be called on a mpc reference -- "
-                    "it is the caller's business (via a ctor)");
-extern void mpc_init2(cxx_mpc & pl, mpfr_prec_t)
-    ATTRIBUTE_ERROR("mpc_init must not be called on a mpc reference -- "
-                    "it is the caller's business (via a ctor)");
-extern void mpc_clear(cxx_mpc & pl)
-    ATTRIBUTE_ERROR("mpc_clear must not be called on a mpc reference -- "
-                    "it is the caller's business (via a dtor)");
+CXX_WRAPPER_POISON(cxx_mpc, mpc_init2);
+CXX_WRAPPER_POISON(cxx_mpc, mpc_init3);
+CXX_WRAPPER_POISON(cxx_mpc, mpc_clear);
 #endif
 
 std::ostream & operator<<(std::ostream & os, cxx_mpc const & x);
