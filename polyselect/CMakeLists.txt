@@ -1,4 +1,4 @@
-# defining a library avoids compiling the same oject file once for each
+# defining a library avoids compiling the same object file once for each
 # binary. The choice of setting it as a shared library is completely
 # arbitrary here. A static would do as well.
 

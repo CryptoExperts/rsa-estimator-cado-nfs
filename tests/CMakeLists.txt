@@ -7,11 +7,11 @@ if(MAGMA)
 endif()
 find_program(SAGE sage HINTS ENV SAGE)
 if(SAGE)
-    # ugly workaround for $30126
+    # ugly workaround for #30126
     if (EXISTS /proc/cpuinfo AND ${CMAKE_HOST_SYSTEM_PROCESSOR} STREQUAL "x86_64")
         file(STRINGS /proc/cpuinfo has_adx_flags REGEX "^flags.* adx ")
         if(NOT has_adx_flags)
-            message(STATUS "sage program found, but this linux machine does not have adx isntructions, so we can't use sagemath. See #30126")
+            message(STATUS "sage program found, but this linux machine does not have adx instructions, so we can't use sagemath. See #30126")
             set(SAGE NOTFOUND)
         endif()
     endif()

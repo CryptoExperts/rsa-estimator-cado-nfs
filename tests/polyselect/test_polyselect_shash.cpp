@@ -1,7 +1,7 @@
 #include "cado.h" // IWYU pragma: keep
 
 /* The bucket_hash<> class below is a c++ implementation of the exact
- * same algorithm as in polyselect_shash.c. (see comments there for the
+ * same algorithm as in polyselect_shash.cpp. (see comments there for the
  * description of the algorithm)
  *
  * Speed is like 5-10% slower in general compared to the legacy C code,

@@ -18,7 +18,7 @@ endif()
 endmacro()
 
 # Syntax is (user-friendly name) (cmake name)
-# Make sure everything is exported from scripts/call_cmake.sh
+# Make sure everything is exported from scripts/build_environment.sh
 get_override(PREFIX               CMAKE_INSTALL_PREFIX)
 get_override(CFLAGS               CMAKE_C_FLAGS)
 get_override(CXXFLAGS             CMAKE_CXX_FLAGS)
@@ -299,7 +299,7 @@ message(STATUS "CXXFLAGS=${CMAKE_CXX_FLAGS} (synthetized)")
 
 set(some_mpir_variable "$ENV{MPIR}$ENV{MPIR_INCDIR}$ENV{MPIR_LIBDIR}")
 if(some_mpir_variable)
-# locates gmp. Obeys the env variables GMP GMP_LIBDIR GMP_INCDIR
+# locates mpir. Obeys the env variables MPIR MPIR_LIBDIR MPIR_INCDIR
 include(config/mpir.cmake)
 string(JOIN " " GF2X_C_FLAGS ${CMAKE_C_FLAGS} "-I${MPIR_INCDIR}" "-I${CADO_NFS_SOURCE_DIR}")
 string(JOIN " " GF2X_CXX_FLAGS ${CMAKE_CXX_FLAGS} "-I${MPIR_INCDIR}" "-I${CADO_NFS_SOURCE_DIR}")
@@ -477,7 +477,7 @@ get_override(GF2X_CONFIGURE_FLAGS GF2X_CONFIGURE_FLAGS)
 ######################################################################
 # Try to detect whether pthreads and/or MPI are available.
 # As a result:
-# - pthreads are mandatory, but we also check the avaibility of the
+# - pthreads are mandatory, but we also check the availability of the
 #   function pthread_barrier_wait, which is optional.
 # - If mpi is available:
 #   * WITH_MPI is defined to 1 as a cmake variable.

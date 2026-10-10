@@ -10,11 +10,11 @@
 #include "cofactoring_method.hpp"
 
 /*
-  This program tests the following funtions:
-  - distribution_prime_number()              (in generate_factoring_method.c)
-  - generate_prime_factor()                  (in generate_factoring_method.c)
-  - generate_composite_integer()             (in generate_factoring_method.c)
-  - generate_composite_integer_interval()    (in generate_factoring_method.c)
+  This program tests the following functions:
+  - distribution_prime_number()              (in generate_factoring_method.cpp)
+  - generate_prime_factor()                  (in generate_factoring_method.cpp)
+  - generate_composite_integer()             (in generate_factoring_method.cpp)
+  - generate_composite_integer_interval()    (in generate_factoring_method.cpp)
 */
 
 

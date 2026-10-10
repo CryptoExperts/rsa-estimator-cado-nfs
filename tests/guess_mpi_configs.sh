@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
 # This file can be sourced from shell scripts, and defines a few shell
-# variables and arrays.
+# variables and arrays (by calling set_mpi_derived_variables).
 #
-# Input: we want $1 to be one of:
-#       "" (empty string)
+# Input: we want $mpi_magic to be one of:
+#       nompi
 #       mpi_rect1
 #       mpi_rect2
 #       mpi_square1
@@ -12,10 +12,10 @@
 #       We also want to have either $bindir or $PROJECT_BINARY_DIR point
 #       to the top of the build tree.
 # Output: 
-#       $mpi is maked as exported, and set to the mpi geometry, or an
+#       $mpi is marked as exported, and set to the mpi geometry, or an
 #       empty string if running without mpi.
 #       $exporter_mpirun is an exported variable that contain bash-quoted contents
-#       meant to be de-serialized by eval "$mpirun".
+#       meant to be de-serialized by eval "$exporter_mpirun".
 #       ditto for exporter_mpi_extra_args and mpi_extra_args
 
 : ${bindir:=$PROJECT_BINARY_DIR}
@@ -112,7 +112,7 @@ set_mpi_derived_variables()
     case "$mpi_magic" in
         nompi) ;;
         mpi_rect[12]|mpi_square[12]) : ;;
-        *) echo "Unkown magic for mpi auto choice: $mpi_magic" >&2 ; return ;;
+        *) echo "Unknown magic for mpi auto choice: $mpi_magic" >&2 ; return ;;
     esac
 
     if ! [ "$bindir" ] ; then
