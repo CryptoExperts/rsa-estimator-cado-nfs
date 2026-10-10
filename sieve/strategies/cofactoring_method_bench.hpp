@@ -1,6 +1,7 @@
 #ifndef CADO_COFACTORING_METHOD_BENCH_HPP
 #define CADO_COFACTORING_METHOD_BENCH_HPP
 
+#include <array>
 #include <istream>
 #include <ostream>
 #include <vector>
@@ -48,7 +49,7 @@ std::vector<facul_strategy_oneside> generate_fm (facul_method_code method,
 /*                      Create Factoring Methods */
 /************************************************************************/
 
-int *choice_parameters(facul_method_code method, int len_p_min);
+std::array<int, 6> choice_parameters(facul_method_code method, int len_p_min);
 
 cofactoring_method_list bench_proba_time_pset(facul_method_code method, ec_parameterization_t curve,
 				    gmp_randstate_t state,

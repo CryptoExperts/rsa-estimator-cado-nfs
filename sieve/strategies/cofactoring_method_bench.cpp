@@ -10,6 +10,7 @@
 #include <gmp.h>
 
 #include <algorithm>
+#include <array>
 #include <set>
 #include <utility>
 
@@ -22,6 +23,7 @@
 #include "cofactoring_method_bench.hpp"
 #include "random_distributions.hpp"
 #include "macros.h"
+#include "utils_cxx.hpp"
 #include "cofactoring_strategy.hpp"
 #include "arith/modredc_15ul.h" // MODREDC15UL_MAXBITS
 #include "arith/modredc_2ul2.h" // MODREDC2UL2_MAXBITS
@@ -329,7 +331,7 @@ void bench_time(gmp_randstate_t state, cofactoring_method_list & fm, size_t nb_t
 
 /*
    This function returns default parameters for the collection of
-   factoring methods and stores their in 'res' such that:
+   factoring methods, res, such that:
    res[0]=b1_min
    res[1]=b1_max
    res[2]=b1_step
@@ -338,7 +340,7 @@ void bench_time(gmp_randstate_t state, cofactoring_method_list & fm, size_t nb_t
    res[5]=c_step
    TODO: these parameters will be improved :)
 */
-int * choice_parameters(facul_method_code method, int len_p_min)
+std::array<int, 6> choice_parameters(facul_method_code method, int len_p_min)
 {
     int b1_min, b1_max, b1_step, c_min, c_max, c_step;
     if (method == PM1_METHOD || method == PP1_27_METHOD ||
@@ -405,17 +407,9 @@ int * choice_parameters(facul_method_code method, int len_p_min)
         }
 
     } else {
-        return nullptr;
+        throw cado::error("no default parameters for method {}", int(method));
     }
-    auto * result = (int *)malloc(6 * sizeof(int));
-    ASSERT(result != nullptr);
-    result[0] = b1_min;
-    result[1] = b1_max;
-    result[2] = b1_step;
-    result[3] = c_min;
-    result[4] = c_max;
-    result[5] = c_step;
-    return result;
+    return { b1_min, b1_max, b1_step, c_min, c_max, c_step };
 }
 
 /*
@@ -476,7 +470,7 @@ cofactoring_method_list bench_proba_time_pset(facul_method_code method,
         c_step = param_region[5];
     } else {
         // default parameters for the sieve region.
-        int * param = choice_parameters(method, len_p_min);
+        auto const param = choice_parameters(method, len_p_min);
         b1_min = param[0];
         b1_max = param[1];
         b1_step = param[2];
@@ -484,7 +478,6 @@ cofactoring_method_list bench_proba_time_pset(facul_method_code method,
         c_min = param[3];
         c_max = param[4];
         c_step = param[5];
-        free(param);
     }
 
     //{{Will contain the our composite integers!

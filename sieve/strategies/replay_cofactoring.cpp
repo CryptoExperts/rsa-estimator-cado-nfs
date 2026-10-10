@@ -141,11 +141,10 @@ static int main_(int argc, char const * argv[])
     if (stfile.empty()) {
         strat = std::make_unique<facul_strategies>(lim, lpb, mfb, ncurves, true, 0);
     } else {
-        FILE * f = fopen(stfile.c_str(), "r");
+        auto const f = fopen_helper(stfile, "r", true);
         if (!f)
             throw cado::error("cannot read {}", stfile);
-        strat = std::make_unique<facul_strategies>(lim, lpb, mfb, true, f, 0);
-        fclose(f);
+        strat = std::make_unique<facul_strategies>(lim, lpb, mfb, true, f.get(), 0);
     }
 
     size_t const ncells = (mfb[0] + 1) * (mfb[1] + 1);

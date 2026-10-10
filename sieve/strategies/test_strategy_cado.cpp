@@ -20,6 +20,8 @@
 #include <cstring>
 
 #include <array>
+#include <optional>
+#include <utility>
 #include <vector>
 
 #include <gmp.h>
@@ -290,16 +292,18 @@ compute_time_strategy_ileav(std::array<factorization_pattern_list, 2> const & in
     return time_average / all;
 }
 
-static cofactoring_strategy * gen_strat_r0_r1_ileav_st_rec(
+/* current_st is scratch space, indexed directly: it is filled in as the
+ * recursion goes down and only the prefix of length current_index is
+ * meaningful. */
+static cofactoring_strategy gen_strat_r0_r1_ileav_st_rec(
     cofactoring_strategy const * strat_r0,
     unsigned int index_r0, cofactoring_strategy const * strat_r1, unsigned int index_r1,
     std::array<factorization_pattern_list, 2> const & init_tab, unsigned int * fbb,
-    unsigned int * lpb, unsigned int * r, cofactoring_strategy * current_st,
+    unsigned int * lpb, unsigned int * r, cofactoring_strategy & current_st,
     int current_index)
 {
     unsigned int const len_r0 = strat_r0->steps.size();
     unsigned int const len_r1 = strat_r1->steps.size();
-    unsigned int const max_len = len_r0 + len_r1;
 
     /* if (index_r0 >= len_r0 && */
     /*     index_r1 >= len_r1) */
@@ -307,21 +311,12 @@ static cofactoring_strategy * gen_strat_r0_r1_ileav_st_rec(
     /* printf ("%d (max= %d), %d (max=%d)\n", index_r0, len_r0, */
     /* 	  index_r1, len_r1); */
 
-    if (current_st == nullptr) {
-        /* scratch space, indexed directly: it is filled in as the
-         * recursion goes down and only the prefix of length
-         * current_index is meaningful. */
-        current_st = new cofactoring_strategy();
-        current_index = 0;
-        current_st->steps.resize(max_len);
-    }
-
-    cofactoring_strategy *tmp0 = nullptr, *tmp1 = nullptr;
+    std::optional<cofactoring_strategy> tmp0, tmp1;
 
     if (index_r0 < len_r0) {
         if (index_r0 < 5) {
-            current_st->steps[current_index].method = strat_r0->steps[index_r0].method;
-            current_st->steps[current_index].side = 0;
+            current_st.steps[current_index].method = strat_r0->steps[index_r0].method;
+            current_st.steps[current_index].side = 0;
             tmp0 = gen_strat_r0_r1_ileav_st_rec(
                 strat_r0, index_r0 + 1, strat_r1, index_r1, init_tab, fbb, lpb,
                 r, current_st, current_index + 1);
@@ -329,8 +324,8 @@ static cofactoring_strategy * gen_strat_r0_r1_ileav_st_rec(
         {
             int const len = len_r0 - index_r0;
             for (int i = 0; i < len; i++) {
-                current_st->steps[current_index + i].method = strat_r0->steps[index_r0 + i].method;
-                current_st->steps[current_index + i].side = 0;
+                current_st.steps[current_index + i].method = strat_r0->steps[index_r0 + i].method;
+                current_st.steps[current_index + i].side = 0;
             }
             tmp0 = gen_strat_r0_r1_ileav_st_rec(
                 strat_r0, len_r0, strat_r1, index_r1, init_tab, fbb, lpb, r,
@@ -341,8 +336,8 @@ static cofactoring_strategy * gen_strat_r0_r1_ileav_st_rec(
 
     if (index_r1 < len_r1) {
         if (index_r1 < 5) {
-            current_st->steps[current_index].method = strat_r1->steps[index_r1].method;
-            current_st->steps[current_index].side = 1;
+            current_st.steps[current_index].method = strat_r1->steps[index_r1].method;
+            current_st.steps[current_index].side = 1;
             tmp1 = gen_strat_r0_r1_ileav_st_rec(
                 strat_r0, index_r0, strat_r1, index_r1 + 1, init_tab, fbb, lpb,
                 r, current_st, current_index + 1);
@@ -350,8 +345,8 @@ static cofactoring_strategy * gen_strat_r0_r1_ileav_st_rec(
         {
             int const len = len_r1 - index_r1;
             for (int i = 0; i < len; i++) {
-                current_st->steps[current_index + i].method = strat_r1->steps[index_r1 + i].method;
-                current_st->steps[current_index + i].side = 1;
+                current_st.steps[current_index + i].method = strat_r1->steps[index_r1 + i].method;
+                current_st.steps[current_index + i].side = 1;
             }
             tmp1 = gen_strat_r0_r1_ileav_st_rec(
                 strat_r0, index_r0, strat_r1, len_r1, init_tab, fbb, lpb, r,
@@ -361,22 +356,19 @@ static cofactoring_strategy * gen_strat_r0_r1_ileav_st_rec(
         // strategy_print (tmp1);
     }
 
-    if (current_index == 0) // it's the first round of our recursion!
-        delete current_st;
-
     // end of the recursion!
 
-    if (tmp0 == nullptr && tmp1 == nullptr) {
-        auto * final_st = new cofactoring_strategy();
+    if (!tmp0 && !tmp1) {
+        cofactoring_strategy final_st;
         // copy the current strategy!
         for (int i = 0; i < current_index; i++)
-            final_st->add(current_st->steps[i].method, current_st->steps[i].side);
+            final_st.add(current_st.steps[i].method, current_st.steps[i].side);
         double const prob = strat_r0->proba * strat_r1->proba;
-        final_st->proba = prob;
+        final_st.proba = prob;
 
         double const time =
-            compute_time_strategy_ileav(init_tab, final_st, fbb, lpb, r);
-        final_st->time = time;
+            compute_time_strategy_ileav(init_tab, &final_st, fbb, lpb, r);
+        final_st.time = time;
         /* printf ("final_st\n"); */
         /* strategy_print (final_st); */
         /* getchar (); */
@@ -384,21 +376,28 @@ static cofactoring_strategy * gen_strat_r0_r1_ileav_st_rec(
         return final_st;
     }
 
-    if (tmp0 == nullptr)
-        return tmp1;
-    else if (tmp1 == nullptr)
-        return tmp0;
-    else if (tmp0->time < tmp1->time) {
-        delete tmp1;
-        return tmp0;
-    } else //(tmp0->time > tmp1->time)
-    {
-        delete tmp0;
-        return tmp1;
-    }
+    if (!tmp0)
+        return std::move(*tmp1);
+    else if (!tmp1)
+        return std::move(*tmp0);
+    else if (tmp0->time < tmp1->time)
+        return std::move(*tmp0);
+    else //(tmp0->time > tmp1->time)
+        return std::move(*tmp1);
 }
 
-static MAYBE_UNUSED cofactoring_strategy *
+static cofactoring_strategy gen_strat_r0_r1_ileav_st_rec(
+    cofactoring_strategy const * strat_r0, cofactoring_strategy const * strat_r1,
+    std::array<factorization_pattern_list, 2> const & init_tab,
+    unsigned int * fbb, unsigned int * lpb, unsigned int * r)
+{
+    cofactoring_strategy scratch;
+    scratch.steps.resize(strat_r0->steps.size() + strat_r1->steps.size());
+    return gen_strat_r0_r1_ileav_st_rec(strat_r0, 0, strat_r1, 0, init_tab,
+                                        fbb, lpb, r, scratch, 0);
+}
+
+static MAYBE_UNUSED cofactoring_strategy
 gen_strat_r0_r1_ileav_st(cofactoring_strategy * strat_r0, cofactoring_strategy * strat_r1,
                          std::array<factorization_pattern_list, 2> const & init_tab,
                          unsigned int * fbb, unsigned int * lpb,
@@ -408,27 +407,27 @@ gen_strat_r0_r1_ileav_st(cofactoring_strategy * strat_r0, cofactoring_strategy *
     unsigned int const len_r1 = strat_r1->steps.size();
     int const max_len = len_r0 + len_r1;
 
-    auto * st = new cofactoring_strategy();
+    cofactoring_strategy st;
     unsigned int index_r0 = 0, index_r1 = 0;
     int i = 0;
     int sequence = 2;
     while (i < max_len) {
         int const test = sequence % 2;
         if (index_r0 < len_r0 && (test == 0 || index_r1 >= len_r1)) {
-            st->add(strat_r0->steps[index_r0++].method, 0);
+            st.add(strat_r0->steps[index_r0++].method, 0);
             i++;
         } else if (index_r1 < len_r1) {
-            st->add(strat_r1->steps[index_r1++].method, 1);
+            st.add(strat_r1->steps[index_r1++].method, 1);
             i++;
         } else if (index_r1 == len_r1 && index_r0 == len_r0)
             break;
         sequence = (sequence - test) / 2;
     }
     double const prob = strat_r0->proba * strat_r1->proba;
-    st->proba = prob;
+    st.proba = prob;
 
-    double const time = compute_time_strategy_ileav(init_tab, st, fbb, lpb, r);
-    st->time = time;
+    double const time = compute_time_strategy_ileav(init_tab, &st, fbb, lpb, r);
+    st.time = time;
 
     return st;
 }
@@ -451,12 +450,11 @@ gen_strat_r0_r1_ileav(cofactoring_strategy_list const & strat_r0,
             /* strategy_t* st1 = gen_strat_r0_r1_ileav_st(strat_r0->tab[r0], */
             /* 					   strat_r1->tab[r1], */
             /* 					   init_tab, fbb, lpb, r); */
-            cofactoring_strategy * st2 = gen_strat_r0_r1_ileav_st_rec(
-                &strat_r0[r0], 0, &strat_r1[r1], 0, init_tab, fbb, lpb,
-                r, nullptr, 0);
+            cofactoring_strategy st2 = gen_strat_r0_r1_ileav_st_rec(
+                &strat_r0[r0], &strat_r1[r1], init_tab, fbb, lpb, r);
             // printf ("INTERL proba=%lf, time=%lf\n", st->proba, st->time);
             // strategy_print (st);
-            res.push_back(*st2);
+            res.push_back(std::move(st2));
             // Test entrelacement:
             /* int current_side = st2->steps[0].side; */
             /* int nb_chg = 0; */
@@ -476,8 +474,6 @@ gen_strat_r0_r1_ileav(cofactoring_strategy_list const & strat_r0,
             // getchar();
             //}
             // compare probabilities:
-            // delete st1;
-            delete st2;
         }
     return res;
 }

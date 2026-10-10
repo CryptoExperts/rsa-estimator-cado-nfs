@@ -144,7 +144,7 @@ static double sampling_function_interval(
     unsigned int len_ord, double C0, double init_s, double maxi_s, double pas)
 {
 #ifdef STATS
-    FILE * result_file = fopen("result_strat", "w+");
+    auto const result_file = fopen_helper("result_strat", "w+");
 #endif
     double max_s = 0, max_yt = 0;
     for (double s = init_s; s < maxi_s; s += pas) {
@@ -155,12 +155,9 @@ static double sampling_function_interval(
             max_yt = yt;
         }
 #ifdef STATS
-        fprintf(result_file, "%lf \t %1.10lf\n", s, yt);
+        fprintf(result_file.get(), "%lf \t %1.10lf\n", s, yt);
 #endif
     }
-#ifdef STATS
-    fclose(result_file);
-#endif
     return max_s;
 }
 
@@ -170,7 +167,7 @@ static double sampling_function(strategy_matrix const & matrix_strat,
                                 double C0, double init_s, double pas)
 {
 #ifdef STATS
-    FILE * result_file = fopen("result_strat", "w+");
+    auto const result_file = fopen_helper("result_strat", "w+");
 #endif
     double max_s = 0, max_yt = 0;
     double s = init_s;
@@ -187,12 +184,9 @@ static double sampling_function(strategy_matrix const & matrix_strat,
         }
         s += pas;
 #ifdef STATS
-        fprintf(result_file, "%lf \t %1.10lf\n", s, yt);
+        fprintf(result_file.get(), "%lf \t %1.10lf\n", s, yt);
 #endif
     }
-#ifdef STATS
-    fclose(result_file);
-#endif
 
     return max_s;
 }
