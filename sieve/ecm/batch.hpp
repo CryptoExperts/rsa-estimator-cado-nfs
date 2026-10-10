@@ -66,7 +66,7 @@ std::list<std::pair<special_q, std::list<relation>>> factor (
         std::vector<unsigned int> const & lpb,
         int max_ncurves,
         FILE* output,
-        int loose,
+        int nthreads,
         double& extra_time,
         int);
 void create_batch_file (std::string const &, cxx_mpz &, unsigned long, unsigned long,
