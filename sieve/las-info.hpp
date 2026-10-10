@@ -202,9 +202,8 @@ struct las_info : public las_parallel_desc, private NonCopyable {
 
     /* the batch_print_survivors holds several variables that are
      * attached to the process of printing the survivors to files. This
-     * is activated by the batch_print_survivors option, and only if the
-     * batch_print_survivors_filename option is set (otherwise printing
-     * just goes to stdout, period). Printing
+     * is activated by the -batch-print-survivors option, which gives the
+     * basename of the files. Printing
      * is typically handled by one or maybe several print-dedicated
      * threads. In most normal cases, one printing thread should be
      * enough. Most fields in here are accessed with mm acquired. cv is

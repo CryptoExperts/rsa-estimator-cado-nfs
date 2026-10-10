@@ -36,7 +36,7 @@ static void declare_usage(cxx_param_list & pl)
                             facul_method_family_names()));
     pl.declare_usage("ub", "to set large prime bound to 2^ub.");
     pl.declare_usage("lb", "to set factor base bound to 2^lb.");
-    pl.declare_usage("n", "to give the lenght of n.");
+    pl.declare_usage("n", "to give the length of n.");
     pl.declare_usage("out",
 			  "to specify the file which contain our factoring methods.");
     pl.declare_usage("m",
@@ -55,9 +55,9 @@ static void declare_usage(cxx_param_list & pl)
 
     pl.declare_usage("fch", "to apply the convex hull");
     pl.declare_usage("fch_in",
-			  "to specify the input file which contains \n the factoring methods (default name :'default_fch_in').");
+			  "to specify the input file which contains \n the factoring methods.");
     pl.declare_usage("fch_out",
-			  "to specify the output file which contains \n the convex hull (default name :'default_fch_out').");
+			  "to specify the output file which contains \n the convex hull.");
 
 }
 

@@ -750,10 +750,10 @@ static void extended_usage()/*{{{*/
 {
     std::ostringstream os;
     os << R"(
-Documentation for the --job-binding-policy (-t) option.
-=======================================================
+Documentation for the -t option.
+================================
 
-Option takes either an alias, or a longer specificier.  Most of the
+Option takes either an alias, or a longer specifier.  Most of the
 functionality depends on the hwloc library being usable. Examples are
 provided after the syntax description
 
@@ -787,7 +787,7 @@ Binding level:
 Both the memory binding level and the cpu binding level follow the exact
 same syntax.
 
-First observe the output ow hwloc-info (may vary depending on the
+First observe the output of hwloc-info (may vary depending on the
 machine).
         localhost ~ $ hwloc-info --no-io
         depth 0:	1 Machine (type #1)

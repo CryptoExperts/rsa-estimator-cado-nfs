@@ -22,7 +22,7 @@
 #include "threadpool.hpp"
 #include "utils_cxx.hpp"
 
-int never_discard = 0;      /* only enabled for las_descent */
+int never_discard = 0;
 
 static bool choose_sieve_area_impl(las_info const & las,
         thread_pool * pool,
@@ -88,7 +88,7 @@ static bool choose_sieve_area_impl(las_info const & las,
                 Adj->set_minimum_J_anyway();
             } else {
                 verbose_fmt_print(0, 1,
-                        "# Discarding {}; raw_J=%u;\n", Adj->Q, Adj->J);
+                        "# Discarding {}; raw_J={};\n", Adj->Q, Adj->J);
                 return false;
             }
         }

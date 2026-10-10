@@ -194,10 +194,9 @@ static void divide_hints_from_bucket(factor_list_t & fl, cxx_mpz & norm,
 
 /* Extract all known primes (from bucket and small sieves) from the norm.
  * It also removes all the tiny factors that were not resieved and are
- * therefore trial-divided. (see -ththresh parameter)
+ * therefore trial-divided. (see -tdthresh parameter)
  *
- * Note: there is another function trialdiv() without underscore that
- * does just the second step.
+ * Note: trialdiv_data::trial_divide() does just the second step.
  */
 void divide_known_primes(std::vector<uint64_t> & fl, cxx_mpz & norm,
                          unsigned int const N, unsigned int x,
@@ -211,8 +210,8 @@ void divide_known_primes(std::vector<uint64_t> & fl, cxx_mpz & norm,
         verbose_output_start_batch();
         verbose_fmt_print(
             TRACE_CHANNEL, 0,
-            "# divide_known_primes() entry, N = {}, x = {}, a = {}" PRId64
-            ", b = {}" PRIu64 ", norm = ",
+            "# divide_known_primes() entry, N = {}, x = {}, a = {}"
+            ", b = {}, norm = ",
             N, x, a, b);
         verbose_fmt_print(TRACE_CHANNEL, 0, "{}\n", norm);
     }

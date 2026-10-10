@@ -70,7 +70,7 @@ class reservation_array_base {
 
     void slice_statistics(int side, fb_factorbase::slicing const & fbs) const {
         verbose_fmt_print(0, 2,
-                "# diagnosis for {} buckets on side {} ({} arrays defined)\n",
+                "# diagnosis for {}{} buckets on side {} ({} arrays defined)\n",
                 level, hint_t::rtti[0], side, BAs.size());
         for(auto const & A : BAs) {
             /* Tell which slices have been processed using this array
@@ -250,10 +250,10 @@ public:
     /* Reserve the required number of bucket arrays. For shorthint BAs, we
      * need at least as many as there are threads filling them (or more, for
      * balancing). This is controlled by the nr_workspaces field in
-     * nfs_work.  For longhint, the parallelization scheme is a bit
-     * different, hence we specify directly here the number of threads that
-     * will fill these bucket arrays by downsorting. Older code had that
-     * downsorting single-threaded.
+     * nfs_work.  For longhint, downsorting writes the updates from the
+     * source bucket array of rank k to the destination bucket array of
+     * the same rank (see ds() in las-downsort.cpp), so all reservation
+     * arrays have the same number of bucket arrays.
      */
 
     /* call the private ctor to initialize all RA members */

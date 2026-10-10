@@ -148,7 +148,7 @@ static void print_help(char const * programname)
     printf("-vf      Print factors that are found\n");
     printf("-vnf     Print input numbers where no factor was found\n");
     printf(
-        "-cof <n> Multiply each number to test by <num> before calling facul.\n"
+        "-cof <n> Multiply each number to test by <n> before calling facul.\n"
         "         NOTE: facul does not report input numbers as factors,\n"
         "         with -p you MUST use -cof or no factors will be found\n");
     printf("-m <n>   Choose modulus, do separate counts of p %% modulus\n");

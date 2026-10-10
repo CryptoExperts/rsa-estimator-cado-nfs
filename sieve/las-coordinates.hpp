@@ -12,7 +12,7 @@
 /* See las-coordinates.cpp for documentation on the various coordinate
  * systems */
 
-/* The functions convert_ab_to_ij and convert_ij_to_ab are special-q dependant
+/* The functions convert_ab_to_ij and convert_ij_to_ab are special-q dependent
  * and are implemented as methods of the special-q classes in
  * las-qlattice.[ch]pp.
  */

@@ -64,7 +64,7 @@ struct facul_strategy_oneside {
   unsigned long B = 0;
   unsigned int lpb = 0;  /* Large prime bound 2^lpb */
   double BB = 0;         /* The factor base bound squared.
-                          * We assume that primes <= fbb have already been
+                          * We assume that primes <= B have already been
                           * removed, thus any factor <= BB is assumed prime
                           * without further test.
                           * Note that BB is _only_ used for that, and that
@@ -95,9 +95,9 @@ struct facul_strategies_base {
     std::vector<unsigned long> B; /* The factor base bounds */
     std::vector<unsigned int> lpb; /* Large prime bounds (in bits) */
     std::vector<double> BB; /* The factor base bounds squared.
-				 We assume that primes <= fbb have
+				 We assume that primes <= B have
 				 already been removed, thus any
-				 factor <= assume_prime_thresh is
+				 factor <= BB is
 				 assumed prime without further
 				 test. */
     std::vector<double> BBB; /* The factor base bounds cubed. */

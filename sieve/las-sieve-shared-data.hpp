@@ -105,17 +105,6 @@ struct sieve_shared_data {
 
     std::vector<side_data> sides;
 
-    /* Most of the member functions below which take a side argument
-     * should be members of the side_data structure instead.
-     *
-     * Note that have have only init_* functions below, no clear_*. In
-     * fact, it's mostly a misnomer, and I apologize for it. The
-     * automatic dtor will work fine for all these fields, hence there is
-     * no need for specific clear_* functions. The magic lies most of the
-     * time in the use of shared_ptr's. Maybe the init_* ones should have
-     * been named setup_* or something like this.
-     */
-
     /* in las-unsieve.cpp */
     /* Data for unsieving locations where gcd(i,j) > 1 */
     /* This gets initialized only when I is finally decided */

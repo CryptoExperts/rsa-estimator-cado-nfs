@@ -18,7 +18,7 @@
 
 static void declare_usage(cxx_param_list & pl)
 {
-    pl.declare_usage_header("This binary allow to choose the good strategy for each pair\n"
+    pl.declare_usage_header("This binary allows to choose the good strategy for each pair\n"
 			    "\t\t of cofactor according to the distribution of these pairs\n"
 			    "\t\t and the time required to establish our cofactors.\n");
     pl.declare_usage("st",
@@ -27,7 +27,7 @@ static void declare_usage(cxx_param_list & pl)
 			  "the pathname of our file which contains the distribution\n"
 			  "\t\t of our pairs of cofactors.");
     pl.declare_usage("t",
-			  "specify the time (seconds) to optain cofactors in the file\n"
+			  "specify the time (seconds) to obtain cofactors in the file\n"
 			  "\t\t given by the option 'dist'.");
     pl.declare_usage("mfb0", "set the first cofactor bound to 2^mfb0");
     pl.declare_usage("mfb1",
@@ -63,12 +63,12 @@ static int main_(int argc, char const * argv[])
     pl.parse("t", time_C);
     if (mfb0 < 0 || mfb1 < 0 || time_C < 0)
 	pl.fail("The following parameters are mandatory:\n"
-	      "\t\t -mfb0 -mfb1 -time_C\n");
+	      "\t\t -mfb0 -mfb1 -t\n");
 
     printf("time_C = %lf seconds!\n", time_C);
     //convert the time in micro-s. because all previous binaries
     //compute their times in micro-s.
-    time_C *= 1000000;		//s-->ms
+    time_C *= 1000000;		//s-->micro-s
 
     auto const pathname_C = pl.parse_mandatory<std::string>("dist");
     auto const pathname_st = pl.parse_mandatory<std::string>("st");

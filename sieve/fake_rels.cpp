@@ -64,7 +64,6 @@ static int verbose = 0; /* verbosity level */
  *   - lpb on each side
  *   - a range of special-q for a given side
  *   - a sample of relations (output of las) for this range
- *     NOTE: las should be run with the -v option
  *   - the renumber table.
  * The renumber table is required, because this binary will produce
  * relations as if they were coming out of dup2 (hence renumbered).
@@ -151,7 +150,6 @@ static unsigned long rels_printed = 0;
 //  - do many append() (increasing order of indices) and append_prime()
 //  - finalize()
 //  - can call random_index()
-//  - can call iterator_from_index()    (XXX unused code !)
 //  - can call pos_from_p() and p_from_pos() if append_prime() has been done
 
 struct indexrange {
@@ -680,8 +678,8 @@ static void worker(int tnum, int nt,
 static void declare_usage(cxx_param_list & pl)
 {
     pl.declare_usage("poly", "polynomial file");
-    pl.declare_usage("lpb0", "factor base bound on side 0");
-    pl.declare_usage("lpb1", "factor base bound on side 1");
+    pl.declare_usage("lpb0", "large prime bound on side 0");
+    pl.declare_usage("lpb1", "large prime bound on side 1");
     pl.declare_usage("q0", "lower bound of the qrange");
     pl.declare_usage("q1", "upper bound of the qrange");
     pl.declare_usage("sqside", "side of the special-q");

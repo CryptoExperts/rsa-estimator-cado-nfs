@@ -81,8 +81,8 @@ todo_list_base::todo_list_base(cxx_cado_poly const & cpoly, cxx_param_list & pl)
     ASSERT_ALWAYS(sqside >= 0 && sqside < cpoly.nsides());
 
     /* Init and parse info regarding work to be done by the siever */
-    /* Actual parsing of the command-line fragments is done within
-     * las_todo_feed, but this is an admittedly contrived way to work */
+    /* Actual parsing of the file contents is done within
+     * feed_qlist(), but this is an admittedly contrived way to work */
     if (auto const * filename = pl.has("todo"); filename != nullptr) {
         todo_list_fd = std::make_unique<std::ifstream>(*filename);
         if (todo_list_fd->fail()) {
@@ -109,8 +109,10 @@ todo_list_base::todo_list_base(cxx_cado_poly const & cpoly, cxx_param_list & pl)
  *   - Comments are allowed (start line with #)
  *   - Blank lines are ignored
  *   - Each valid line must have the form
- *       s q r
+ *       s q [r]
  *     where s is the side (0 or 1) of the special q, and q and r are as usual.
+ *     r may be omitted (or negative) if side s has a linear polynomial, in
+ *     which case it is recomputed.
  */
 bool todo_list_base::feed_qlist()
 {
@@ -367,8 +369,8 @@ std::vector<uint64_t> las_todo_list::next_legitimate_specialq(cxx_mpz & r, cxx_m
     return fac;
 }
 
-/* See below in main() for documentation about the q-range and q-list
- * modes */
+/* See las_subjob() in las.cpp for documentation about the q-range and
+ * q-list modes */
 /* These functions return non-zero if the todo list is not empty.
  * Note: contrary to the qlist mode, here the q-range will be pushed at
  * once (but the caller doesn't need to know that).
@@ -538,7 +540,7 @@ siqs_todo_list::siqs_todo_list(cxx_cado_poly const & cpoly, cxx_param_list & pl)
         pl.fail("# Error, -qfac-nfac is mandatory");
     }
 
-    /* It's not forbidden to miss -q0 */
+    /* It's not forbidden to miss -qidx0 */
     pl.parse("qidx0", qidx0);
     pl.parse("qidx1", qidx1);
 
@@ -565,7 +567,7 @@ siqs_todo_list::siqs_todo_list(cxx_cado_poly const & cpoly, cxx_param_list & pl)
         if (nq_max < SIZE_MAX) {
             mpz_add_ui(qidx1, qidx0, nq_max);
         } else {
-            /* We don't have -q1, we sieve only q0 */
+            /* We don't have -qidx1, we sieve only qidx0 */
             mpz_add_ui(qidx1, qidx0, 1U);
         }
     }
@@ -609,7 +611,7 @@ bool siqs_todo_list::feed_qrange(gmp_randstate_t rstate)
         for ( ; created < n ; ) {
             /* try in [qidx0 + k * (qidx1-qidx0) / n, qidx0 + (k+1) * (qidx1-qidx0) / n[ */
             cxx_mpz qidx0l, qidx1l;
-            /* we use k = n-1-nq_pushed instead of k=nq_pushed so that
+            /* we use k = n-1-created instead of k=created so that
              * special-q's are sieved in increasing order.
              */
             unsigned long const k = n - 1 - created;

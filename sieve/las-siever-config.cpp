@@ -41,7 +41,7 @@ void siever_config::declare_usage(cxx_param_list & pl)
 
     siever_side_config::declare_usage(pl);
 
-    pl.declare_usage("tdthresh", "trial-divide primes p/r <= ththresh (r=number of roots)");
+    pl.declare_usage("tdthresh", "trial-divide primes p/r <= tdthresh (r=number of roots)");
     pl.declare_usage("skipped", "primes below this bound are not sieved at all");
     pl.declare_usage("bkthresh", "bucket-sieve primes p >= bkthresh (default 2^I)");
 #if MAX_TOPLEVEL >= 2
