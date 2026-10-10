@@ -1830,7 +1830,6 @@ OPTIONAL_SETTINGS = {
     "POSTRESULTPATH":  ("/upload",
                         "Path segment of URL for"
                         " reporting results to server"),
-    "DEBUG":           ("0", "Debugging verbosity"),
     "ARCH":            ("", "Architecture string for this client"),
     "DOWNLOADRETRY":   ("10", "Time to wait before download retries"),
     "DOWNLOADRETRYMIN": (None,
@@ -1919,7 +1918,11 @@ if __name__ == '__main__':
                                "^-{1,2}REGEXP$ to take the given VALUE."
                                " Note that REGEXP cannot start with a dash")
         parser.add_option("--logdate", default=True, action='store_true',
-                          help="Include ISO8601 format date in logging")
+                          help="Include ISO8601 format date in logging"
+                               " (default)")
+        parser.add_option("--no-logdate", dest="logdate",
+                          action='store_false',
+                          help="Do not include the date in logging")
 
         # Parse command line
         (options, args) = parser.parse_args()
