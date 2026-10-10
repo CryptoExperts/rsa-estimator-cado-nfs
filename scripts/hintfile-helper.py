@@ -84,12 +84,14 @@ def parse_config_line(configline):
     match = re.match(
             r"^((\d+)([ra]|@\d+))\s+"
             r"([\d\.]+)\s+([\d\.]+)\s+"
-            r"(I=(\d+)\s+(\d+),(\d+),([\d.]+)\s+(\d+),(\d+),([\d.]+))\s*$",
+            r"(I=(\d+)"
+            r"\s+(\d+),(\d+),([\d.]+)(?:,([\d.]+))?"
+            r"\s+(\d+),(\d+),([\d.]+)(?:,([\d.]+))?)\s*$",
             configline)
     if not match:
         return
     selector, bitsize, side, time, suxs, confstring, \
-        I, lim0, lpb0, mix0, lim1, lpb1, mix1 = match.groups()
+        I, lim0, lpb0, mix0, lam0, lim1, lpb1, mix1, lam1 = match.groups()
 
     time = float(time)
     suxs = float(suxs)
@@ -117,16 +119,17 @@ def parse_config_line(configline):
     implied['--lim1'] = int(lim1)
     implied['--lpb1'] = int(lpb1)
 
-    if float(mix0) >= 10:
-        implied['--mfb0'] = int(float(mix0))
-    else:
-        implied['--mfb0'] = int(float(mix0)*int(lpb0))
-        implied['--lambda0'] = float(mix0)
-    if float(mix1) >= 10:
-        implied['--mfb1'] = int(float(mix1))
-    else:
-        implied['--mfb1'] = int(float(mix1)*int(lpb1))
-        implied['--lambda1'] = float(mix1)
+    # same as las: lim,lpb,mfb[,lambda], or lim,lpb,lambda if < 10
+    for i, lpb, mix, lam in [(0, lpb0, mix0, lam0), (1, lpb1, mix1, lam1)]:
+        if float(mix) >= 10:
+            implied['--mfb%d' % i] = int(float(mix))
+            if lam is not None:
+                implied['--lambda%d' % i] = float(lam)
+        elif lam is None:
+            implied['--mfb%d' % i] = int(float(mix)*int(lpb))
+            implied['--lambda%d' % i] = float(mix)
+        else:
+            return
 
     return implied, selector, confstring, time, suxs
 
@@ -250,7 +253,7 @@ if __name__ == '__main__':
         if (args.datadir or args.prefix):
             raise ValueError("Please specify either datadir&prefix or poly&fb")
         las_args["--poly"] = args.poly
-        las_args["--fb1"] = args.fb1
+        las_args["--fb1"] = args.fb
         if args.uselogtable:
             raise ValueError("--uselogtable requires --datadir & --prefix")
     else:
