@@ -31,12 +31,6 @@
 #include "params.hpp"
 #include "cado_main.hpp"
 
-/*
-ECM=...
-gcc -Wall -g -std=c99 -I${ECM}/include descent_init_Fp.c smooth_detect.c -o
-descent_init_Fp -L${ECM}/lib -lecm -lgmp -lm -lpthread
-*/
-
 static std::mutex mut_found;
 static std::condition_variable cond_found;
 static std::deque<std::pair<std::thread::id, descent_init_candidate>> winners;
