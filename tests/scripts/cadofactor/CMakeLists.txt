@@ -1,13 +1,15 @@
 
-# This is git grep -l '>>>' scripts/cadofactor/
+# This is git grep -l '>>>' scripts/cadofactor/ , minus
+# database/dictdb.py, whose doctests only pass when cadologger has been
+# imported first.
 set(PYTHON_DOCTEST_SOURCES
     scripts/cadofactor/cadoparams.py
     scripts/cadofactor/cadoprograms.py
     scripts/cadofactor/cadotask.py
     scripts/cadofactor/cadoutils.py
     scripts/cadofactor/workunit.py
-    scripts/cadofactor/wudb.py
     scripts/cadofactor/toplevel.py
+    scripts/cadofactor/database/misc.py
 )
 
 foreach (doctest_source ${PYTHON_DOCTEST_SOURCES})
