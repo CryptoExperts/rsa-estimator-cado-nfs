@@ -5,7 +5,7 @@
  *
  *
  * 20210930: this code has been edited to refactor some of the machinery
- * form polyselect_collisions.c ; it seems that for the most part, the
+ * from polyselect_collisions.cpp ; it seems that for the most part, the
  * code here uses the same general framework, only the work that is done
  * upon a match differs.
  */
@@ -52,7 +52,7 @@ double best_E = DBL_MAX; /* combined score E (the smaller the better) */
 double aver_E = 0.0;
 unsigned long found = 0; /* number of polynomials found so far */
 
-mpz_t maxS; /* maximun skewness. O for default max */
+mpz_t maxS; /* maximum skewness. 0 for default max */
 
 /* check that l/2 <= d*m0/P^2, where l = p1 * p2 * q with P <= p1, p2 <= 2P
    q is the product of special-q primes. It suffices to check that
@@ -421,15 +421,13 @@ declare_usage(cxx_param_list & pl)
   pl.declare_usage("admax", "max value for ad (+1)");
   pl.declare_usage("admin", "min value for ad (default 0)");
   pl.declare_usage("incr", "increment of ad (default 60)");
-  pl.declare_usage("skewness", "maximun skewness possible "
-                                        "(default N^(1/9))");
-  pl.declare_usage("maxtime", "stop the search after maxtime seconds");
+  pl.declare_usage("skewness", "maximum skewness possible "
+                                        "(default N^(1/4))");
 
   char str[200];
   snprintf (str, 200, "maximum number of special-q's considered\n"
             "               for each ad (default %d)", INT_MAX);
   pl.declare_usage("nq", str);
-  pl.declare_usage("keep", "number of polynomials kept (default 10)");
   pl.declare_usage("t", "number of threads to use (default 1)");
   pl.declare_usage("v", "verbose mode");
   pl.declare_usage("q", "quiet mode");

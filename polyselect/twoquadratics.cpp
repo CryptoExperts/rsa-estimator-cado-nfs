@@ -295,8 +295,8 @@ static void declare_usage(cxx_param_list & pl)
   pl.declare_usage("N", "input number (default c59)");
   pl.declare_usage("minP", "Use P > minP (default 2)");
   pl.declare_usage("maxP", "Use P <= maxP (default nextprime(minP))");
-  pl.declare_usage("skewness", "maximun skewness possible "
-                                        "(default floor(N^(1/4))");
+  pl.declare_usage("skewness", "maximum skewness possible "
+                                        "(default floor(N^(1/4)))");
   pl.declare_usage("v", "verbose output (print all polynomials)");
   pl.declare_usage("q", "quiet output (print only best polynomials)");
   char str[200];

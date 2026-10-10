@@ -80,7 +80,7 @@ struct logtab { /* {{{ */
     public:
 
     static void configure(cxx_param_list & pl) {
-        pl.declare_usage_section("Know Logarithms provided as input");
+        pl.declare_usage_section("Known logarithms provided as input");
         decltype(logfilename)::configure(pl);
         decltype(logformat)::configure(pl);
         decltype(idealsfilename)::configure(pl);
@@ -1287,7 +1287,7 @@ struct sm_computer { /* {{{ */
             nsm;
     parameter<std::string,
         "sm-mode",
-        "SM mode (see sm-portability.h)">
+        "SM mode (see sm_utils.hpp)">
             sm_mode;
 
     static void configure(cxx_param_list & pl) {

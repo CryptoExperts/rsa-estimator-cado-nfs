@@ -166,7 +166,7 @@ size_t purge_matrix::one_singleton_removal(size_t nthreads)
     return rows_before - remaining_rows;
 }
 
-/* Perform a complete singleton removal step:  call singleton_removal_oneiter_*
+/* Perform a complete singleton removal step:  call one_singleton_removal
  * until there is no more singleton.
  * Return the excess at the end *
  */

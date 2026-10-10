@@ -14,11 +14,11 @@
 
 /*
   Usage within CADO-NFS:
-  1) run: crtalgsqrt -v -depfile c75.dep.000 -polyfile c75.poly
+  1) run: crtalgsqrt -depfile c75.dep.000 -ratdepfile c75.ratdep.000 -polyfile c75.poly
      and let "alg" be the last integer value printed, for example 271...279:
 # [83.72] c7 (+++---++) -2 [271185940941113750637336882505937475494764983427230684073069569288946725279]
-     (note that the programm also accepts a ratdepfile parameter,
-     but this one unused for the moment).
+     (note that the program requires a ratdepfile parameter,
+     but does not use it for the moment).
   2) let "rat" be the value of the rational square root (given by sqrt)
   3) compute gcd(alg-rat, n) and gcd(alg+rat, n)
   4) if this fails, try another dependency

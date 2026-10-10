@@ -7,7 +7,7 @@
 /**
  * Priority queue for sublattices over a product of p^e.
  * 
- * used in ropt_stage1.c
+ * used in ropt_stage1.cpp
  *
  */
 struct sublattice_priority_queue_s {

@@ -1,5 +1,5 @@
 /**
- * \file cado-nfs/polyselect/gfpkdlpolyselect.c
+ * \file cado-nfs/polyselect/gfpkdlpolyselect.cpp
  *
  * \date 08/08/2014
  * \author Aurore Guillevic

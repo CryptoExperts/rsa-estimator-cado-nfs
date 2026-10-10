@@ -317,7 +317,7 @@ check_matrix (filter_matrix_t *mat)
     }
 }
 
-/* stack non-empty columns at the begining. Update mat->p (for DL) and jmin */
+/* stack non-empty columns at the beginning. Update mat->p (for DL) and jmin */
 static void recompress(filter_matrix_t *mat, index_t *jmin)
 {
         double cpu = seconds (), wct = wct_seconds ();
@@ -717,8 +717,8 @@ increase_weight (filter_matrix_t *mat, index_t j)
   }
 }
 
-/* doit == 0: return the weight of row i1 + row i2
-   doit <> 0: add row i2 to row i1.
+/* add_row: add row i2 to row i1 (for DL, with multipliers such that
+   ideal j cancels).
    New memory is allocated and the old space is freed */
 #define INT32_MIN_64 (int64_t) INT32_MIN
 #define INT32_MAX_64 (int64_t) INT32_MAX

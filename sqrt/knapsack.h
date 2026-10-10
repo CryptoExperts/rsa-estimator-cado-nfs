@@ -39,7 +39,7 @@ typedef const struct knapsack_object_s * knapsack_object_srcptr;
  */
 extern int knapsack_solve(knapsack_object_ptr ks);
 
-/* these are almost empty placeholders. the caller must proved the tab
+/* these are almost empty placeholders. the caller must provide the tab
  * pointer himself */
 void knapsack_object_init(knapsack_object_ptr);
 void knapsack_object_clear(knapsack_object_ptr);

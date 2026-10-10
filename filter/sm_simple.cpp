@@ -99,7 +99,7 @@ static void declare_usage(cxx_param_list& pl)
                           "(required) input file containing relations");
     pl.declare_usage("out", "output file");
     pl.declare_usage("ell", "(required) group order");
-    pl.declare_usage("sm-mode", "SM mode (see sm-portability.h)");
+    pl.declare_usage("sm-mode", "SM mode (see sm_utils.hpp)");
     verbose_decl_usage(pl);
 }
 
@@ -134,7 +134,7 @@ static int main_(int argc, char const * argv[])
     if ((polyfile = pl.lookup_old("poly")) == NULL)
         pl.fail("Error: parameter -poly is mandatory\n");
 
-    /* Read purged filename from command line */
+    /* Read input filename from command line */
     if ((infile = pl.lookup_old("inp")) == NULL)
         pl.fail("Error: parameter -inp is mandatory\n");
 

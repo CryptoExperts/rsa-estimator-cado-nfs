@@ -2,14 +2,14 @@
          slices (adapted from check).
 
    Usage:
-   dup1 [-bz] [-n nslices_log] -out <dir> file1 ... filen
+   dup1 [-n nslices_log] -out <dir> -prefix <prefix> file1 ... filen
    by default nslices_log = 1 (nslices = 2).
 
    Files file1 ... filen are split into 'nslices' slices in
-   <dir>/0/filej ... <dir>/31/filej.
+   <dir>/0/<prefix>.NNNN ... <dir>/<nslices-1>/<prefix>.NNNN.
 
-   If option -bz is given, then the output is compressed with bzip2
-   instead of gzip.
+   The output compression format is given by -outfmt (by default, the
+   same as the first input file).
    Input can be in gzipped or bzipped format.
 */
 

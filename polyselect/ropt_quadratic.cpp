@@ -1,12 +1,12 @@
 /**
- * @file ropt_quadratic.c
+ * @file ropt_quadratic.cpp
  * Main function for quadratic rotation.
- * Called by ropt.c and then call stage1.c and stage2.c.
+ * Called by ropt.cpp and then calls ropt_stage1.cpp and ropt_stage2.cpp.
  *
  * This is description of the flow (for deg-6 polys):
  * - first ropt_quadratic_tune_stage1() tunes quad rot w and lognorm_incr;
  * -  then ropt_stage1() gets N lats based only on alpha;
- * -  then ropt_quadratic_tune() gets N' << N good lats based on crude test-sieve;
+ * -  then ropt_tune_stage2() gets N' << N good lats based on crude test-sieve;
  * -  then ropt_call_sieve() the top few candidates from above.
  *
  * For the above figures:

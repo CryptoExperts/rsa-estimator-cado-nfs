@@ -1,7 +1,7 @@
 #ifndef CADO_MURPHYE_HPP
 #define CADO_MURPHYE_HPP
 
-/* Header file for murphyE.c.
+/* Header file for murphyE.cpp.
 
 Copyright 2010 Paul Zimmermann
 

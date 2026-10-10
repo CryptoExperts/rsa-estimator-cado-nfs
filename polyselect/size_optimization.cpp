@@ -981,7 +981,7 @@ size_optimization_aux (cxx_mpz_poly & f_opt, cxx_mpz_poly & g_opt,
 
   /****************************** Main loop *******************************/
   /* For each value of k, call LLL on translated polynomial, and for each
-     polynomial returned by LLL, call size_optimize_local_descent */
+     polynomial returned by LLL, call sopt_local_descent */
 
   /* Compute the skewness that is going to be used in LLL */
   sopt_get_skewness (skew, f_raw, g_raw);

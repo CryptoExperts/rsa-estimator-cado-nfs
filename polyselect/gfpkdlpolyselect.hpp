@@ -1,10 +1,10 @@
 /**
- * \file cado-nfs/polyselect/gfpkdlpolyselect.h
+ * \file cado-nfs/polyselect/gfpkdlpolyselect.hpp
  * 
  * \date 21/08/2014
  * \author Aurore Guillevic
  * \email guillevic@lix.polytechnique.fr
- * \brief header file of gfpkdlpolyselect.c
+ * \brief header file of gfpkdlpolyselect.cpp
  *        Compute two polynomials f, g suitable for discrete logarithm in 
  *        extension fields, with the conjugation method.
  *

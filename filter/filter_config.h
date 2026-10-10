@@ -25,7 +25,7 @@
 // How many more relations than prime ideals do we want?
 // A value of 0.1 means 10% more relations than ideals after singleton removal.
 // (Please update params.c90 if you change this value, and also
-// scripts/cadofactor/README.)
+// scripts/cadofactor/README.md.)
 #define DEFAULT_PURGE_REQUIRED_EXCESS 0.0
 
 // Keep that many more relations (used by purge and merge).
@@ -52,7 +52,7 @@
    spanning tree algorithm. We then get exactly k-1 lines: first k-2 with a
    minus sign (row i1 not destroyed), and last one without minus sign (row
    destroyed).
-/   We also a final \n per line, and (for DLP) an extra number of 10/20
+   We also have a final \n per line, and (for DLP) an extra number of 10/20
    digits and two extra characters (" #"). Plus an extra \0 (end of string).
    This gives a maximum of:
    - (k-1)*(2*10*SIZEOF_INDEX/4 + 3) for the factorization

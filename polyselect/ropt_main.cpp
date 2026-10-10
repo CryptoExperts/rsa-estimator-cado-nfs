@@ -17,8 +17,8 @@
     -v             "toggle verbose"
     -boundmaxlognorm  "maximum lognorm to bound the rotation"
 
-   Only the -inputpolys option (follwed by the FILENAME) is compulsory.
-   Input polynomials are in "CADO". They are read from FILENAME.
+   Only the -inputpolys option (followed by the FILENAME) is compulsory.
+   Input polynomials are in "CADO" format. They are read from FILENAME.
    Output polynomials are in "CADO" format.
 
    Please report bugs to the public mailing list
@@ -587,7 +587,7 @@ static int main_adv (int argc, char const * argv[])
       throw cado::error("# Error: please input parameter \"-n number\"");
     }
     if ( param->d == 0 ) {
-      throw cado::error("# Error: please input parameter \"-n degree\"");
+      throw cado::error("# Error: please input parameter \"-d degree\"");
     }
 
     /* call ropt_on_msievepoly() */
