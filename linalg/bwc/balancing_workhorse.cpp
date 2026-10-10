@@ -752,7 +752,7 @@ void dispatcher::reader_fill_index_maps()/*{{{*/
              *
              * TODO: I think that some text describing how this all works
              * should appear here, or maybe it appears elsewhere and we
-             * need a pointer. (there is some stuff in balancing.h)
+             * need a pointer. (there is some stuff in balancing.hpp)
              */
             xr = xc;
             for (uint32_t i = 0; i < xbal.tcols; i++) {

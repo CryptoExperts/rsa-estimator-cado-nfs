@@ -10,9 +10,6 @@
  *
  * If v == 0, consider all checkpoints. Otherwise, restrict to those
  * whose index is <= v
- *
- * The bal argument is used only to compose the filename according to the
- * checksum of the current balancing permutation.
  */
 
 void keep_rolling_checkpoints(std::string const & stem, unsigned int v);

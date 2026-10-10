@@ -31,7 +31,7 @@
 
 static void mf_scan2_decl_usage(cxx_param_list & pl)
 {
-    pl.declare_usage_header("This program make one reading pass through a binary matrix, and produces\n"
+    pl.declare_usage_header("This program makes one reading pass through a binary matrix, and produces\n"
             "the companion .rw and .cw files.\n"
             "Typical usage:\n"
             "\tmf_scan2 [<matrix file name> | options...]\n"
@@ -40,7 +40,7 @@ static void mf_scan2_decl_usage(cxx_param_list & pl)
     pl.declare_usage("mfile", "Input matrix name (free form also accepted)");
     pl.declare_usage("rwfile", "Name of the row weight file to write (defaults to auto-determine from matrix name)");
     pl.declare_usage("cwfile", "Name of the col weight file to write (defaults to auto-determine from matrix name)");
-    pl.declare_usage("threads", "Number of threads to use (defaults to auto detect\n");
+    pl.declare_usage("threads", "Number of threads to use (defaults to auto detect)\n");
     pl.declare_usage("io-memory", "Amount of RAM to use for rolling buffer memory (in GB, floating point allowed). Defaults to min(16M, 1/64-th of RAM (with hwloc))");
     pl.declare_usage("thread-private-count", "Number of columns for which a thread-private zone is used");
     pl.declare_usage("thread-read-window", "Chunk size for consumer thread reads from rolling buffer");

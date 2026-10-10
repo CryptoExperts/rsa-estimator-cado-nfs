@@ -16,8 +16,8 @@
 #include "fmt/ostream.h"
 
 /* This object is passed as a companion info to a call of
- * bw_biglingen_recursive ; it is computed by the code in
- * plingen-tuning.cpp but once tuning is over, it is essentially fixed.
+ * bw_lingen_recursive or bw_biglingen_collective ; it is computed by the
+ * code in lingen_tuning.cpp but once tuning is over, it is essentially fixed.
  */
 
 struct lingen_call_companion {

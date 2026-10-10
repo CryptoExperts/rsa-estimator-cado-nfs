@@ -39,14 +39,11 @@ linalg/bwc/arith-modp.hpp
     linear algebra over prime fields
 
 
-linalg/bwc/matmul-basic.c
+linalg/bwc/matmul-basic.cpp
 linalg/bwc/matmul-basicp.cpp
 linalg/bwc/matmul-bucket.cpp
-linalg/bwc/matmul-common.c
-linalg/bwc/matmul-common.h
-linalg/bwc/matmul-libnames.h.in
-linalg/bwc/matmul-mf.c
-linalg/bwc/matmul-mf.h
+linalg/bwc/matmul-common.cpp
+linalg/bwc/matmul-common.hpp
 linalg/bwc/matmul-sliced.cpp
 linalg/bwc/matmul-sub-large-fbd.S
 linalg/bwc/matmul-sub-large-fbd.h
@@ -61,10 +58,10 @@ linalg/bwc/matmul-sub-vsc-combine.h
 linalg/bwc/matmul-sub-vsc-dispatch.S
 linalg/bwc/matmul-sub-vsc-dispatch.h
 linalg/bwc/matmul-zone.cpp
-linalg/bwc/matmul.c
-linalg/bwc/matmul.h
-linalg/bwc/matmul_facade.c
-linalg/bwc/matmul_facade.h
+linalg/bwc/matmul.cpp
+linalg/bwc/matmul.hpp
+linalg/bwc/matmul_facade.cpp
+linalg/bwc/matmul_facade.hpp
 
     => low-level code that creates the in-memory matrix cache for fast
     matrix-times-vector evaluation. The important entry points are
@@ -72,26 +69,22 @@ linalg/bwc/matmul_facade.h
     linalg/bwc/matmul-zone.cpp for matrices over GF(p)
 
 
-linalg/bwc/bench_matcache.c
-linalg/bwc/build_matcache.c
+linalg/bwc/bench_matcache.cpp
+linalg/bwc/build_matcache.cpp
 
     => utilities & bench code for the matrix cache ; this builds upon the
     matmul_ files.
 
 
-linalg/bwc/balancing.c
-linalg/bwc/balancing.h
+linalg/bwc/balancing.cpp
+linalg/bwc/balancing.hpp
 linalg/bwc/intersections.c
 linalg/bwc/intersections.h
 linalg/bwc/balancing_workhorse.cpp
-linalg/bwc/balancing_workhorse.h
-linalg/bwc/raw_matrix_u32.h
-linalg/bwc/mf.c
-linalg/bwc/mf.h
-linalg/bwc/mf_bal.c
-linalg/bwc/mf_bal.h
-linalg/bwc/mf_bal_main.c
-linalg/bwc/mf_scan.c
+linalg/bwc/balancing_workhorse.hpp
+linalg/bwc/mf_bal.cpp
+linalg/bwc/mf_bal.hpp
+linalg/bwc/mf_bal_main.cpp
 linalg/bwc/mf_scan2.cpp
 
     => code that implements the dispatching of matrix data to several
@@ -99,8 +92,8 @@ linalg/bwc/mf_scan2.cpp
     even used in test scripts.
 
 
-linalg/bwc/random_matrix.c
-linalg/bwc/random_matrix.h
+linalg/bwc/random_matrix.cpp
+linalg/bwc/random_matrix.hpp
 
     => code to generate random matrices (including an API to do that on
     the fly)
@@ -116,8 +109,8 @@ linalg/bwc/parallelizing_info.hpp
     do without all this complication.
 
 
-linalg/bwc/matmul_top.c
-linalg/bwc/matmul_top.h
+linalg/bwc/matmul_top.cpp
+linalg/bwc/matmul_top.hpp
 
     => very important piece of code. This implements the parallel
     matrix-times-vector operation.
@@ -129,7 +122,6 @@ linalg/bwc/bwc.pl
 
 
 linalg/bwc/flint-fft/*
-linalg/bwc/test-flint.c
 linalg/bwc/update-flint.sh
 linalg/bwc/parse-flint-fft-doc.pl
 
@@ -138,16 +130,16 @@ linalg/bwc/parse-flint-fft-doc.pl
     caching interface.
 
 
-linalg/bwc/lingen_bigmatpoly_ft.c
-linalg/bwc/lingen_bigmatpoly_ft.h
-linalg/bwc/lingen_bigmatpoly.c
-linalg/bwc/lingen_bigmatpoly.h
+linalg/bwc/lingen_bigmatpoly_ft.cpp
+linalg/bwc/lingen_bigmatpoly_ft.hpp
+linalg/bwc/lingen_bigmatpoly.cpp
+linalg/bwc/lingen_bigmatpoly.hpp
 linalg/bwc/lingen_matpoly_ft.cpp
-linalg/bwc/lingen_matpoly_ft.h
-linalg/bwc/lingen_matpoly.c
-linalg/bwc/lingen_matpoly.h
-linalg/bwc/lingen_polymat.c
-linalg/bwc/lingen_polymat.h
+linalg/bwc/lingen_matpoly_ft.hpp
+linalg/bwc/lingen_matpoly.cpp
+linalg/bwc/lingen_matpoly.hpp
+linalg/bwc/lingen_polymat.cpp
+linalg/bwc/lingen_polymat.hpp
 
     => low-level arithmetic code that multiplies matrices of polynomials
     over prime fields, used for lingen in BW over GF(p)
@@ -161,23 +153,22 @@ linalg/bwc/lingen_mat_types.hpp
     then forwarded to GF2X.
 
 
-linalg/bwc/lingen_qcode_binary.c
-linalg/bwc/lingen_qcode_binary.h
-linalg/bwc/lingen_qcode_binary_do.cpp
+linalg/bwc/lingen_qcode_binary.cpp
+linalg/bwc/lingen_qcode_binary.hpp
 
     => low-level arithmetic code that does the quadratic base case of BW
     over GF(2)
 
 
 
-linalg/bwc/blocklanczos.c
+linalg/bwc/blocklanczos.cpp
 
     => top-level implementation of block Lanczos (builds upon matmul_top,
     really).
 
 
 linalg/bwc/cpubinding.cpp
-linalg/bwc/cpubinding.h
+linalg/bwc/cpubinding.hpp
 linalg/bwc/worker-threads.c
 linalg/bwc/worker-threads.h
 
@@ -186,34 +177,33 @@ linalg/bwc/worker-threads.h
     stuff is handled by either parallelizing_info or openmp.
 
 
-linalg/bwc/async.c
-linalg/bwc/async.h
-linalg/bwc/logline.c
-linalg/bwc/logline.h
+linalg/bwc/async.cpp
+linalg/bwc/async.hpp
+linalg/bwc/logline.cpp
+linalg/bwc/logline.hpp
 linalg/bwc/tree_stats.cpp
 linalg/bwc/tree_stats.hpp
 
-    => utility code for printing intermediate timings (async.[ch]: per
-    iteration timings, e.g. in krylov and mksol ; logline.[ch] and
+    => utility code for printing intermediate timings (async.[ch]pp: per
+    iteration timings, e.g. in krylov and mksol ; logline.[ch]pp and
     tree_stats.[ch]pp: used in (p)lingen).
 
 
-linalg/bwc/acollect.c
+linalg/bwc/acollect.cpp
 
     => utility code for stitching together all A files before calling
     lingen. This should not exist.
 
 
-linalg/bwc/bw-common.c
+linalg/bwc/bw-common.cpp
 linalg/bwc/bw-common.hpp
 linalg/bwc/bwc_config_h.in
-linalg/bwc/cheating_vec_init.h
-linalg/bwc/rolling.c
-linalg/bwc/rolling.h
-linalg/bwc/xvectors.c
-linalg/bwc/xvectors.h
-linalg/bwc/xdotprod.c
-linalg/bwc/xdotprod.h
+linalg/bwc/rolling.cpp
+linalg/bwc/rolling.hpp
+linalg/bwc/xvectors.cpp
+linalg/bwc/xvectors.hpp
+linalg/bwc/xdotprod.cpp
+linalg/bwc/xdotprod.hpp
 
     => utility files (from the most to the least general).
 
@@ -222,18 +212,16 @@ linalg/bwc/dispatch.cpp
 linalg/bwc/prep.cpp
 linalg/bwc/secure.cpp
 linalg/bwc/krylov.cpp
-linalg/bwc/lingen-*
+linalg/bwc/lingen_main.cpp
 linalg/bwc/mksol.cpp
 linalg/bwc/gather.cpp
-linalg/bwc/cleanup.c
+linalg/bwc/cleanup.cpp
 linalg/bwc/bwccheck.cpp
 
     => main code for the different binaries. See linalg/bwc/README
 
 
 linalg/bwc/README.TORQUE
-linalg/bwc/TODO
-linalg/bwc/lingen.txt
     
     => outdated documentation
 
@@ -262,7 +250,7 @@ The parameters given to pi_go() are:
    . a pointer to the function that must be called in parallel.
    . arguments which are to be passed to the function.
 
-Its implementation is in parallelizing_info.[ch] .  The main data
+Its implementation is in parallelizing_info.[ch]pp .  The main data
 structure that conveys information on the parallel setting is 
   struct parallelizing_info_s
 The details are not so simple... but in a nutshell, we get 3
@@ -286,7 +274,7 @@ wr should be one of the communicator inside pi.
                         // Broadcasting function at MPI+thread level
   serialize(wr)         // Serializing stuff
   serialize_threads(wr)
-The most interesting example of using these is matmul_top.[ch] . Be
+The most interesting example of using these is matmul_top.[ch]pp . Be
 careful: in these files, the pi's communicators are completed by others
 communicators that links pieces of the matrix. In particular, there are
 two intersecting communicators which are sub-communicators of the larger
@@ -307,7 +295,7 @@ characteristic two and in characteristic p, only with minor changes.
 The arith layer is accessed in different ways depending on whether we're
 looking at a higher level or lower level part of the code.
 
-For the higher level code (typically, matmul_top.c, krylov.c, etc), we
+For the higher level code (typically, matmul_top.cpp, krylov.cpp, etc), we
 have some object-oriented access. Everything goes through the
 arith_generic type, which is the type of the parent structure, holding
 all the required function pointers.  The elements inherith
@@ -342,7 +330,7 @@ Currently the following are implemented:
   // # being 1,2,3, or 4
 
 The main use of this type is for vectors to be multiplied by the binary
-matrix. We have for instance in matmul.[ch] a function called:
+matrix. We have for instance in matmul.[ch]pp a function called:
   void matmul_mul(matmul_ptr M , void * B , void const * A , int d)
 that computes B = M . A  (or transpose if d=1), where A and B are vectors
 of "abase".
@@ -350,18 +338,18 @@ of "abase".
 Matrix - vector product
 -----------------------
 
-The code that will run on a single thread is in matmul.[ch] and the
+The code that will run on a single thread is in matmul.[ch]pp and the
 different implementations it encapsulates. For the moment:
-    matmul-basic.[ch]
-    matmul-sliced.{cpp,h}
-    matmul-bucket.{cpp,h}       [ default ]
+    matmul-basic.cpp
+    matmul-sliced.cpp
+    matmul-bucket.cpp           [ default ]
 
 practically all cpu time is spent in these routines. Therefore, optimizing
 these for a particular CPU/memory controller combination is very relevant. See
 more on this particular step below in the ``low-level'' section below.
 
 On top of this very basic mono-threaded matrix x vector product, the
-matmul_top.[ch] mechanism handles the parallelizing: each node / thread
+matmul_top.[ch]pp mechanism handles the parallelizing: each node / thread
 gets a piece of the matrix (produced by balance) and does its own small
 block x partial_vector product, and then the partial results are
 transmitted and collected.
@@ -513,7 +501,7 @@ involves some transposition of indices. In other words, what is computed
 correspond to a matrix M' = P^-1*M, where P^-1 is a permutation matrix.
 This reduces / simplifies / accelerates the mul_comm() part, and if the
 goal is to find a kernel vector, knowing one for M' is equivalent to
-knowing one for M. There's more about this in matmul_top.c.
+knowing one for M. There's more about this in matmul_top.cpp.
 
 
 

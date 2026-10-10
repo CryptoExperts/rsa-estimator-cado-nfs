@@ -239,7 +239,7 @@ struct lingen_tuner_base {
         pl.declare_usage("basecase-keep-until",
                 "When tuning, stop measuring basecase timing when it exceeds the time of the recursive algorithm (counting its leaf calls) by this factor\n");
         pl.declare_usage("tuning_thresholds",
-                "comma-separated list of threshols, given in the form <algorithm>:<threshold> value. Recognized values for <algorithm> are a subset of recursive,gfp_plain,flint,cantor,gf2x_plain. Thresholds are integers corresponding to the input size of E\n");
+                "comma-separated list of thresholds, given in the form <algorithm>:<threshold> value. Recognized values for <algorithm> are recursive,collective,notiming, plus ternary,cantor for GF(2) or flint for GF(p). Thresholds are integers corresponding to the input size of E\n");
     }/*}}}*/
     static void lookup_parameters(cxx_param_list & pl) {/*{{{*/
         lingen_platform::lookup_parameters(pl);
