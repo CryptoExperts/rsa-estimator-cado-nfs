@@ -124,7 +124,7 @@ mkdir res_matrix
 
 ./makefb -poly c120.polyselect2.poly -lim 3837507 -maxbits 11 -out c120.roots
 
-./las -I 12 -poly c120.polyselect2.poly -q0 3837507 -q1 3847507 -lim0 2371302 -lim1 3837507 -lpb0 26 -lpb1 26 -mfb0 54 -mfb1 53 -mt 1 -stats-cofact cofactors.stats -fb1 c120.roots
+./las -I 12 -poly c120.polyselect2.poly -q0 3837507 -q1 3847507 -lim0 2371302 -lim1 3837507 -lpb0 26 -lpb1 26 -mfb0 54 -mfb1 53 -t 1 -stats-cofact cofactors.stats -fb1 c120.roots
 ...
 # Total cpu time 101.32s [norm 0.21+1.1, sieving 77.2 (55.9 + 3.4 + 17.9), factor 22.8 (22.4 + 0.3)]
 # Total elapsed time 102.87s, per special-q 0.162252s, per relation 0.00844563s

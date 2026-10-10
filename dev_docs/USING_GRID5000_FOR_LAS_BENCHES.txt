@@ -2,7 +2,7 @@
 This short text indicates how it is possible to use one of the grid5000
 clusters for testing for performance regressions in a range of commits.
 
-The idea is tu run a significant special-q range, because timing jitter
+The idea is to run a significant special-q range, because timing jitter
 can be very large. It is also important to run the bench several times,
 because jitter can take various forms (machine transiently busy during
 bench, for instance).
@@ -37,7 +37,7 @@ wait
 ----8<----8<----8<----8<----8<----8<----8<----8<----8<----8<----
 
 (Note the ``uniq'' call, which forces only one core per node to be used,
-to avoid cores to perturbate eachother while competing for caches etc.)
+to avoid cores to perturb each other while competing for caches etc.)
 
 
 Next, the timings obtained can be collected. The average stands very
@@ -51,7 +51,7 @@ fnancy ~/cado $ for f in $(git rev-list --abbrev-commit master^..descent-new2 ) 
 The output indicates here a significant regression at commit 178dfda
 (expected, for that case), but nothing significant in the commit range
 f06d293..178dfda. (One should also check that no relation is lost in the
-bench, or course. This holds here.)
+bench, of course. This holds here.)
 
 756d912 -> 1165.0 .. 1171.0 .. 1172.2 .. 1172.7 .. 1181.9   (20)
 4f9ee94 -> 1167.9 .. 1170.9 .. 1171.6 .. 1173.2 .. 1181.1   (20)

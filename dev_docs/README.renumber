@@ -10,7 +10,8 @@ Some explanations on the format of the renumbering table.
 0. Convention
 =============
 
-A rational ideal above p is represented by (p,r) with r greater than p.
+A rational ideal above p is represented by (p,r) where r does not matter
+(renumber_t::p_r_from_index returns r=0).
 A projective ideal above p is represented by (p,p).
 
 1. Format of the file
@@ -42,78 +43,33 @@ non-comment line is the format number.
 2. Given an ideal (p,r) on side s, how do I find its index in the table ?
 =========================================================================
 
-* Compute vp
-    vp = p + 1 if there is a rational side
-    vp = 2*p + 1 if there are two algebraic sides
-
 * Compute vr
-    vr = r if there is a rational side and s corresponds to the algrebraic side
-    vr = p + 1 if there is a rational side and s corresponds to the rational side
-    vr = s*(p+1) + r if there are two algebraic sides
+    vr = (nsides - 1)*(p + 1) if s is the rational side
+    vr = s'*(p + 1) + r otherwise, where s' is the number of non-rational
+         sides below s (with one rational side and two sides, vr = r)
 
-* Find the index j such that table[j] = vp and it is the beginning of a sequence
-  of decreasing values
-    In the renumbering table, all ideals above the same prime p belong to the
-    same sequences of decreasing values, where the first one is vp
+* Find the entry j of the table such that table[j] = (p, vr). All entries
+  for a given p are contiguous, and p is non-decreasing in the table.
 
-* Let i = j
-  While table[i+1] >= vr and table[i+1] < table[j] do
-    j++
-  done
+* The index of the ideal of (p,r) on side s is j + above_bad, where
+  above_bad is the number of additional columns plus the total number of
+  bad ideals (it is also given in the header, by the comment line
+  "# renumber table for all indices above ...").
+  Bad ideals and additional columns have indices below above_bad.
 
-* The index of the ideal of (p,r) on side s in the renumbering table is i
-
-
-This can be done with misc/renumber_convert with the following command line:
-
-   echo "p r side" | ./misc/renumber_convert -renumber /path/to/renumber/file
-
-Warning: p and r should be in hexa.
+This is renumber_t::index_from_p_r in utils/renumber.cpp.
 
 
 3. Given an index in the table (and the polynomial pair), how do I find the
    corresponding ideal ?
 ===========================================================================
 
-* Let j = i
-  While table[j-1] > table[j] do
-    j--
-  done
+* Let (p, vr) = table[i - above_bad]
 
-* Compute p
-    p = index[j] - 1 if there is a rational side
-    p = (index[j] - 1)/2 if there are two algebraic sides
+* Let r = vr. For each non-rational side s, in increasing order:
+    if r <= p, the ideal is (p,r) on side s ; stop.
+    otherwise, r = r - (p + 1)
 
-* If i != j:
-    if there is a rational side:
-      r = index[i]
-      s = algebraic side
-    if there are two algebraic side:
-      if index[i] <= p:
-        r = index[i]
-        side = 0
-      else
-        r = index[i] - (p+1)
-        side = 1
+* If r = 0 at the end, the ideal is the one above p on the rational side.
 
-* If i == j:
-    if there is a rational side:
-      if p > large prime bound on rational side:
-        r = largest_root_mod_p (algebraic polynomial)
-        side = algebraic side
-      else
-        r = p + 1 /* convention, does not really matter */
-        side = rational side
-    if there are two algebraic side:
-      if polynomial on side 1 has a root modulo p
-        r = largest_root_mod_p (side 1 polynomial)
-        side = 1
-      else
-        r = largest_root_mod_p (side 0 polynomial)
-        side = 0
-
-This can be done with misc/renumber_convert with the following command line:
-
-   echo "i" | ./misc/renumber_convert -renumber /path/to/renumberfile -poly /path/to/polyfile -inverse
-
-Warning: i should be in hexa.
+This is renumber_t::p_r_from_index in utils/renumber.cpp.

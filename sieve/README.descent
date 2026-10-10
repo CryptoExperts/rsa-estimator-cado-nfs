@@ -19,9 +19,9 @@ directory.
 
 Each line correspond to a bit-size of a special-q for one side. For
 example:
-  55r 0.028 1.00 I=15 400000,47,65 400000,48,94
+  55@0 0.028 1.00 I=15 400000,47,65 400000,48,94
 means (in order):
-  55r   : this line is about a 55-bit special-q on the rational side
+  55@0  : this line is about a 55-bit special-q on side 0 (rational side)
   0.028 : expected time in seconds to find a relation
   1.00  : probability of success
   I=15  : the I to use
@@ -45,8 +45,8 @@ There must be one line for each size that can occur during the descent,
 and the parameters must be so that there is a high chance to get at least
 one relation.
 
-Alternatively, the hint file may also use the syntax "55@0" instead of
-"55r", to mean "bitsize 55 on size 0".
+The syntax "55r" (resp. "55a") for "bitsize 55 on side 0" (resp. 1) is
+understood by scripts/hintfile-helper.py, but not by las in hint files.
 
 Writing a hint file can be done by hand. There is a helper script,
 though, which can assist in this task. It can be used as follows (the
@@ -63,7 +63,7 @@ Based on this, and replicating the configuration for the larger values,
 the script will provide timing data as follows (we assume a bash-like
 shell is used).
 
-$ ./scripts/hintfile-helper.py --cadobindir ./build/`hostname` --datadir ~/Local/p59/ --prefix p59  --ntrials 100 --hintfile /tmp/p59.hint --qrange "$(echo {22..37}{r,a})"
+$ ./scripts/hintfile-helper.py --cadobindir ./build/`hostname` --datadir ~/Local/p59/ --prefix p59  --ntrials 100 --descent-hint-table /tmp/p59.hint --qrange "$(echo {22..37}{r,a})"
 22@0 0.0027 1.0000 I=9 50000,22,24 100000,22,24
 22@1 0.0030 1.0000 I=9 50000,22,24 100000,22,24
 23@0 0.0029 0.9900 I=9 50000,22,24 100000,22,24
@@ -85,7 +85,7 @@ above, success probability only 97% for 24r is unsatisfactory.
 We can use the script to test alternative settings for this special-q
 side:
 
-$ ./scripts/hintfile-helper.py --cadobindir ./build/cassoulet --datadir ~/Local/p59/ --prefix p59 --ntrials 100 --hintfile /tmp/p59.hint --hintline "24r 0.0035 1.0000 I=9 50000,22,24,1.2 100000,24,45,1.5"
+$ ./scripts/hintfile-helper.py --cadobindir ./build/cassoulet --datadir ~/Local/p59/ --prefix p59 --ntrials 100 --descent-hint-table /tmp/p59.hint --hintline "24r 0.0035 1.0000 I=9 50000,22,24,1.2 100000,24,45,1.5"
 24@0 0.0034 1.0000 I=9 50000,22,24,1.2 100000,24,45,1.5
 
 Another way to do the same thing is to first keep the first five lines of
@@ -103,7 +103,7 @@ the output of the first script run into our hint file, modify the fifth
 
 The process can then continue iteratively. Note that hintfile-helper.py
 also accepts the --replace option, which rewrites the lines of the
-hintfile you provide witht the measurements it does (which means, if you
+hintfile you provide with the measurements it does (which means, if you
 have an editor open on this file, that you will have to explicitly reload
 the file).
 
