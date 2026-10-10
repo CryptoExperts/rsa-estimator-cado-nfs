@@ -201,13 +201,6 @@ void mpq_mat_gauss_backend(mpq_mat_ptr M, mpq_mat_ptr T);
 void mpz_mat_gauss_backend_mod_mpz(mpz_mat_ptr M, mpz_mat_ptr T, mpz_srcptr p);
 void mpz_mat_gauss_backend_mod_ui(mpz_mat_ptr M, mpz_mat_ptr T, unsigned long p);
 
-/* this computes the row hnf on a column C.
- * The result is always of the form C'=(gcd(C),0,0,...,0). The transform
- * matrix T such that C'=T*C is most interesting.  a is modified in
- * place.
- */
-void mpz_gcd_many(mpz_mat_ptr dT, mpz_ptr * a, unsigned int n);
-
 /* return +1 or -1, which is the determinant of the transformation matrix */
 int mpz_mat_hermite_form(mpz_mat_ptr M);
 int mpz_mat_hermite_form_rev(mpz_mat_ptr M);
