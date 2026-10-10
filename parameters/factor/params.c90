@@ -342,8 +342,6 @@ tasks.sieve.adjust_strategy = 0         # Sieving strategy
 ###########################################################################
 
 tasks.filter.purge.keep = 160		# minimal excess wanted after purge
-tasks.filter.merge.keep = 100           # minimal excess wanted after merge
-                                        # (default tasks.filter.purge.keep)
 tasks.filter.add_ratio = 0.1
     # Number of additional required relations before next filtering step
     # expressed as a ratio of the number of unique relations already collected
