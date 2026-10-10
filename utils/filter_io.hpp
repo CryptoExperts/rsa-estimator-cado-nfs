@@ -864,7 +864,7 @@ namespace cado::relation_building_blocks {
                 else
                     assert_next_char<','>(c);
                 c = *it++;
-                sm.push_back(parse_one_integer<cxx_mpz, 16u>(it, c));
+                sm.push_back(parse_one_integer<cxx_mpz, 10u>(it, c));
             }
             it0 = it;
             return c;
@@ -873,9 +873,8 @@ namespace cado::relation_building_blocks {
         auto format_to(OutputIt out) const -> OutputIt
         {
             out = parent::format_to(out);
-            /* output something that makes it clear that there's data
-             * that was removed */
-            return fmt::format_to(out, join(sm, ","));
+            *out++ = ':';
+            return fmt::format_to(out, "{}", join(sm, ","));
         }
     };
     /* }}} */
