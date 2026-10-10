@@ -38,7 +38,7 @@ using cxx_param_list = cado::params::cxx_param_list;
 
  renumber_t renumber_table(cpoly);
  renumber_table.set_lpb(lpb);
- renumber_table.build();
+ renumber_table.build(for_dl);
 
  (there are various ways to control the build process, including a way to
  stream the computed table to a file, and compute free relations as well.
@@ -52,7 +52,7 @@ using cxx_param_list = cado::params::cxx_param_list;
  * To read a renumber table from a file, this goes as:
 
  renumber_t renumber_table(cpoly);
- renumber_table.read_from_file(renumberfilename);
+ renumber_table.read_from_file(renumberfilename, for_dl);
 
 */
 
@@ -149,7 +149,7 @@ private: /*{{{ internal data fields*/
      * [above_cache..above_all): rest
      *
      * These are the outer indices only. The internal table size depends
-     * on the renumber format that is is use (see renumber.cpp).
+     * on the renumber format that is in use (see renumber.cpp).
      *
      * format_flat: flat_data.size() == above_all - above_bad
      */
@@ -289,7 +289,7 @@ public:
      * process goes as follows
        renumber_t renumber_table(cpoly);
        renumber_table.set_lpb(lpb);
-       renumber_table.build();
+       renumber_table.build(for_dl);
      */
 
     /* What one thread computes for one interval of primes: the entries
@@ -371,7 +371,7 @@ private:/*{{{ more implementation-level stuff. */
      */
     void compute_index_from_p_cache();
     /* header (+ bad ideals) as a string, padded so that the binary blob
-     * that follows starts on a page boundary
+     * that follows starts at a fixed multiple of 4096 bytes
      */
     std::string header_string_with_padding() const;
     void compute_bad_ideals();
@@ -386,8 +386,7 @@ private:/*{{{ more implementation-level stuff. */
     void set_format(int);
 
     unsigned int needed_bits() const;
-    /* this returns an index i such that data[i - above_bad] points to
-     * the beginning of data for p.
+    /* this returns an iterator to the beginning of data for p.
      */
     const_iterator get_first_iterator_from_p(p_r_values_t p) const;
 

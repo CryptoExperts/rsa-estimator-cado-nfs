@@ -20,12 +20,11 @@
 
 #ifdef __cplusplus
 /* Return a unix commands list with antebuffer. Example:
- * antebuffer X file_relation1 | cat -
+ * antebuffer X file_relation1
  * antebuffer X file_relation2.gz file_relation3.gz | gzip -dc -
  * antebuffer X file_relation4.bz2 file_relation5.bz2 | bzip2 -dc -
- * [empty string]
 
- * antebuffer_cmd is /path/to/antebuffer <X>, where <X> is an integer
+ * antebuffer is the path set by set_antebuffer_path, and X is an integer
  * denoting the size of the antebuffer (24 means 2^24 bytes).
  */
 std::vector<std::string> prepare_grouped_command_lines(std::vector<std::string> const & list_of_files);
@@ -40,7 +39,7 @@ extern "C" {
 char * search_real_exec_in_path(const char *executable, char *real_path);
 
 /* Search the path of antebuffer and put the complete path + name of the
- * executable "antebuffer" in a static variable used by the gzip.c layer.
+ * executable "antebuffer" in a static variable used by the gzip.cpp layer.
  * Arguments are the $0 variable (path from cwd to the current executable
  * file), and path_antebuffer, which is obtained from the command line if
  * it happens to exist. Either, or both, may be NULL. The rule for
@@ -52,10 +51,11 @@ char * search_real_exec_in_path(const char *executable, char *real_path);
  *  - if executable_filename is non-NULL, use `dirname
  *  $0`/../utils/antebuffer, if that happens to point to a valid
  *  executable filename.
- *  - otherwise, antebuffer is disabled.
+ *  - otherwise, look up antebuffer in $PATH.
+ *  - if all of the above fail, antebuffer is disabled.
  *
- * Configuring to *not* use antebuffer can be done by calling
- * set_antebuffer_path(NULL, NULL), or not calling it at all.
+ * Configuring to *not* use antebuffer can be done by not calling
+ * set_antebuffer_path at all.
  *
  * The return value is 1 if an executable has been found.
  *

@@ -158,17 +158,15 @@ int set_antebuffer_path(char const * executable_filename,
  * single command line.
  *
  * antebuffer file1.gz file2.gz file3.gz | gzip -dc
- * antebuffer file4.bz2 | gzip -dc
+ * antebuffer file4.bz2 | bzip2 -dc
  * antebuffer file5.gz | gzip -dc
- * antebuffer file6.gz | cat    // useless use of cat, should be fixed.
+ * antebuffer file6.txt
  *
  * Note that antebuffer may also not be defined. In that case, the
  * simpler command formats like "gzip -dc file1.gz file2.gz file3.gz" are
  * used.
  *
- * All strings returned are meant to be passed to popen(). The return
- * value is a malloc()-ed array of malloc()-ed strings, and the caller is
- * in charge of freeing it (with filelist_clear, for instance).
+ * All strings returned are meant to be passed to popen().
  */
 std::vector<std::string>
 prepare_grouped_command_lines(std::vector<std::string> const & list_of_files)

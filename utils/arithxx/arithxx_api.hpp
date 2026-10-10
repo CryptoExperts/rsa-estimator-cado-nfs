@@ -227,7 +227,7 @@ namespace arithxx_details {
                     me.neg(r, r);
             }
 
-            /* Sets the residueredc2ul2_t to the class represented by the integer s.
+            /* Sets r to the class represented by the integer s.
                Assumes that s is reduced (mod m), i.e. 0 <= s < m */
             void set_reduced(Residue & r, uint64_t const s) const {
                 auto const & me = downcast();

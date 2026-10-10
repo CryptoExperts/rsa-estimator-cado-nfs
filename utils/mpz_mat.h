@@ -156,9 +156,9 @@ void mpz_mat_divexact_mpz(mpz_mat_ptr B, mpz_mat_srcptr A, mpz_srcptr k);
 void mpz_mat_divexact_ui(mpz_mat_ptr B, mpz_mat_srcptr A, unsigned long k);
 void mpz_mat_mul_si(mpz_mat_ptr C, mpz_mat_srcptr A, long k);
 void mpz_mat_mul_ui(mpz_mat_ptr C, mpz_mat_srcptr A, unsigned long k);
-// Returns A^n for n >= 2 ; assume A is a square matrix ; it's possible to use the same variable for A and B, but you lose the contents of A
+// Returns A^n for n >= 0 ; assume A is a square matrix ; it's possible to use the same variable for A and B
 void mpz_mat_pow_ui(mpz_mat_ptr B, mpz_mat_srcptr A, unsigned long n);
-// Returns A^n mod p for n >= 2 ; assume A is a square matrix ; it's possible to use the same variable for A and B, but you lose the contents of A
+// Returns A^n mod p for n >= 0 ; assume A is a square matrix ; it's possible to use the same variable for A and B
 void mpz_mat_pow_ui_mod_mpz(mpz_mat_ptr B, mpz_mat_srcptr A, unsigned long n, mpz_srcptr p);
 void mpz_mat_pow_ui_mod_ui(mpz_mat_ptr B, mpz_mat_srcptr A, unsigned long n, unsigned long p);
 void mpq_mat_mul(mpq_mat_ptr D, mpq_mat_srcptr A, mpq_mat_srcptr B);

@@ -32,12 +32,10 @@ extern void bit_vector_clear(bit_vector_ptr b);
 extern void bit_vector_neg(bit_vector_ptr b, bit_vector_srcptr c);
 
 extern int bit_vector_getbit(bit_vector_srcptr b, size_t pos);
-/* The value returned by the two following functions reflect the _old_
+/* The value returned by the three following functions reflect the _old_
  * value of the flag, which is overwritten by the function */
 extern int bit_vector_setbit(bit_vector_ptr b, size_t pos);
 extern int bit_vector_clearbit(bit_vector_ptr b, size_t pos);
-
-/* In contrast, this returns the new value */
 extern int bit_vector_flipbit(bit_vector_ptr b, size_t pos);
 
 extern size_t bit_vector_popcount(bit_vector_ptr b);

@@ -91,7 +91,7 @@ public:
     // NOLINTBEGIN(hicpp-explicit-conversions)
     operator mpz_ptr() { return x; }
     operator mpz_srcptr() const { return x; }
-    /* it is very impotant to have the conversion to bool, otherwise the
+    /* it is very important to have the conversion to bool, otherwise the
      * implicit conversion to mpz_ptr wins!
      */
     explicit operator bool() { return mpz_size(x) != 0; }

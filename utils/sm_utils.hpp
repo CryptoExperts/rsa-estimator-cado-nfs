@@ -28,12 +28,12 @@
  * default, so that --sm-mode default is an alias to this)
  *   Select a subset of factors of f(x) mod ell so that their degrees sum
  *   up to (just) at least the number of required SMs. See
- *   sm_side_info_init() for the basic algorithm that chooses these
+ *   the sm_side_info constructor for the basic algorithm that chooses these
  *   factors.
  *   Then compute modulo each factor f_i(x) mod ell, with the exponent
  *   attached to the degree of this factor. Each coefficient of the
  *   resulting polynomial, taken in increasing degree order, contributes
- *   to a list of deg(f_1)+...+deg(f_k) coordinates. The nsm furst
+ *   to a list of deg(f_1)+...+deg(f_k) coordinates. The nsm first
  *   coordinates of this list are elected as the SM vector.
  *
  * Alternate mode, maybe better (internal name SM_MODE_2019REV, argument
@@ -147,7 +147,7 @@ struct sm_side_info {
     void set_mode(const char * mode_string);
     void print(FILE * out) const;
 
-    /* This does the same as compute_sm_straightforward, except that it works piecewise on
+    /* This does the same as the (now removed) compute_sm_straightforward, except that it works piecewise on
      * the different components. It is thus noticeably faster. Results are
      * compatible, as the change of basis is precomputed within the
      * sm_side_info structure.

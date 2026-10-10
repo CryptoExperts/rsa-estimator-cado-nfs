@@ -32,7 +32,7 @@ using namespace std;
 /*
   A line in badidealinfo has the form:
     p k r side v0 v1 ... vs
-  If means that if (a/b) mod p^k is r (with the usual convention for
+  It means that if (a/b) mod p^k is r (with the usual convention for
   projective roots, see below), then the s corresponding columns for the
   given side should be filled with the values v0, v1, ... vs.
 

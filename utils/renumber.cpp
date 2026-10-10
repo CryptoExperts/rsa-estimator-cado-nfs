@@ -1399,7 +1399,7 @@ void renumber_t::read_from_file(std::string const & filename, bool for_dl)
 
 void renumber_t::recompute_debug_number_theoretic_stuff()
 {
-    /* explain_indexed_relations really insists on having the ramified
+    /* explain_indexed_relation really insists on having the ramified
      * primes and the bad ideals computed anew, because that fills some
      * fields which are _not_ retrieved from the renumber output file
      */

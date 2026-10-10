@@ -49,8 +49,8 @@ using cxx_param_list = cado::params::cxx_param_list;
 
 #define RELATION_MAX_BYTES 4096
 
-/* Initial size of primes_data array in earlyparsed_relation_s,
-   If more than NB_PRIMES_OPT is needed (should be rare), *primes is
+/* Inline capacity of the primes vector_with_cache in primes_block.
+   If more than NB_PRIMES_OPT is needed (should be rare), storage is
    allocated
 */
 #define NB_PRIMES_OPT 31
@@ -205,7 +205,7 @@ namespace cado::relation_building_blocks {
      * gets put by the filtering layer itself.
      * 
      * This parser returns 0. It means that it is *NOT* legit for parsers
-     * in the middle of the line, such as primelist_block or
+     * in the middle of the line, such as primes_block or
      * primecount_block, to be built atop rel_number. Use ab_ignore in
      * this case.
      */
@@ -480,7 +480,7 @@ namespace cado::relation_building_blocks {
             }
         }
 
-        /* next_delim is an obscure hack. We want this same code to be called
+        /* delim_after_primes is an obscure hack. We want this same code to be called
          * even when an SM block is expected after the indexed relation. In
          * which case obviously we mustn't parse multiple sides.
          *
@@ -645,7 +645,7 @@ namespace cado::relation_building_blocks {
      * counted as they are, with multiplicities if they happen to be
      * repeated! For consistent results, it therefore makes sense to use
      * this block only on collated prime lists, which is the case in the
-     * normal workflow (we only need it duting purge, as a stats
+     * normal workflow (we only need it during purge, as a stats
      * measure).
      *
      * Since we do not care about parsing for real, we _only_ count
@@ -661,7 +661,7 @@ namespace cado::relation_building_blocks {
         static_assert(!std::is_same_v<parent, rel_number>,
                 "use ab_ignore instead of rel_number");
 
-        /* we follow the exact same control flow as in primelist_block.  */
+        /* we follow the exact same control flow as in primes_block.  */
         template<typename iterator>
             int parse(iterator & it0, int delim_after_primes = '\n')
             requires requires { *it0++ == '\0'; }
@@ -854,7 +854,7 @@ namespace cado::relation_building_blocks {
             requires requires { *it0++ == '\0'; }
         { /* {{{ */
             sm.clear();
-            /* use the "next_delim" hack from primes_block */
+            /* use the "delim_after_primes" hack from primes_block */
             int c = parent::parse(it0, ':');
             iterator it = it0;
 

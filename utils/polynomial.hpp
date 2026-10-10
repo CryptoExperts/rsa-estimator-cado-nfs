@@ -562,7 +562,7 @@ struct polynomial : public number_context<T>
         return ldexp(tr(vm), ve);
     }
 
-    /* return the quotient of the division by x-r */
+    /* return the quotient and remainder of the division by x-r */
     private:
     template<typename U>
     std::pair<polynomial<eval_type_t<T, U>>, eval_type_t<T, U>>
@@ -571,7 +571,7 @@ struct polynomial : public number_context<T>
             U const & r) const
     {
         /* we really want to set q to zero, however we want to import the
-         * number context from e */
+         * number context from tr */
         using E = eval_type_t<T, U>;
         polynomial<E> q(tr);
         if (coeffs.empty())
@@ -825,7 +825,7 @@ struct polynomial : public number_context<T>
      *
      * assuming g(a)*g(b) < 0, and g has a single root in [a, b],
      * refines that root by the weighted false position method
-     * Assumes sa is of same sign as g(a).
+     * Assumes pa0 = g(a0) and pb0 = g(b0).
      *
      * The code is written with the case a<b in mind, but it may also be
      * called with b<a, in which case we need to adapt a few little
@@ -1817,7 +1817,7 @@ struct polynomial : public number_context<T>
      *
      * Assume that deg(a) >= deg(b) and b is not the zero polynomial.
      *
-     * Return true on success, false otherwise.
+     * Return r, and store q in *q if q is not null.
      *
      * No overlap allowed.
      */
