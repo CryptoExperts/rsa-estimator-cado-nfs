@@ -846,8 +846,6 @@ class Polyselect(Program):
                  # -out is filename for msieve-format output ; absolutely
                  # no reason to have it here.
                  # out: Parameter(is_output_file=True) = None,
-                 printdelay: Parameter("s",  # noqa: F821
-                                       checktype=int) = None,
                  keep: Parameter(checktype=int) = None,
                  sopteffort: Parameter(checktype=int) = None,
                  **kwargs):
