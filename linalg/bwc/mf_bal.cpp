@@ -242,8 +242,7 @@ void mf_bal_decl_usage(cxx_param_list & pl)
    pl.declare_usage("quiet", "be quiet");
    pl.declare_usage("rectangular", "accept rectangular matrices (for block Lanczos)");
    pl.declare_usage("withcoeffs", "expect a matrix with explicit coefficients (not just 1s)");
-   pl.declare_usage("rowperm", "permute rows in priority (defaults to auto)");
-   pl.declare_usage("colperm", "permute columns in priority (defaults to auto)");
+   pl.declare_usage("reorder", "which dimension to permute in priority: auto (default), none, rows, columns, or both");
    pl.declare_usage("skip_decorrelating_permutation", "solve for the matrix M instead of the matrix P*M with P a fixed stirring matrix");
 }
 
