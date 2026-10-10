@@ -4,7 +4,7 @@
 # effect can be achieved with environment variables.
 #
 # This file is sourced as a bourne shell script within the build process
-# (by scripts/call_cmake.sh, precisely). Therefore, all variables setting
+# (by scripts/build_environment.sh, precisely). Therefore, all variables setting
 # must obey the normal quoting construct for shell variables, e.g.
 # CFLAGS="-g -O2"
 # Note also that for the same reason, you may use conditional variable
@@ -15,12 +15,12 @@
 #
 # The flags recognized by the build process are a restrictive list. Don't
 # even hope for something to be recognized if it's neither documented
-# here nor mentioned in any of the scripts/call_cmake.sh or
+# here nor mentioned in any of the scripts/build_environment.sh or
 # */CMakeLists.txt files.
 
 # It is perfectly normal to leave most values undefined here, as it is
 # hoped that the default settings work correctly. The intent of the
-# variable settings here is to accomodate special needs.
+# variable settings here is to accommodate special needs.
 #
 # Setting a variable to an empty value or leaving it unset are equivalent
 # here.
@@ -37,7 +37,7 @@
 # build_tree=/tmp/cado-nfs-build
 #
 # up_path, amongst other variables, is defined from the caller script
-# which is scripts/call_cmake.sh.
+# which is scripts/build_environment.sh.
 #
 # build_tree must be set unconditionally (that is, in contrast to the
 # other variables, you can't do : ${build_tree:=blah blah blah)
@@ -56,8 +56,9 @@
 # Other suggestions:
 #
 # if [ "$MPI" ] ; then
-#     # build_tree already contains a ".mpi" suffix in that case, added
-#     # by scripts/call_cmake.sh ; but we can add more.
+#     # a ".mpi" suffix is appended to build_tree in that case, by
+#     # scripts/build_environment.sh after local.sh is read ; but we can
+#     # add more.
 #     case "$MPI" in
 #         *mvapich2*) build_tree="${build_tree}.mvapich2";;
 #         *openmpi*) build_tree="${build_tree}.openmpi";;
@@ -92,7 +93,7 @@
 # CC=
 # CC=gcc
 # CC=/usr/local/bin/gcc
-# CC=icc
+# CC=icx
 # CC="$HOME/bin/cc"
 #
 # The user is advised against setting $CC as a path + some switches, such
@@ -121,7 +122,7 @@
 # Note that some flags, and some compile-time definitions are added
 # anyway and cannot be overridden. For example, one cannot remove
 # -std=c99 for CFLAGS if GNU C is being used, because its use is
-# mandatory. We also do this for the Intel compiler icc.
+# mandatory. We also do this for the Intel compiler icx.
 
 ############################################################
 # CXXFLAGS: Flags for compiling C++ programs
@@ -137,7 +138,7 @@
 # Therefore if some flag is relevant to both, you have to set both.
 
 ############################################################
-# ENABLE_SHARED: Disable shared libraries
+# ENABLE_SHARED: Enable shared libraries
 # Setting this to 1 causes CADO to use shared libraries for CADO convenience
 # libraries and for the BWC arithmetic functions. This decreases build time
 # and binary file size, but the resulting binaries are less portable.
@@ -151,14 +152,8 @@
 # PREFIX=<path-to-source-tree>/installed
 # PREFIX=/usr/local/cado
 #
-# This is for ``make install'': binaries will be installed in $PREFIX/bin.
-
-############################################################
-# CADO_VERSION_STRING: set package version
-#
-# This is relevant only for the development tree. It is documented here
-# for completeness, but cado-nfs tarballs lack the scripts which
-# understand this variable.
+# This is for ``make install'': the main scripts will be installed in
+# $PREFIX/bin, and binaries in $PREFIX/lib/cado-nfs-x.y.z.
 
 ############################################################
 # GF2X_CONFIGURE_EXTRA_FLAGS: pass flags to gf2x's ./configure script.
@@ -181,7 +176,7 @@
 # version has been installed (with make install), or whether $GMP points
 # to a built source tree. The build system is supposed to correctly
 # locate include files and libraries in both cases. However, to
-# accomodate special configurations, one may also use the two extra
+# accommodate special configurations, one may also use the two extra
 # variables:
 #
 # GMP_LIBDIR=/some/directory
@@ -195,7 +190,7 @@
 # Example values:
 # HWLOC=$HOME/Packages/hwloc-1.11.1
 #
-# To accomodate special configurations, one may also use the two extra
+# To accommodate special configurations, one may also use the two extra
 # variables:
 # HWLOC_LIBDIR=/some/directory
 # HWLOC_INCDIR=/some/directory
@@ -208,23 +203,10 @@
 # Example values:
 # GMPECM=$HOME/Packages/ecm-42.17.0
 #
-# To accomodate special configurations, one may also use the two extra
+# To accommodate special configurations, one may also use the two extra
 # variables:
 # GMPECM_LIBDIR=/some/directory
 # GMPECM_INCDIR=/some/other/directory
-
-############################################################
-# CURL: prefix to installed Curl
-#
-# (Curl is optional)
-#
-# Example values:
-# curl=/usr/local
-#
-# To accomodate special configurations, one may also use the two extra
-# variables:
-# CURL_LIBDIR=/some/directory
-# CURL_INCDIR=/some/directory
 
 ############################################################
 # MPI: Whether to use MPI (Message Passing Interface) or not
@@ -264,8 +246,8 @@
 ############################################################
 # Python: Whether to test for a Python 3 interpreter or not
 # 
-# The cado-nfs.py script needs Python 3 and the sqlite3 and flask
-# modules. If you do not wish to use cado-nfs.py, set
+# The cado-nfs.py script needs Python 3 and the sqlite3, flask and
+# requests modules. If you do not wish to use cado-nfs.py, set
 # NO_PYTHON_CHECK to a non-empty string to disable testing
 # for Python 3 and sqlite in the CMake configuration
 #
