@@ -307,7 +307,7 @@ index_t rowCell(index_t * row, int k)
 }
 
 /* this function is only used for factorization, when 5 <= SIZEOF_INDEX <= 7 */
-void setCell(index_t * row, int k, index_t j)
+void setCell(index_t * row, int k, index_t j, MAYBE_UNUSED exponent_t e)
 {
     uint8_t * ptr = ((uint8_t *)row) + k * SIZEOF_INDEX;
     index_t j0 = j;
@@ -326,7 +326,7 @@ void setCell(index_t * row, int k, index_t j)
 void compressRow(index_t * row, index_t * buf, int n)
 {
     for (int k = 0; k <= n; k++)
-        setCell(row, k, buf[k]);
+        setCell(row, k, buf[k], 0);
 }
 
 #endif
