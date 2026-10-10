@@ -12,7 +12,7 @@
 # systems is not supported, so the following does not work.
 #       MPI=openmpi
 
-if($ENV{MPI})
+if(NOT "$ENV{MPI}" MATCHES "^(0|NO|no|OFF|off|)$")
     set(findprog_flags)
     if("$ENV{MPI}" MATCHES "/")
         set(MPI_HOME $ENV{MPI})
