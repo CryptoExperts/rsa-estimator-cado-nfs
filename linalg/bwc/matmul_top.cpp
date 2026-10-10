@@ -941,7 +941,7 @@ static void matmul_top_init_fill_balancing_header(matmul_top_data & mmt, int i, 
                     mba.rectangular = 0;
                     mba.skip_decorrelating_permutation = 0;
                     mba.do_perm[0] = mf_bal_args::MF_BAL_PERM_AUTO;
-                    mba.do_perm[0] = mf_bal_args::MF_BAL_PERM_AUTO;
+                    mba.do_perm[1] = mf_bal_args::MF_BAL_PERM_AUTO;
                     mf_bal_adjust_from_option_string(&mba, pl.lookup_old("balancing_options"));
                     /* withcoeffs being a switch for param_list, it is
                      * clobbered by the configure_switch mechanism */
