@@ -39,12 +39,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
  * scripts/check_compilation_units_policy.pl
  */
 
-#if defined(__CYGWIN__) && defined(__STRICT_ANSI__)
-/* The C library which comes with cygwin has no feature test macros. We do
-   something ugly then.  */
-#undef __STRICT_ANSI__
-#endif
-
 /* OpenBSD and FreeBSD expose *all* functions by default, and feature
  * macros are (apparently) used the other way around to restrict the
  * exposed interfaces.
@@ -154,18 +148,5 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 #endif
 
 #include "cado_config.h"        // IWYU pragma: export
-
-/* It's really a bit of a pity, we don't even have our macros.h at this
- * point.
- */
-#ifdef __cplusplus
-#ifdef __GNUC__
-#if (__GNUC__ == 4 && __GNUC_MINOR__ == 9) || (__GNUC__ == 5 && __GNUC_MINOR__ <= 4)
-#include <cstddef>	// problem with gcc 4.9.4 and gcc 5.4.0
-#include <stdio.h>
-#include <stdlib.h>
-#endif
-#endif
-#endif
 
 #endif  /* CADO_H */

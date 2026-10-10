@@ -23,13 +23,14 @@
 #include "misc.h"
 #include "portability.h"
 #include "utils_cxx.hpp"
+#include "cado_main.hpp"
 
 // scan-headers: stop here
 
 static void usage()
 {
-    fmt::print(stderr, "Usage: ./bench_polmatmul [--nrep <k>] <N> <m> <n>\n");
-    exit(1);
+    throw cado::error("Usage: ./bench_polmatmul [--nrep <k>]"
+                      " [--bench-time <seconds>] <N> <m> <n>");
 }
 
 /* Counted in unsigned longs -- must exceed all caches by large, so as to
@@ -38,6 +39,9 @@ static void usage()
 
 /* handy globals */
 static unsigned int nrep = 10;
+/* each individual measurement is repeated until this much cpu time has
+ * elapsed (or NREPS_MAX is reached) */
+static double repeat_time_max = 0.1;
 
 #if 0
 void bench_polmul(unsigned int d1, unsigned int d2)
@@ -68,14 +72,13 @@ void bench_polmul(unsigned int d1, unsigned int d2)
 #endif
 
 #define NREPS_MAX 1000
-#define REPEAT_TIME_MAX 0.1
 
 template <typename F>
 static double one_bench(F const & f)
 {
     clock_t const tt = clock();
     unsigned int r;
-    clock_t const clocklim = tt + lround(REPEAT_TIME_MAX * CLOCKS_PER_SEC);
+    clock_t const clocklim = tt + lround(repeat_time_max * CLOCKS_PER_SEC);
     for (r = 0; r < NREPS_MAX && clock() < clocklim; r++) {
         f();
     }
@@ -907,9 +910,7 @@ static void do_polmm_timings(unsigned long m, unsigned long n, unsigned long N, 
         }
 
         if (DATA_POOL_SIZE * ULONG_BITS / 2 < d) {
-            fmt::print(stderr, "Please increa DATA_POOL_SIZE to at least {}\n",
-                       W(2 * d));
-            exit(1);
+            throw cado::error("Please increa DATA_POOL_SIZE to at least {}", W(2 * d));
         }
 
         fmt::print("[{}] length of E is {} ({} MB)\n", level, d,
@@ -970,7 +971,14 @@ static void do_polmm_timings(unsigned long m, unsigned long n, unsigned long N, 
     }
 }
 
+static int main_(int argc, char const * argv[]);
+
 int main(int argc, char const * argv[])
+{
+    return cado::main_wrapper(main_, argc, argv);
+}
+
+static int main_(int argc, char const * argv[])
 {
     /* This is a bench program. We want the output quick.  */
     setvbuf(stdout, nullptr, _IONBF, 0);
@@ -986,6 +994,16 @@ int main(int argc, char const * argv[])
                 usage();
             char * p;
             nrep = strtol(argv[0], &p, 0);
+            ASSERT_ALWAYS(*p == '\0');
+            argc--, argv++;
+            continue;
+        }
+        if (strcmp(argv[0], "--bench-time") == 0) {
+            argc--, argv++;
+            if (!argc)
+                usage();
+            char * p;
+            repeat_time_max = strtod(argv[0], &p);
             ASSERT_ALWAYS(*p == '\0');
             argc--, argv++;
             continue;

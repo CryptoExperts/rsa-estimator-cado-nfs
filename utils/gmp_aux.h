@@ -7,6 +7,10 @@
 #include <stdint.h>
 #include "macros.h"
 
+#ifdef __cplusplus
+#include "utils_cxx.hpp"
+#endif
+
 /* the following function are missing in GMP */
 #ifndef mpz_add_si
 CADO_INLINE void
@@ -252,9 +256,14 @@ struct cxx_gmp_randstate {
     gmp_randstate_srcptr operator->() const { return x; }
 };
 
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void gmp_randinit_default(cxx_gmp_randstate & pl) __attribute__((error("gmp_randinit_default must not be called on a cxx_gmp_randstate reference -- it is the caller's business (via a ctor)")));
-extern void gmp_randclear(cxx_gmp_randstate & pl) __attribute__((error("gmp_randclear must not be called on a cxx_gmp_randstate reference -- it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit_default);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randclear);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit_mt);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit_set);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit_lc_2exp);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit_lc_2exp_size);
 #endif
 
 #endif

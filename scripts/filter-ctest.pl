@@ -142,7 +142,9 @@ sub print_all_outputs {
         my $outcome=$archive{$n}->{'outcome'};
         my $passed = defined($outcome) && $outcome =~ /Passed/;
         my $skipped = defined($outcome) && $outcome =~ /Skipped/;
-        if ($passed || $skipped) {
+        # a test that passed only when re-run after a timeout (ctest
+        # --repeat after-timeout:N) is worth a look, so we print it.
+        if (($passed && !$archive{$n}->{'retries'}) || $skipped) {
             next if $interrupt && $print_outputs_on_interrupt <= 1;
             next if !$interrupt && $print_outputs_on_normal_exit <= 1;
         }
@@ -218,6 +220,24 @@ while (<>) {
     if (/^\s+Start\s+(\d+): (.*)$/) {
         my $n = $1;
         my $title = $2;
+        if ($archive{$n} && defined($archive{$n}->{'outcome'})
+            && $archive{$n}->{'outcome'} =~ /Timeout/)
+        {
+            # ctest --repeat after-timeout:N re-runs the test. Keep the
+            # output of the previous attempt.
+            open(my $fh, ">>", "$tmpdir/$n.out");
+            print $fh $_;
+            print $fh "\n";
+            $fh->flush();
+            $archive{$n}->{'fd'} = $fh;
+            $archive{$n}->{'retries'}++;
+            delete $archive{$n}->{'outcome'};
+            delete $archive{$n}->{'comment'};
+            $tests_failed--;
+            $tests_pending++;
+            put_to_live_slot($n, 'starting');
+            next;
+        }
         die "unexpected test number $n, already running:\n$_" if $archive{$n};
         open(my $fh, ">", "$tmpdir/$n.out");
         $archive{$n} = {
@@ -237,8 +257,10 @@ while (<>) {
         my $fh = $archive{$n}->{'fd'};
         print $fh $_;
         $fh->flush();
-    } elsif (/^\s*\d+\/(\d+) Test\s+\#(\d+):\s+(\S+) \.*(.*)/) {
-        $total_tests=$1;
+    } elsif (/^\s*(?:\d+\/(\d+) )?Test\s+\#(\d+):\s+(\S+) \.*(.*)/) {
+        # the k/N prefix is missing for the final outcome of a test that
+        # ctest re-ran with --repeat
+        $total_tests=$1 if defined($1);
         my $n = $2;
         my $title = $3;
         my $outcome = $4;
@@ -278,6 +300,15 @@ while (<>) {
         die "unexpected final text, some tests are still running: @live\n$_" if scalar grep { defined($_) } @live;
         my $tailmsg = $_;
         print_all_outputs;
+        my @retried = grep { $archive{$_}->{'retries'} } sort { $a <=> $b } keys %archive;
+        if (@retried) {
+            print "\n$csi->{'starting'}Note: these tests timed out, and were run again:\n";
+            for my $n (@retried) {
+                (my $o = $archive{$n}->{'outcome'}) =~ s/^[\s*]+//;
+                print sformat($n) . " ($o)\n";
+            }
+            print $csi->{'normal'};
+        }
         if ($verbose >= 0) {
             print "\n";
             print $tailmsg;

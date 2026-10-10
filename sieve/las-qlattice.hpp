@@ -10,12 +10,11 @@
 
 #include "cado_poly.hpp"
 #include "special-q.hpp"
-#include "fb-types.hpp"
+#include "las-sublat.hpp"
 
 struct special_q_data_base {
     special_q doing;
-    // handy to have here.
-    sublat_t sublat;
+    sublat_runtime_t sublat;
 
     special_q_data_base() = default;
     explicit special_q_data_base(special_q const & doing)
@@ -116,6 +115,8 @@ struct qlattice_basis : public special_q_data_base {
 };
 
 std::ostream& operator<<(std::ostream& os, qlattice_basis const & Q);
+/* reads what operator<< writes; sublat is not part of it */
+std::istream& operator>>(std::istream& is, qlattice_basis & Q);
 
 struct siqs_special_q_data : public special_q_data_base {
     std::vector<cxx_mpz> crt_data_modq;
@@ -200,6 +201,8 @@ struct siqs_special_q_data : public special_q_data_base {
 };
 
 std::ostream& operator<<(std::ostream& os, siqs_special_q_data const & Q);
+/* reads what operator<< writes; sublat is not part of it */
+std::istream& operator>>(std::istream& is, siqs_special_q_data & Q);
 
 namespace fmt {
     template <> struct formatter<special_q_data_base>: ostream_formatter {};

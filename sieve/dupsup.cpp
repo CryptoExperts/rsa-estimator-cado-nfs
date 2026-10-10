@@ -4,21 +4,24 @@
 #include <cstdio>
 #include <climits>
 
-#include <sstream>
+#include <set>
 
 #include "fmt/base.h"
 
 #include "gzip.h"
 #include "las-duplicate.hpp"
 #include "las-info.hpp"
+#include "las-qlattice.hpp"
 #include "las-siever-config.hpp"
 #include "las-side-config.hpp"
+#include "las-special-markers.hpp"
 #include "special-q.hpp"
 #include "params.hpp"
 #include "relation.hpp"
 #include "sieve-methods.hpp"
 #include "verbose.hpp"
 #include "utils_cxx.hpp"
+#include "cado_main.hpp"
 
 static constexpr bool reprint_special_q_at_each_rel = false;
 
@@ -29,18 +32,6 @@ dupsup (FILE *output, relation & rel, special_q const& doing, const int is_dupe)
       fmt::print("# {}\n", doing);
   rel.print(output, is_dupe ? "# DUPE " : "");
   return nullptr;
-}
-
-/* If the line is a special-q comment, sets sq and rho and returns 1.
-   Otherwise returns 0. */
-static bool
-read_sq_comment(special_q & doing, const char *line)
-{
-    std::istringstream is(line);
-    if (!(is >> expect("# Sieving ")))
-        return false;
-    is >> doing;
-    return is.good();
 }
 
 /* FIXME: we should really have static class functions like
@@ -58,6 +49,8 @@ static void declare_usage(cxx_param_list & pl)
   pl.declare_usage("skew", "skewness");
   pl.declare_usage("dup-qmin", "lower limit of global q-range for 2-sided duplicate removal");
   pl.declare_usage("dup-qmax", "upper limit of global q-range for 2-sided duplicate removal");
+  pl.declare_usage("dup-qmax-prime", "with -allow-compsq: prime special-q beyond qfac-max were also sieved, from dup-qmin up to this bound (default: none)");
+  pl.declare_usage("dup-qmin-composite", "with -allow-compsq: lower limit of the composite special-q (default: dup-qmin)");
   pl.declare_usage("sqside", "side of special-q (default=1)");
   /* those are typical from las invocations, we wish to keep them
    * accepted */
@@ -74,8 +67,15 @@ static void declare_usage(cxx_param_list & pl)
 }
 
 // coverity[root_function]
+static int main_ (int argc, char const * argv[]);
+
 int
 main (int argc, char const * argv[])
+{
+    return cado::main_wrapper(main_, argc, argv);
+}
+
+static int main_ (int argc, char const * argv[])
 {
     cxx_param_list pl;
     declare_usage(pl);
@@ -109,14 +109,22 @@ main (int argc, char const * argv[])
     FILE * output = stdout;
     if (outputname) {
 	if (!(output = fopen_maybe_compressed(outputname, "w"))) {
-	    fprintf(stderr, "Could not open %s for writing\n", outputname);
-	    exit(EXIT_FAILURE);
+	    throw cado::error("Could not open {} for writing", outputname);
 	}
     }
 
     setvbuf(output, nullptr, _IOLBF, 0);
 
     special_q doing;
+
+    /* The special-q that las has started and not finished yet. With
+     * several subjobs (-t auto), several of them are active at once, and
+     * the "# Sieving" banners of all of them come before their relations:
+     * the special-q of a relation is then the active one of which (a,b)
+     * is on the lattice. Without these markers (older las output), a
+     * relation belongs to the special-q of the last "# Sieving" banner,
+     * which is only right with a single subjob. */
+    std::set<special_q> active;
 
     for (int argi = 0; argi < argc; argi++) {
       FILE *f = fopen_maybe_compressed(argv[argi], "rb");
@@ -129,7 +137,22 @@ main (int argc, char const * argv[])
         if (fgets(line, sizeof(line), f) == nullptr)
           break;
 
-        if (read_sq_comment(doing, line)) {
+        namespace markers = cado::special_markers;
+        if (auto const begin = markers::begin_special_q::parse(line)) {
+            special_q const & Q = begin->Q;
+            if (las.dupqmin[Q.side] == ULONG_MAX)
+                las.dupqmin[Q.side] = las.config_pool.base.sides[Q.side].lim;
+            active.insert(Q);
+            continue;
+        }
+        if (auto const end = markers::end_special_q::parse(line)) {
+            active.erase(end->Q);
+            continue;
+        }
+
+        if (auto const banner =
+                markers::sieving<qlattice_basis>::parse(line)) {
+            doing = banner->Q.doing;
             /* If qmin is not given, use lim on the (current) special-q
              * side by default.  This makes sense only if the relevant
              * fields have been filled from the command line.
@@ -142,16 +165,32 @@ main (int argc, char const * argv[])
              * Note that in particular, this mandates the use of the
              * -sync argument.
              */
-            if (las.dupqmin[doing.side] == ULONG_MAX)
+            if (las.dupqmin[doing.side] == ULONG_MAX) {
                 las.dupqmin[doing.side] = las.config_pool.base.sides[doing.side].lim;
+                if (las.dupqmin_composite[doing.side] == ULONG_MAX)
+                    las.dupqmin_composite[doing.side] = las.dupqmin[doing.side];
+            }
 
             continue;
         }
 
         relation rel;
         if (rel.parse(line)) {
-            int const is_dupe = relation_is_duplicate(rel, doing, las);
-            dupsup(output, rel, doing, is_dupe);
+            special_q const * sq = &doing;
+            for (auto const & A : active) {
+                /* special-q are square-free, and their roots are not
+                 * projective: (a,b) is on the lattice of (q,r) iff
+                 * a = r*b mod q */
+                cxx_mpz z;
+                mpz_mul(z, rel.bz, A.r);
+                mpz_sub(z, rel.az, z);
+                if (mpz_divisible_p(z, A.p)) {
+                    sq = &A;
+                    break;
+                }
+            }
+            int const is_dupe = relation_is_duplicate(rel, *sq, las);
+            dupsup(output, rel, *sq, is_dupe);
         }
       }
       fclose_maybe_compressed(f, argv[argi]);

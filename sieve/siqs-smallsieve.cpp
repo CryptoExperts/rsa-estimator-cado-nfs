@@ -24,13 +24,13 @@
 #include "verbose.hpp"
 
 using preferred_simd_type = sieve2357base::preferred_simd_type;
-#if GNUC_VERSION_ATLEAST(6,1,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 /* https://gcc.gnu.org/bugzilla/show_bug.cgi?id=69884 */
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wignored-attributes"
 #endif
 using preferred_sieve2357 = sieve2357<preferred_simd_type, uint8_t>;
-#if GNUC_VERSION_ATLEAST(6,1,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 #pragma GCC diagnostic pop
 #endif
 
@@ -218,7 +218,7 @@ siqs_small_sieve_data::small_sieve_prepare_many_start_positions(
         unsigned int first_region_index,
         int nregions,
         int logI,
-        sublat_t const &)
+        sublat_runtime_t const &)
 {
     /* nregions should be a positive power of 2 */
     ASSERT_ALWAYS(nregions > 0 && !(nregions & (nregions - 1u)));
@@ -303,7 +303,7 @@ siqs_small_sieve_data::sieve_small_bucket_region(
         unsigned int N,
         int bucket_relative_index,
         int logI,
-        sublat_t const &,
+        sublat_runtime_t const &,
         where_am_I & w) const
 {
     std::vector<siqs_pos_t> const & ssdpos = ssdpos_many[bucket_relative_index];
@@ -320,7 +320,7 @@ siqs_small_sieve_data::resieve_small_bucket_region(
         unsigned int N,
         int bucket_relative_index,
         int logI,
-        sublat_t const &,
+        sublat_runtime_t const &,
         where_am_I & w MAYBE_UNUSED)
 {
     auto const & ssdpos = ssdpos_many[bucket_relative_index];

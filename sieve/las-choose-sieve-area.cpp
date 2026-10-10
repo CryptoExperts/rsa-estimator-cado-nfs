@@ -12,6 +12,7 @@
 #include "las-info.hpp"
 #include "las-multiobj-globals.hpp"
 #include "las-norms.hpp"
+#include "las-plattice.hpp"
 #include "las-qlattice.hpp"
 #include "las-siever-config.hpp"
 #include "las-special-q-task.hpp"
@@ -19,6 +20,7 @@
 #include "cxx_mpz.hpp"
 #include "verbose.hpp"
 #include "threadpool.hpp"
+#include "utils_cxx.hpp"
 
 int never_discard = 0;      /* only enabled for las_descent */
 
@@ -147,6 +149,14 @@ static bool choose_sieve_area_impl(las_info const & las,
         conf.logI = Adj->logI;
         Q = Adj->Q;
         J = Adj->J;
+
+        /* the bases kept across sublattice classes store coordinates
+         * below I on a fixed number of bits */
+        if (conf.sublat_bound > 1 &&
+            conf.logI > plattice_info_dense_t::max_logI)
+            throw cado::error("logI={} is too large under sublattices"
+                              " (at most {})",
+                              conf.logI, plattice_info_dense_t::max_logI);
 
     }
 

@@ -202,7 +202,7 @@ static inline void bli_64x64N_clobber(mat64 & h, mat64 * us, int const * phi, in
  */
 static void bli_64x128(mat64 & h, mat64 * us, int * phi)
 {
-    mat64 uc[2] ATTRIBUTE((aligned(64)));
+    alignas(64) mat64 uc[2];
     std::ranges::copy(us, us + 2, std::begin(uc));
     bli_64x64N_clobber(h,uc,phi,2);
 }
@@ -327,7 +327,7 @@ int PLUQ128(perm_matrix_ptr p, mat64 * l, mat64 * u, perm_matrix_ptr q, mat64 co
      *
      * Now based on l[0] * mhigh, compute t2 = (L*M)_low
      */
-    mat64 t2[2] ATTRIBUTE((aligned(64)));
+    alignas(64) mat64 t2[2];
     mul_6464_6464(t2[0], l21, u[0]); mat64_add(t2[0], m[2], t2[0]);
     mul_6464_6464(t2[1], l21, u[1]); mat64_add(t2[1], m[3], t2[1]);
 

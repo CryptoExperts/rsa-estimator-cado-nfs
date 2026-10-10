@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include <ranges>
+#include <istream>
 #include <ostream>
 
 #include <gmp.h>
@@ -14,6 +15,7 @@
 #include "special-q.hpp"
 #include "macros.h"
 #include "verbose.hpp"
+#include "utils_cxx.hpp"
 
 #include "fmt/ranges.h"
 
@@ -264,7 +266,7 @@ qlattice_basis::convert_ab_to_ij(
     }
     i = mpz_get_si(ii);
     j = mpz_get_ui(jj);
-    if (sublat.m != 0) {
+    if (sublat.m > 1) {
         int64_t imodm = i % int64_t(sublat.m);
         if (imodm < 0) {
             imodm += sublat.m;
@@ -300,6 +302,19 @@ std::ostream& operator<<(std::ostream& os, qlattice_basis const & Q)
         << " a1=" << Q.a1 << ";"
         << " b1=" << Q.b1;
     return os;
+}
+
+std::istream& operator>>(std::istream& is, qlattice_basis & Q)
+{
+    Q = qlattice_basis();
+    is >> std::ws;
+    if (is.peek() == 's')       /* the special-q, unless q = 0 */
+        is >> Q.doing;
+    is >> std::ws >> expect("a0=") >> Q.a0
+       >> expect("; b0=") >> Q.b0
+       >> expect("; a1=") >> Q.a1
+       >> expect("; b1=") >> Q.b1;
+    return is;
 }
 
 siqs_special_q_data::siqs_special_q_data(
@@ -439,8 +454,35 @@ std::ostream& operator<<(std::ostream& os, siqs_special_q_data const & Q)
     auto p = [&, Q](size_t i) { return fmt::format("({}, {})",
                             Q.doing.prime_factors[i], Q.crt_data_modq[i]); };
     auto v = std::views::iota(0u, Q.nfactors()) | std::views::transform(p);
-    os << "CRT data = [" << fmt::format("{}", fmt::join(v, ", ")) << "; "
+    os << "CRT data = [" << fmt::format("{}", fmt::join(v, ", ")) << "]; "
        << "r0 = " << Q.doing.r;
 
     return os;
+}
+
+std::istream& operator>>(std::istream& is, siqs_special_q_data & Q)
+{
+    Q = siqs_special_q_data();
+    is >> std::ws;
+    if (is.peek() == 's')       /* the special-q, unless q = 0 */
+        is >> Q.doing;
+    is >> std::ws >> expect("CRT data = [");
+    for (size_t k = 0; is && is.peek() != ']'; k++) {
+        if (k)
+            is >> expect(", ");
+        uint64_t qk;
+        cxx_mpz Rk;
+        is >> expect("(") >> qk >> expect(", ") >> Rk >> expect(")");
+        if (Q.doing.p != 0 && (k >= Q.nfactors()
+                    || Q.doing.prime_factors[k] != qk))
+            is.setstate(std::ios::failbit);
+        if (is)
+            Q.crt_data_modq.push_back(Rk);
+    }
+    cxx_mpz r0;
+    is >> expect("]; r0 = ") >> r0;
+    if (Q.doing.p != 0 && (r0 != Q.doing.r
+                || Q.crt_data_modq.size() != Q.nfactors()))
+        is.setstate(std::ios::failbit);
+    return is;
 }

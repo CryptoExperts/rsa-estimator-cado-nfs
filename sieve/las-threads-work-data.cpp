@@ -108,7 +108,10 @@ void nfs_work::zeroinit_defaults()
 }
 
 nfs_work::nfs_work(las_info & _las, sieve_method auto tag)
-    : nfs_work(_las, NUMBER_OF_BAS_FOR_THREADS(_las.number_of_threads_per_subjob()), tag)
+    : nfs_work(_las,
+            nfs_work::number_of_bas_for_threads(
+                _las.number_of_threads_per_subjob(), _las.nr_workspaces),
+            tag)
 {
 }
 
@@ -160,6 +163,11 @@ void nfs_work::allocate_buckets(nfs_aux & aux, thread_pool & pool)
 
     bool const do_resieve = conf.needs_resieving();
 
+    /* Only the plain siever skips the positions where i and j are both
+     * even. Within a sublattice, every position is hit with density 1/p.
+     */
+    bool const parity_skip = conf.sublat_bound <= 1;
+
     for (auto & wss : sides) {
         if (wss.no_fb()) continue;
         wss.group.allocate_buckets(
@@ -168,6 +176,7 @@ void nfs_work::allocate_buckets(nfs_aux & aux, thread_pool & pool)
                 bk_multiplier,
                 wss.fbs->stats.weight,
                 conf.logI,
+                parity_skip,
                 aux, pool, do_resieve);
     }
     pool.drain_queue(thread_pool::QUEUE_MISC);
@@ -190,6 +199,7 @@ nfs_work::buckets_max_full() const
     size_t maxfull_updates = 0;
     size_t maxfull_room = 0;
     using BA_t = bucket_array_t<LEVEL, HINT>;
+
     for(unsigned int side = 0 ; side < sides.size() ; side++) {
         side_data  const& wss(sides[side]);
         for (auto const & BA : wss.bucket_arrays<LEVEL, HINT>()) {
@@ -211,11 +221,11 @@ nfs_work::buckets_max_full() const
         std::ostringstream os;
         os << "bucket " << maxfull_index << " on side " << maxfull_side << ":";
         size_t m = 0;
-        for (auto const & BA : wss.bucket_arrays<LEVEL, HINT>()) {
+        for (auto const & BA : BAs) {
             if (BA.nb_of_updates(maxfull_index) >= m)
                 m = BA.nb_of_updates(maxfull_index);
         }
-        for (auto const & BA : wss.bucket_arrays<LEVEL, HINT>()) {
+        for (auto const & BA : BAs) {
             size_t const z = BA.nb_of_updates(maxfull_index);
             os << " " << z;
             if (z == m) os << "*";
@@ -328,7 +338,7 @@ void nfs_work::compute_toplevel_and_buckets()
     ASSERT_ALWAYS(toplevel >= 1 && toplevel <= MAX_TOPLEVEL);
 
     /* update number of buckets at toplevel */
-    size_t  const(&BRS)[FB_MAX_PARTS] = BUCKET_REGIONS;
+    size_t const(&BRS)[FB_MAX_PARTS] = BUCKET_REGIONS;
 
     std::fill_n(nb_buckets, FB_MAX_PARTS, 0);
 
@@ -391,8 +401,16 @@ void nfs_work::prepare_for_new_q(las_info & las0, special_q_task * task, typenam
     bk_multiplier = las0.get_bk_multiplier();
     compute_toplevel_and_buckets();
 
-    jd = las0.get_j_divisibility_helper(J);
-    us = las0.get_unsieve_data(conf);
+    /* Coprimality is decided on the *real* row jj = m*j + sublat.j0, which
+     * runs up to m*J, so both helpers have to be built for that range and
+     * not for J. Getting this wrong reads past the end of their tables. */
+    {
+        unsigned int const m = Q.sublat.m;
+        int extra = 0;
+        while ((1U << extra) < m) extra++;
+        jd = las0.get_j_divisibility_helper(J * m);
+        us = las0.get_unsieve_data(conf.logI, conf.logA + extra);
+    }
 
     /* we may now allocate the bucket regions for all threads. Those are
      * quite unsignificant of course, but in cases where we have gobs of
@@ -407,5 +425,12 @@ template void nfs_work::prepare_for_new_q<SIQS>(las_info & las0, special_q_task 
 
 void nfs_work::side_data::precomp_plattice_dense_clear()
 {
-    precomp_plattice_dense.foreach([](auto & x) { x.clear(); });
+    /* This empties the vectors but keeps their storage for the next
+     * special-q: freeing it and allocating it again, in all threads,
+     * makes the allocator grow and shrink its heaps, which takes a
+     * process-wide lock (mprotect). */
+    precomp_plattice_dense.foreach([](auto & x) {
+            for (auto & v : x)
+                v.clear();
+    });
 }

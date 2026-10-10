@@ -93,6 +93,13 @@ cmake_policy(SET CMP0057 NEW)
 #    cmake_policy(SET CMP1234 NEW)
 # endif()
 
+# expansion of backslashes in macro arguments.
+# Clearly the new behavior is better, but we're stuck with the old one
+# at least until 4.4 can be considered a baseline.
+if (CMAKE_VERSION VERSION_GREATER_EQUAL 4.4)
+cmake_policy(SET CMP0219 OLD)
+endif()
+
 set(CMAKE_REQUIRED_QUIET 0)
 
 #####################################################################

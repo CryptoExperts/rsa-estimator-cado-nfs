@@ -28,6 +28,24 @@ include(cado_define_test.cmake)
 include(cado_divert_test.cmake)
 include(predefined_primes.cmake)
 
+if(SAGE)
+    # The first sage process in a fresh container takes 20 seconds or
+    # more to start, and the next ones take a couple of seconds. Pay
+    # this once, here, rather than in whichever *_with_sagemath tests
+    # happen to start first, and which then run into their timeouts.
+    # All tests whose name has "with_sagemath" require this fixture (see
+    # cado_test.cmake), so that ctest -R with_sagemath runs it as well.
+    # We run a .sage file, as the tests do: "sage -c" goes through a
+    # different path, which we have seen broken on a machine where the
+    # tests work.
+    file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/sagemath_warmup.sage "print(1)\n")
+    add_test(NAME sagemath_warmup
+        COMMAND ${SAGE} ${CMAKE_CURRENT_BINARY_DIR}/sagemath_warmup.sage)
+    set_tests_properties(sagemath_warmup PROPERTIES
+        FIXTURES_SETUP sagemath_warmup)
+    cado_set_test_timeout(sagemath_warmup 300)
+endif()
+
 
 
 
@@ -67,8 +85,13 @@ cado_define_test(full_c30
     EXPECT_SHA1 6d5cc85d048b2003fb129bef28e670a5314f433d
         )
 
+# Uncompressed purged and dep files are the only way to exercise the
+# parallel readers in filter/read_purgedfile_in_parallel.cpp and in
+# sqrt/sqrt.cpp, since both fall back to a sequential path whenever the
+# file is not seekable, which a compressed file never is.
 cado_divert_test(full_c30 with_comma
-    APPEND_ARGUMENTS name=c30,funny)
+    APPEND_ARGUMENTS name=c30,funny
+    tasks.filter.purge.gzip=false tasks.sqrt.gzip=false)
 
 cado_divert_test(full_c30 pq2
     ARGUMENTS

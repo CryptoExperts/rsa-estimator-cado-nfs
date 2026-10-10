@@ -596,9 +596,11 @@ int mpz_poly_interpolate(mpz_poly_ptr resultant,
         std::vector<cxx_mpz> const & points,
         std::vector<cxx_mpz> const & evaluations);
 
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void mpz_poly_init(cxx_mpz_poly & pl, int) __attribute__((error("mpz_poly_init must not be called on a mpz_poly reference -- it is the caller's business (via a ctor)")));
-extern void mpz_poly_clear(cxx_mpz_poly & pl) __attribute__((error("mpz_poly_clear must not be called on a mpz_poly reference -- it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+CXX_WRAPPER_POISON(cxx_mpz_poly, mpz_poly_init);
+CXX_WRAPPER_POISON(cxx_mpz_poly, mpz_poly_clear);
+CXX_WRAPPER_POISON(cxx_mpz_poly, mpz_poly_init_set_ab);
+CXX_WRAPPER_POISON(cxx_mpz_poly, mpz_poly_init_set_mpz_ab);
 #endif
 
 struct mpz_poly_coeff_list {

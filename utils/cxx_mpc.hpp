@@ -213,16 +213,10 @@ struct cxx_mpc {
     */
 };
 
-#if GNUC_VERSION_ATLEAST(4, 3, 0)
-extern void mpc_init(cxx_mpc & pl)
-    __attribute__((error("mpc_init must not be called on a mpc reference -- "
-                         "it is the caller's business (via a ctor)")));
-extern void mpc_init2(cxx_mpc & pl, mpfr_prec_t)
-    __attribute__((error("mpc_init must not be called on a mpc reference -- "
-                         "it is the caller's business (via a ctor)")));
-extern void mpc_clear(cxx_mpc & pl)
-    __attribute__((error("mpc_clear must not be called on a mpc reference -- "
-                         "it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+CXX_WRAPPER_POISON(cxx_mpc, mpc_init2);
+CXX_WRAPPER_POISON(cxx_mpc, mpc_init3);
+CXX_WRAPPER_POISON(cxx_mpc, mpc_clear);
 #endif
 
 std::ostream & operator<<(std::ostream & os, cxx_mpc const & x);

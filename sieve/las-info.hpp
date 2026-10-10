@@ -90,7 +90,14 @@ struct las_info : public las_parallel_desc, private NonCopyable {
 #ifdef HAVE_HWLOC
     mutable std::map<cxx_hwloc_nodeset, sieve_shared_data> shared_structure_cache;
     sieve_shared_data & local_cache() const {
-        return shared_structure_cache.at(current_memory_binding());
+        auto it = shared_structure_cache.find(current_memory_binding());
+        if (it != shared_structure_cache.end())
+            return it->second;
+        /* A thread that is not bound to one of the memory zones, such
+         * as the main thread when it prints the relations found by
+         * the batch cofactorization, may use any of the copies. */
+        ASSERT_ALWAYS(!shared_structure_cache.empty());
+        return shared_structure_cache.begin()->second;
     }
     std::map<cxx_hwloc_nodeset, las_memory_accessor> las_memory_accessor_cache;
     public:
@@ -122,6 +129,9 @@ struct las_info : public las_parallel_desc, private NonCopyable {
     }
     unsieve_data const * get_unsieve_data(siever_config const & conf) {
         return local_cache().get_unsieve_data(conf);
+    }
+    unsieve_data const * get_unsieve_data(int logI, int logA) {
+        return local_cache().get_unsieve_data(logI, logA);
     }
     j_divisibility_helper const * get_j_divisibility_helper(int J) {
         return local_cache().get_j_divisibility_helper(J);
@@ -159,7 +169,16 @@ struct las_info : public las_parallel_desc, private NonCopyable {
 
     std::vector<unsigned long> dupqmin;   /* smallest q sieved, for dupsup */
     std::vector<unsigned long> dupqmax;   /* largest q sieved, for dupsup */
- 
+    /* With composite special-q, a schedule may also have sieved prime
+     * special-q beyond qfac-max, in [dupqmin, dupqmax_prime); then the
+     * composite ones are in [dupqmin_composite, dupqmax). */
+    std::vector<unsigned long> dupqmax_prime;
+    std::vector<unsigned long> dupqmin_composite;
+
+    /* nr_workspaces: number of bucket arrays per reservation array. 0
+     * means "derive it from the number of threads". */
+    int nr_workspaces = 0;
+
     // ----- stuff roughly related to the descent
     /* This is an opaque pointer to C++ code. */
     void * descent_helper;
@@ -173,9 +192,13 @@ struct las_info : public las_parallel_desc, private NonCopyable {
 
     relation_cache rel_cache;
     void reproduce_relations_from_cache(special_q const & doing);
-    
+   
     // ----- batch mode
     int batch; /* batch mode for cofactorization */
+    /* how many survivors we are willing to submit to a single
+     * product tree in the batch cofactorization step. 0 means no
+     * limit. See the batch-chunk-size documentation. */
+    size_t batch_chunk_size = 0;
 
     /* the batch_print_survivors holds several variables that are
      * attached to the process of printing the survivors to files. This
@@ -244,6 +267,10 @@ struct las_info : public las_parallel_desc, private NonCopyable {
     const char *dump_filename;
 
     /* ---- misc ---- */
+    /* chronogram_map is filled by pool.collect_traces() from within each
+     * subjob's cleanup; the subjobs run as concurrent std::threads, so
+     * this must be serialised. */
+    std::mutex chronogram_map_mtx;
     std::map<size_t, std::vector<chronograms::bubble>> chronogram_map;
 
     /* typicall call order is as follows */

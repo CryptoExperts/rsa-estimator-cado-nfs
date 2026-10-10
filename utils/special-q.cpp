@@ -46,8 +46,7 @@ void special_q::find_prime_factors()
     mpz_sqrt(B, p);
     unsigned long const bound = mpz_get_ui(B);
 
-    cxx_mpz pp;
-    mpz_init_set(pp, p);
+    cxx_mpz pp = p;
     while ((f <= bound) && (mpz_cmp_ui(pp, 1) > 0)) {
         if (mpz_divisible_ui_p(pp, f)) {
             mpz_divexact_ui(pp, pp, f);

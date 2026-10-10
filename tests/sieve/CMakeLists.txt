@@ -43,7 +43,7 @@ cado_define_test(c90_21505_chronogram
             -fb1 ${c90_21505_roots}
             -q0 310000 -I 13 -q1 320000 -lim0 404327 -lim1 811066 -lpb0
             23 -lpb1 23 -mfb0 46 -mfb1 46 -ncurves0 9 -ncurves1 10 -t
-            machine,2,2 -sqside 1 -adjust-strategy 0  -random-sample 4
+            2 -bkmult 1,1s:2 -sqside 1 -adjust-strategy 0  -random-sample 4
             --chronogram ${c90_21505_chrono}
         TARGET_DEPENDENCIES las
         FIXTURES_REQUIRED c90_21505.fb
@@ -208,13 +208,76 @@ cado_divert_test(F9_sieve reuse_foreign_fbc
 )
 
 cado_divert_test(F9_sieve 2_levels APPEND_ARGUMENTS bkthresh1=600000)
+# With two levels, -Bi defaults to 12, so the test above has a single
+# level-2 bucket. Check the former default too, and a case with several
+# level-2 buckets (8 here), in which the level-1 fill goes through each
+# of them in turn, as it does on large sieve areas.
+cado_divert_test(F9_sieve 2_levels_Bi8 APPEND_ARGUMENTS
+    bkthresh1=600000 -Bi 8)
+cado_divert_test(F9_sieve 2_levels_multibucket APPEND_ARGUMENTS
+    bkthresh1=600000 -Bi 4)
+
+# The top-level fill goes in windows (-bucket-pass-log-updates), which
+# must not change the relations: check it without windows, and with all
+# windows capped at 4 buckets, which is below the smallest window of
+# this test (8 buckets), so that every slice goes through several
+# windows, and the largest primes through capped ones.
+cado_divert_test(F9_sieve no_windows APPEND_ARGUMENTS -bkpass 0)
+cado_divert_test(F9_sieve capped_windows APPEND_ARGUMENTS
+    -bucket-pass-max-window 2)
 cado_divert_test(F9_sieve 3_levels APPEND_ARGUMENTS
     bkthresh1=600000 bkthresh2=1100000 -Bi 5)
+
+# Same as 3_levels, but with a smaller bucket-region step so that the
+# top (level-3) region count is > 1 (2, here). This exercises the
+# downsort-tree recursion for a non-first top-level bucket, which the
+# -Bi 5 variants above never do (they have a single level-3 bucket).
+cado_divert_test(F9_sieve 3_levels_multibucket APPEND_ARGUMENTS
+    bkthresh1=600000 bkthresh2=1100000 -Bi 3)
+
+# These test elide the top-level FIB on one of the two sides. The way
+# it's dealt with is currently suboptimal, but we must make sure that it
+# remains functional.
+cado_divert_test(F9_sieve 2_levels_border APPEND_ARGUMENTS bkthresh1=1200000)
+cado_divert_test(F9_sieve 3_levels_border APPEND_ARGUMENTS
+    bkthresh1=600000 bkthresh2=1200000 -Bi 5)
 
 if(HAVE_SSE2)
     cado_divert_test(F9_sieve smallset_purge
         APPEND_ARGUMENTS -smallset-purge)
 endif()
+
+# Factor base primes up to 2^32-1. F9.fb32.roots has only a few primes,
+# around 2^31 and just below 2^32, and four above 2^32 that must be
+# discarded. We check that a known hit by a prime just below 2^32 is
+# bucket-sieved, at each bucket level, and under sublattices.
+cado_define_test(F9_fb32
+        ENVIRONMENT
+            poly=${F9_poly}
+            fb1=${CMAKE_CURRENT_SOURCE_DIR}/F9.fb32.roots
+            lim0=2300000 lim1=4294967295
+            las_I=12
+            lpb0=26 mfb0=52 lambda0=2.1
+            lpb1=26 mfb1=52 lambda1=2.2
+            q0=1200007 rho=554209
+            LAS_BINARY=$<TARGET_FILE:las_tracek>
+            traceab=1285049,538507
+            "TRACE_REGEX=Pushed.hit.*p=4294946749"
+            "REGEX=4 primes above limits.*were discarded"
+        PROVIDE_TEMPORARY_WDIR
+        SCRIPT
+            ${CMAKE_CURRENT_SOURCE_DIR}/sievetest.sh
+            -v -v --adjust-strategy 0
+        TARGET_DEPENDENCIES las_tracek
+        TIMEOUT 60
+        )
+cado_divert_test(F9_fb32 2_levels APPEND_ARGUMENTS bkthresh1=2147483648)
+cado_divert_test(F9_fb32 3_levels APPEND_ARGUMENTS
+    bkthresh1=1200000 bkthresh2=2147483648 -Bi 5)
+cado_divert_test(F9_fb32 sublat APPEND_ARGUMENTS -sublat 3)
+cado_divert_test(F9_fb32 2p31
+        APPEND_ENVIRONMENT
+            traceab=-575065,1168889 "TRACE_REGEX=Pushed.hit.*p=2148517199")
 
 # override all arguments for this one.
 cado_divert_test(F9 sieve_with_hints
@@ -316,14 +379,33 @@ cado_divert_test(F9_batch try_to_reuse_foreign
     batchfile0=${CMAKE_CURRENT_SOURCE_DIR}/bogus.batch0)
 set_tests_properties(F9_batch_try_to_reuse_foreign PROPERTIES WILL_FAIL 1)
 
-
-cado_divert_test(F9 sublat
+cado_divert_test(F9 sublat_2
         APPEND_ENVIRONMENT
             las_I=10
-            REL_COUNT=246
-            REFERENCE_SHA1=f35a27aa4d96918a087cf8169071985c3992e659
-            REFERENCE_REVISION=2c5ac2cff
+            REL_COUNT=201
+            REFERENCE_SHA1=162c5e300a7a051087f00550f3e8b80ab96fd5ba
+            REFERENCE_REVISION=3245fa353
+        APPEND_ARGUMENTS -sublat 2
+        TIMEOUT 150
+        )
+
+cado_divert_test(F9 sublat_3
+        APPEND_ENVIRONMENT
+            las_I=10
+            REL_COUNT=312
+            REFERENCE_SHA1=0bfcf6d63e6fc7dccd1b65e964cbf9dae18f0945
+            REFERENCE_REVISION=3245fa353
         APPEND_ARGUMENTS -sublat 3
+        TIMEOUT 150
+        )
+
+cado_divert_test(F9 sublat_6
+        APPEND_ENVIRONMENT
+            las_I=10
+            REL_COUNT=710
+            REFERENCE_SHA1=3cf06e4e82a568047b95849ff78ddb5248e7bcbd
+            REFERENCE_REVISION=3245fa353
+        APPEND_ARGUMENTS -sublat 6
         TIMEOUT 150
         )
 
@@ -515,6 +597,36 @@ cado_define_test(F9_dupsup
         TIMEOUT 60
         )
 
+# Several special-q, with the relations of las arranged as with several
+# subjobs (all banners first): dupsup used to take the last banner as the
+# special-q of every relation.
+cado_divert_test(F9_dupsup interleaved
+        APPEND_ENVIRONMENT nq=4 INTERLEAVE=1 DUPE_COUNT=66
+        )
+
+# The same under sublattices, where las -dup used to stop. With I=2^11 per
+# class, the region is the same as with I=2^12 without sublattices, and so
+# are the duplicates.
+cado_divert_test(F9_dupsup sublat_2
+        APPEND_ARGUMENTS -sublat 2
+        APPEND_ENVIRONMENT las_I=11 SUBLAT=2
+        )
+
+# A hybrid schedule: prime special-q, then composite ones above
+cado_define_test(F9_dupsup_hybrid
+        ENVIRONMENT
+            poly=${F9_poly}
+            fb1=${F9_roots}
+            LAS_BINARY=$<TARGET_FILE:las>
+            DUPSUP_BINARY=$<TARGET_FILE:dupsup>
+        PROVIDE_TEMPORARY_WDIR
+        SCRIPT
+            ${CMAKE_CURRENT_SOURCE_DIR}/F9.dupsup-hybrid.sh
+        TARGET_DEPENDENCIES las dupsup makefb
+        FIXTURES_REQUIRED F9.fb
+        TIMEOUT 120
+        )
+
 # Try fake relation generation
 cado_define_test(F9_fakereltest
     PROVIDE_TEMPORARY_WDIR
@@ -653,6 +765,24 @@ cado_divert_test(test_init_norms rsa220_I17
     AVOID_CONCURRENT 2
 )
 
+foreach(m 2 3 6)
+    cado_divert_test(test_init_norms rsa220_sublat${m}
+        ARGUMENTS
+            -poly ${CMAKE_CURRENT_SOURCE_DIR}/rsa220.poly
+            -I 14 -sublat ${m} -lpb0 34 -lpb1 34 -mfb0 68 -mfb1 102
+            -q0 4000000000
+            -q1 4001000000
+            -random-sample 10
+            -random-seed 0
+            -sqside 1
+            -t 2
+            --hush-max-jitter 1
+            --abort-on-jitter 1,5
+            --nfills-speed-test 0
+        AVOID_CONCURRENT 2
+    )
+endforeach()
+
 cado_divert_test(test_init_norms bug21518
     ARGUMENTS
     -poly ${CMAKE_CURRENT_SOURCE_DIR}/c160_21518.poly
@@ -715,6 +845,33 @@ cado_divert_test(test-smallsieve line_fragments2 # bucket region = quarter line
     ARGUMENTS -q -C -A 18 -I 15 -B 13)
 endif()
 
+# This one is a tuner rather than a test: it times the two variants of the
+# survivor search and checks the compile-time choice in las-unsieve-sse2.cpp
+# against what it measures. The answer differs across microarchitectures,
+# hence the check.
+if(HAVE_SSE2 AND DEFINED ENV{CHECKS_EXPENSIVE})
+    set(unsieve_sources
+        ${PROJECT_SOURCE_DIR}/sieve/las-unsieve.cpp
+        ${PROJECT_SOURCE_DIR}/sieve/las-unsieve-sse2.cpp)
+    if(HAVE_AVX2)
+        list(APPEND unsieve_sources
+            ${PROJECT_SOURCE_DIR}/sieve/las-unsieve-avx2.cpp)
+    endif()
+    cado_define_test(test-unsieve-patterns.cpp ${unsieve_sources}
+        ${PROJECT_SOURCE_DIR}/sieve/las-where-am-i-prod.cpp
+        LIBRARIES utils ${gmplib})
+    set_property(TARGET test-unsieve-patterns
+        PROPERTY COMPILE_DEFINITIONS UNSIEVE_PATTERN_TUNER=1)
+    # Without this, the tuner measures the code-placement lottery instead of
+    # the loops: on Skylake-SP an unaligned build reported the one-sided
+    # search as slower than the two-sided one, which is impossible. The flag
+    # is for the tuner only, whatever the rest of the tree is built with.
+    if (CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
+        set_property(TARGET test-unsieve-patterns
+            APPEND PROPERTY COMPILE_OPTIONS -falign-loops=64)
+    endif()
+endif()
+
 if(HAVE_JEVENTS)
   set(jevents_lib "-ljevents")
 else()
@@ -739,6 +896,13 @@ set_property(TARGET torture-redc+asm_cmov
 cado_define_test(test_fb_root.cpp
     LIBRARIES las_core_a utils tests)
 
+# root transform, p-lattice reduction and enumeration, against a direct
+# computation, for primes up to the top of the factor base range.
+cado_define_test(test-fb-large-primes.cpp LIBRARIES las_core_a utils
+    ARGUMENTS -ntests 50)
+cado_divert_test(test-fb-large-primes I15 APPEND_ARGUMENTS -I 15 -J 65536)
+cado_divert_test(test-fb-large-primes I17 APPEND_ARGUMENTS -I 17 -J 65536)
+
 cado_define_test(test_batchinv.cpp LIBRARIES utils tests)
 
 cado_define_test(test_invmod_redc_32.cpp LIBRARIES utils tests)
@@ -750,6 +914,22 @@ cado_define_test(test-reduce-plattice.cpp LIBRARIES utils ARGUMENTS
     -T
     )
 cado_divert_test(test-reduce-plattice seed APPEND_ARGUMENTS -seed 1)
+
+# The first point of each lattice in each sublattice class, against a
+# direct search (for m = 2, starting_point() has a closed form)
+cado_define_test(test-sublat-starting-point.cpp LIBRARIES utils)
+
+# the lines of las that other programs read back
+cado_define_test(test_special_markers.cpp LIBRARIES las_core_a utils)
+
+cado_define_test(test-fb-slicing.cpp
+    ${PROJECT_SOURCE_DIR}/sieve/fb.cpp
+    ${PROJECT_SOURCE_DIR}/sieve/las-config.cpp
+    $<TARGET_OBJECTS:las_core_0>
+    ARGUMENTS
+        -poly ${PROJECT_SOURCE_DIR}/parameters/polynomials/F9.poly
+        -lim0 4194304 -lim1 4194304
+    LIBRARIES utils tests)
 
 cado_define_test(test-inline-polynomials-and-expressions
     PROGRAM

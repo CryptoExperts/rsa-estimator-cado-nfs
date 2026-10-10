@@ -303,7 +303,7 @@ void process_bucket_region_run::init_norms(int side)/*{{{*/
 
     int const N = first_region0_index + already_done + bucket_relative_index;
 
-    ws.sides[side].lognorms.fill(S[side], N);
+    ws.sides[side].lognorms.fill(S[side], N, Q.sublat);
 
 #if defined(TRACE_K) 
     if (trace_on_spot_N(w->N))
@@ -320,7 +320,7 @@ template<bool with_hints> void process_bucket_region_run::apply_buckets_inner(in
     using my_shorthint_t = hints_proxy<with_hints>::s;
     {
         auto const & BA_ins = wss.bucket_arrays<1, my_shorthint_t>();
-        verbose_fmt_print(0, 3,
+        verbose_fmt_print(0, 4,
                 "# apply 1s buckets ({} groups of {} buckets, taking bucket {}/{})"
                 " to region {}\n",
                 BA_ins.size(), BA_ins[0].n_bucket,
@@ -338,9 +338,9 @@ template<bool with_hints> void process_bucket_region_run::apply_buckets_inner(in
     }
 
     /* Apply downsorted buckets, if necessary. */
-    if (ws.toplevel > 1) {
+    if (wss.fbs->get_toplevel() > 1) {
         auto const & BA_ins = wss.bucket_arrays<1, my_longhint_t>();
-        verbose_fmt_print(0, 3,
+        verbose_fmt_print(0, 4,
                 "# apply 1l buckets ({} groups of {} buckets)"
                 " to region {}\n",
                 BA_ins.size(), BA_ins[0].n_bucket,
@@ -464,15 +464,25 @@ process_bucket_region_run::survivors_t process_bucket_region_run::search_survivo
             S[0] ? S[0] + offset : nullptr,
             S.size() > 1 && S[1] ? S[1] + offset : nullptr,
         };
-        /* TODO FIXME XXX that's weird. How come don't we merge that with
-         * the lognorm computation that goes in the ws.sides[side]
-         * regions before apply_buckets + small_sieve ?? Could it help
-         * save a bit of time in search_survivors_in_line ?
+        /* The prime powers that divide the sublattice modulus are not
+         * sieved at all: they contribute the same log to every position
+         * of the class, so small_sieve_init() merely accumulates that
+         * log in ssd->constant_logp. Raising the bound by the same
+         * amount selects exactly the same survivors, for free.
+         *
+         * (this used to carry a FIXME asking whether the bound could be
+         * merged into the lognorm initialisation. It could, and it would
+         * let us skip the S-minus-S pass, but that pass measures at 0.4%
+         * of the total; it would do nothing at all for the survivor
+         * search, where the bound is a scalar broadcast once.)
          */
-        const unsigned char both_bounds[2] = {
-            ws.sides[0].lognorms.bound,
-            ws.sides[1].lognorms.bound,
+        auto bound_of = [&](int side) {
+            /* 255 must keep meaning "not a survivor" */
+            unsigned int const b = ws.sides[side].lognorms.bound
+                                 + ws.sides[side].ssd->constant_logp;
+            return (unsigned char) (b < 254 ? b : 254);
         };
+        const unsigned char both_bounds[2] = { bound_of(0), bound_of(1) };
         size_t const old_size = temp_sv.size();
 
         ASSERT(j < ws.J);
@@ -756,14 +766,35 @@ void process_bucket_region_run::cofactoring_sync (survivors_t & survivors)/*{{{*
             /* outside this loop, cur will only go to the cofac_list,
              * and will be processed asynchronously with the call to
              * factor() (from batch.cpp) ; check the recomp_norm flag
-             * there. In fact, *both* norms are recomputed there, so we
-             * don't have to compute them at all here.
+             * there. Since factor() recomputes the norms anyway, we
+             * could in principle leave all of them unset here.
+             *
+             * We must however special-case the sides that have no
+             * factor base at all. On those, sieving is replaced by the
+             * product tree in find_smooth(), and find_smooth() needs an
+             * actual value to feed to the remainder tree: a zero
+             * cofactor is understood as "this one is already known to
+             * be non-smooth", and is skipped. Leaving the norm unset on
+             * such a side would therefore silently turn the whole batch
+             * cofactorization into a no-op, and hand every single
+             * survivor over to the ecm-based factor().
              */
-            for (int side = 0 ; side < nsides ; side++)
-                /* 0 is a special value that is recognized later on in
-                 * batch.cpp
-                 */
-                cur.norm[side] = 0;
+            for (int side = 0 ; side < nsides ; side++) {
+                nfs_work::side_data const& wss(ws.sides[side]);
+
+                CHILD_TIMER_PARAMETRIC(timer, "side ", side, " pre-cofactoring checks");
+                TIMER_CATEGORY(timer, cofactoring(side));
+
+                if (wss.no_fb()) {
+                    SIBLING_TIMER(timer, "recompute complete norm");
+                    wss.lognorms.norm(cur.norm[side], i, j, Q);
+                } else {
+                    /* 0 is a special value that is recognized later on
+                     * in batch.cpp
+                     */
+                    cur.norm[side] = 0;
+                }
+            }
 
             /* We don't even bother with q and its prime factors.
              * We're expecting to recover just everything after the
@@ -978,50 +1009,71 @@ void process_many_bucket_regions(
     else
         first_skipped_br >>= LOG_BUCKET_REGION - ws.conf.logI;
 
-    size_t const small_sieve_regions_ready = std::min(SMALL_SIEVE_START_POSITIONS_MAX_ADVANCE, ws.nb_buckets[1]);
+    /* if ws.toplevel == 1, then ws.nb_buckets[1] might be big. In that
+     * case, the number of regions for which we have computed the start
+     * positions is insufficient, and we have to do the loop below
+     * several times.
+     *
+     * if ws.toplevel > 1, the loop is done only once.
+     */
 
-    for(int done = 0, ready = small_sieve_regions_ready ; done < ws.nb_buckets[1] ; ) {
+    int const regions_ready = 1 << LOG_BUCKET_REGION_step;
+    int const regions_to_process = std::max(regions_ready, ws.nb_buckets[1]);
 
+    task_group tg;
+
+    for(int done = 0, ready = regions_ready ; done < regions_to_process ; ) {
         for(int i = 0 ; i < ready ; i++) {
             if (first_region0_index + done + i >= first_skipped_br) {
                 /* Hmm, then we should also make sure that we truncated
                  * fill_in_buckets, right ? */
                 break;
             }
-            pool.add_task(thread_pool::QUEUE_GENERIC, 0.0,
+            pool.add_task(tg,
                     process_one_bucket_region,
                     std::ref(ws), wc_p, aux_p, std::cref(Q), w,
                     first_region0_index, done, i);
         }
 
         /* it's only really done when we do
-         * drain_queue(thread_pool::QUEUE_GENERIC), of course */
+         * drain_queue(thread_pool::QUEUE_GENERIC), or wait on the
+         * completion of tg.
+         */
         done += ready;
 
-        if (done < ws.nb_buckets[1]) {
-            /* We need to compute more init positions */
-            int const more = std::min(SMALL_SIEVE_START_POSITIONS_MAX_ADVANCE, ws.nb_buckets[1] - done);
+        if (done < regions_to_process) {
+            /* As explained above, ws.toplevel > 1 cannot reach here.
+             * Preparing the small sieve for another turn is (currently)
+             * done for the next round within downsort_object::sss.
+             */
+            ASSERT_ALWAYS(ws.toplevel == 1);
+
+            /* We need to compute more init positions. Compute them in a
+             * staging area. Once both that and the other pbr calls are
+             * done, swap the buffers and proceed.
+             */
 
             for(auto & wss : ws.sides) {
                 if (wss.no_fb()) continue;
 
+                const int advance = std::min(regions_ready,
+                        ws.nb_buckets[1] - (first_region0_index + done));
                 wss.ssd->small_sieve_prepare_many_start_positions(
-                        pool, nullptr,
+                        pool, &tg,
                         first_region0_index + done,
-                        more,
+                        advance,
                         ws.conf.logI, Q.sublat);
             }
 
-            pool.drain_queue(thread_pool::QUEUE_GENERIC);
-
-            ready = more;
-
-            /* Now these new start positions are ready to be used */
-            for(auto & wss : ws.sides) {
-                if (wss.no_fb()) continue;
-                wss.ssd->small_sieve_activate_many_start_positions();
-            }
+            tg.on_complete([&]() {
+                /* Now these new start positions are ready to be used */
+                for(auto & wss : ws.sides) {
+                    if (wss.no_fb()) continue;
+                    wss.ssd->small_sieve_activate_many_start_positions();
+                }
+            });
         }
+        tg.wait();
     }
 }/*}}}*/
 

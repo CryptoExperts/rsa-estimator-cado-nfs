@@ -171,6 +171,7 @@ def testoneline(selector, implied, *args, **kwargs):
     tok = 0
     current = None
     for line in f.readlines():
+        # las output: see sieve/las-special-markers.hpp
         foo = re.match(r"^# Sieving\s+(.*q=\d+;\s+rho=\d+)", line)
         if foo:
             if current:

@@ -19,13 +19,10 @@
 #include <gmp.h>
 
 #include "gfpkdlpolyselect.hpp"
-#include "gfpkdlpolyselect_impl.hpp"
 #include "macros.h"
 #include "portability.h"
 
-extern const tPyf_t tab_t_Py_f_deg4_type0_h1[26];
-extern const unsigned int table_f4_size;
-extern const tPyf_poly_t table_f4;
+// #include "table_t_Py_f_deg4_type0_h1_t-200--200.hpp"
 
 // maybe: in a separate file.
 // gfpkdlpolyselect_utils.c --> with all the auxiliary functions

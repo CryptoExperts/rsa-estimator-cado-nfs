@@ -3,15 +3,16 @@
 
 #include <cstddef>
 
-#include <condition_variable>
 #include <array>
-#include <vector>
-#include <queue>
-#include <utility>
+#include <condition_variable>
 #include <mutex>
+#include <queue>
 #include <tuple>
+#include <utility>
+#include <vector>
 
 #include "bucket.hpp"
+#include "fb.hpp"
 #include "las-bkmult.hpp"
 #include "las-config.hpp"
 #include "threadpool.hpp"
@@ -55,7 +56,7 @@ class reservation_array_base {
 
     /* Allocate enough memory to be able to store at least n_bucket buckets,
        each of size at least fill_ratio * bucket region size. */
-    void allocate_buckets(las_memory_accessor & memory, int n_bucket, double fill_ratio, int logI, nfs_aux&, thread_pool&);
+    void allocate_buckets(las_memory_accessor & memory, int n_bucket, double fill_ratio, int logI, bool parity_skip, nfs_aux&, thread_pool&);
 
     ATTRIBUTE_NODISCARD
     std::vector<T> const& bucket_arrays() const { return BAs; }
@@ -122,6 +123,16 @@ class reservation_array<T, false> : public reservation_array_base<T> {
     T & inner_reserve();
     void release(T &BA);
 
+    /* The occupancy that we record when an array is released goes stale
+     * as soon as the array is emptied, so the queue must be rebuilt
+     * whenever that happens.
+     */
+    void reset_queue() {
+        available_buckets = decltype(available_buckets)();
+        for(size_t i = 0 ; i < super::BAs.size() ; i++)
+            available_buckets.emplace(0, i);
+    }
+
     public:
     ~reservation_array() = default;
     reservation_array(reservation_array const &) = delete;
@@ -139,12 +150,23 @@ class reservation_array<T, false> : public reservation_array_base<T> {
 
     reservation_array() = default;
 
+    /* allocate_memory() resets the write pointers, so this empties all
+     * arrays. It happens once per special-q.
+     */
+    void allocate_buckets(las_memory_accessor & memory, int n_bucket,
+            double fill_ratio, int logI, bool parity_skip,
+            nfs_aux & aux, thread_pool & pool)
+    {
+        super::allocate_buckets(memory, n_bucket, fill_ratio, logI, parity_skip, aux, pool);
+        if (n_bucket <= 0) return;
+        auto lock = get_lock();
+        reset_queue();
+    }
+
     void reset_all_pointers() {
         auto lock = get_lock();
         super::reset_all_pointers(lock);
-        available_buckets = decltype(available_buckets)();
-        for(size_t i = 0 ; i < super::BAs.size() ; i++)
-            available_buckets.emplace(0, i);
+        reset_queue();
     }
 
     acquired_BA reserve() { return acquired_BA(*this); }
@@ -210,8 +232,8 @@ class reservation_group {
     RAs_t RAs;
 
     template <std::size_t... Is>
-        reservation_group(int nr_bucket_arrays, std::index_sequence<Is...>)
-            : RAs(((void)Is, nr_bucket_arrays)...) {}
+        reservation_group(int nr_workspaces, std::index_sequence<Is...>)
+            : RAs(((void)Is, nr_workspaces)...) {}
 
 public:
     template <int LEVEL, typename HINT>
@@ -230,14 +252,14 @@ public:
      * balancing). This is controlled by the nr_workspaces field in
      * nfs_work.  For longhint, the parallelization scheme is a bit
      * different, hence we specify directly here the number of threads that
-     * will fill these bucket arrays by downsosrting. Older code had that
+     * will fill these bucket arrays by downsorting. Older code had that
      * downsorting single-threaded.
      */
 
     /* call the private ctor to initialize all RA members */
-    explicit reservation_group(int nr_bucket_arrays)
+    explicit reservation_group(int nr_workspaces)
         : reservation_group(
-              nr_bucket_arrays,
+              nr_workspaces,
               std::make_index_sequence<std::tuple_size_v<RAs_t>>{}
     ) {}
 
@@ -246,6 +268,7 @@ public:
             const int *n_bucket,
             bkmult_specifier const& mult,
             std::array<double, FB_MAX_PARTS> const & fill_ratio, int logI,
+            bool parity_skip,
             nfs_aux & aux,
             thread_pool & pool,
             bool with_hints);
@@ -274,6 +297,7 @@ public:
             const int *n_bucket,
             bkmult_specifier const& mult,
             std::array<double, FB_MAX_PARTS> const & fill_ratio, int logI,
+            bool parity_skip,
             nfs_aux & aux,
             thread_pool & pool);
 };

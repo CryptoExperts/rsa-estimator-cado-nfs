@@ -228,16 +228,14 @@ struct cxx_mpfr {
     };
 };
 
-#if GNUC_VERSION_ATLEAST(4, 3, 0)
-extern void mpfr_init(cxx_mpfr & pl)
-    __attribute__((error("mpfr_init must not be called on a mpfr reference -- "
-                         "it is the caller's business (via a ctor)")));
-extern void mpfr_init2(cxx_mpfr & pl, mpfr_prec_t)
-    __attribute__((error("mpfr_init must not be called on a mpfr reference -- "
-                         "it is the caller's business (via a ctor)")));
-extern void mpfr_clear(cxx_mpfr & pl)
-    __attribute__((error("mpfr_clear must not be called on a mpfr reference -- "
-                         "it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+/* the mpfr_init_set* macros expand to mpfr_init, and are caught too */
+CXX_WRAPPER_POISON(cxx_mpfr, mpfr_init);
+CXX_WRAPPER_POISON(cxx_mpfr, mpfr_init2);
+CXX_WRAPPER_POISON(cxx_mpfr, mpfr_inits);
+CXX_WRAPPER_POISON(cxx_mpfr, mpfr_init_set_str);
+CXX_WRAPPER_POISON(cxx_mpfr, mpfr_clear);
+CXX_WRAPPER_POISON(cxx_mpfr, mpfr_clears);
 #endif
 
 std::ostream & operator<<(std::ostream & os, cxx_mpfr const & x);

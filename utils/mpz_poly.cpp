@@ -205,7 +205,7 @@ static int mpz_poly_sqr_basecase(mpz_t * f, mpz_t * g, int r)
 static long const tc_points[MAX_TC_DEGREE] = {0,  1, -1, 2, -2, 3, -3, 4, -4, 5,
                                               -5, 6, -6, 7, -7, 8, -8, 9, -9};
 
-#if GNUC_VERSION_ATLEAST(7, 0, 0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wstrict-overflow"
 #endif
@@ -290,7 +290,7 @@ static void mpz_poly_mul_tc_interpolate(mpz_t * f, int t)
         mpz_divexact_uint64(f[i], f[i], M[i][i]);
     }
 }
-#if GNUC_VERSION_ATLEAST(7, 0, 0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 #pragma GCC diagnostic pop
 #endif
 
@@ -4506,8 +4506,7 @@ mpz_poly_factor_list_lift(std::vector<std::pair<cxx_mpz_poly, int>> & lf,
 
         for (auto const & [ u, e ]: lf) {
             if (e != 1) {
-                fprintf(stderr, "Ramified ell not supported\n");
-                exit(EXIT_FAILURE);
+                throw cado::error("Ramified ell not supported");
             }
         }
     }

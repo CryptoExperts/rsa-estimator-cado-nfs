@@ -17,6 +17,7 @@
 #include "fmt/ostream.h"
 
 #include "named_proxy.hpp"
+#include "utils_cxx.hpp"
 #endif
 
 #include "macros.h"    // for GNUC_VERSION_ATLEAST
@@ -161,9 +162,9 @@ namespace fmt {
     template <> struct formatter<cxx_double_poly>: ostream_formatter {};
 }
 
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void double_poly_init(cxx_double_poly & pl, int) __attribute__((error("double_poly_init must not be called on a double_poly reference -- it is the caller's business (via a ctor)")));
-extern void double_poly_clear(cxx_double_poly & pl) __attribute__((error("double_poly_clear must not be called on a double_poly reference -- it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+CXX_WRAPPER_POISON(cxx_double_poly, double_poly_init);
+CXX_WRAPPER_POISON(cxx_double_poly, double_poly_clear);
 #endif
 
 #endif

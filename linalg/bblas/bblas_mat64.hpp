@@ -8,20 +8,9 @@
 #include <cstddef>          // for size_t
 #include <cstdint>          // for uint64_t
 
-#include "macros.h"          // for ATTRIBUTE
-
 #include "bblas_bitmat.hpp"
 
-/* The attribute seems to be really necessary, and actually abided by by
- * clang at least for stack-defined variables. On freebsd, this matters,
- * too.
- *
- * 20211226: added explicit alignas in the definition of bitmat. I
- * _think_ that this is enough to make the extra alignment constraint
- * here unnecessary.
- */
-typedef bitmat<uint64_t> mat64 ATTRIBUTE((aligned(64)));
-
+typedef bitmat<uint64_t> mat64;
 namespace bblas_bitmat_details {
 
     template<> struct bblas_bitmat_type_supported<uint64_t> {
@@ -52,5 +41,8 @@ namespace bblas_bitmat_details {
 
     extern template struct bitmat_ops<uint64_t>;
 }
+
+/* The 64 byte alignment seems to be really necessary. */
+static_assert(alignof(mat64) == 64);
 
 #endif	/* BBLAS_MAT64_HPP_ */

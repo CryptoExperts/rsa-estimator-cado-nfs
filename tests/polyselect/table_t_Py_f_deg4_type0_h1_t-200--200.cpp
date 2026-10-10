@@ -1,6 +1,5 @@
 #include "cado.h" // IWYU pragma: keep
 
-#include "gfpkdlpolyselect.hpp"
 #include "gfpkdlpolyselect_impl.hpp"
 
 /*

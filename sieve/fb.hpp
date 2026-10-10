@@ -10,6 +10,7 @@
 #include <limits>
 #include <list>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <span>
 #include <type_traits>
@@ -172,7 +173,8 @@ class fb_entry_general
     fbprime_t get_q() const { return q; }
     fbroot_t get_r(size_t const i) const { return roots[i].r; };
     fbroot_t get_proj(size_t const i) const { return roots[i].proj; };
-    void parse_line(std::string const & line, unsigned long linenr);
+    /* returns false if the prime does not fit in fbprime_t */
+    bool parse_line(std::string const & line, unsigned long linenr);
     bool can_merge(fb_entry_general const &) const;
     void merge(fb_entry_general const &);
     void fprint(FILE * out) const;
@@ -574,6 +576,11 @@ class fb_factorbase
           public:
             slices_t slices;
 
+            /* The slices of general entries do not point to the factor
+             * base, but to this copy of the general entries of the part,
+             * sorted by logp (see helper_functor_subdivide_slices) */
+            std::shared_ptr<fb_entries_factory<-1>::type const> general_entries;
+
             slice_index_t first_slice_index = 0;
             template <int n>
             typename fb_slices_factory<n>::type & get_slices_vector_for_nroots()
@@ -732,6 +739,10 @@ class fb_factorbase
         /* toplevel is set by the ctor */
         int toplevel = 0;
 
+        /* logp of each slice, by global index. The downsorted updates
+         * only carry a slice index, and need the logp. */
+        std::vector<unsigned char> logp_by_index;
+
       public:
         size_t nparts() const { return parts.size(); }
 
@@ -755,6 +766,13 @@ class fb_factorbase
         }
 
         part const & get_part(int i) const { return parts[i]; }
+
+        /* index: global index across all fb parts */
+        unsigned char get_logp(slice_index_t index) const
+        {
+            ASSERT_EXPENSIVE(index < logp_by_index.size());
+            return logp_by_index[index];
+        }
 
         int get_toplevel() const { return toplevel; }
 

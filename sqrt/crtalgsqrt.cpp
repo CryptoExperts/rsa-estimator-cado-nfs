@@ -93,7 +93,6 @@
 #include "fmt/base.h"
 #include "fmt/std.h"
 
-#include "double_poly.h"
 #include "polynomial.hpp"
 
 #include "barrier.h"
@@ -122,6 +121,7 @@
 #include "cado_math_aux.hpp"
 #include "cado_mp_conversions.hpp"
 #include "work_queue.hpp"
+#include "cado_main.hpp"
 
 using cado_mpi::mpi_data_agrees;
 using cado_mpi::allreduce;
@@ -169,7 +169,6 @@ static int max_loglevel=99;
 static char prefix[20]={'\0'};
 
 int
-/* Don't check format under MinGW as it still contains %zu here */
 ATTR_PRINTF(1, 2)
 logprint(const char * fmt, ...)
 {
@@ -2445,7 +2444,14 @@ static void banner()
     }
 }
 
+static int main_(int argc, char const ** argv);
+
 int main(int argc, char const ** argv)
+{
+    return cado::main_wrapper(main_, argc, argv);
+}
+
+static int main_(int argc, char const ** argv)
 {
     int ret;
     int asked_r = 0;

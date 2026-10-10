@@ -22,6 +22,7 @@
 #include "macros.h"
 #include "params.hpp"
 #include "relation_cache.hpp"
+#include "utils_cxx.hpp"
 
 /* las_info stuff */
 
@@ -44,6 +45,9 @@ void las_info::configure(cxx_param_list & pl)
 
     batch_side_config::declare_usage(pl);
     pl.declare_usage("batch", "use batch cofactorization");
+    pl.declare_usage("batch-chunk-size", "hand at most that many survivors to a single batch cofactorization product tree "
+            "(0 = no limit, which is the default). Smaller values save memory, at the "
+            "cost of reducing the large prime product modulo more, smaller trees.");
     pl.declare_usage("batch-print-survivors", "just print survivors to files with the given basename for an external cofactorization");
     pl.declare_usage("batch-print-survivors-filesize", "write that many survivors per file");
     pl.declare_usage("batch-print-survivors-number-of-printers", "use this number of I/O threads to write survivor files. defaults to 1, and should not be changed except in very unusual cases");
@@ -56,8 +60,11 @@ void las_info::configure(cxx_param_list & pl)
     pl.declare_usage("dup", "suppress duplicate relations");
     pl.declare_usage("dup-qmin", "lower limit of global q-range for 2-sided duplicate removal");
     pl.declare_usage("dup-qmax", "upper limit of global q-range for 2-sided duplicate removal");
+    pl.declare_usage("dup-qmax-prime", "with -allow-compsq: prime special-q beyond qfac-max were also sieved, from dup-qmin up to this bound (default: none)");
+    pl.declare_usage("dup-qmin-composite", "with -allow-compsq: lower limit of the composite special-q (default: dup-qmin)");
     pl.configure_switch("-dup");
 
+    pl.declare_usage("nr-workspaces", "Number of bucket arrays per reservation array (default: one per thread, plus two)");
 
     pl.declare_usage("smallset-purge", "use experimental 'smallset' code in purge_buckets");
     pl.configure_switch("-smallset-purge");
@@ -151,8 +158,7 @@ las_info::las_info(cxx_param_list & pl, Algo)
         if (pl.parse_per_side("dup-qmin", v, nsides, ULONG_MAX)) {
             dupqmin = v;
         } else {
-            fprintf(stderr, "Error: -dup-qmin is mandatory with -dup\n");
-            exit(EXIT_FAILURE);
+            pl.fail("Error: -dup-qmin is mandatory with -dup");
         }
         if (pl.parse_per_side("dup-qmax", v, nsides, ULONG_MAX)) {
             dupqmax = v;
@@ -160,8 +166,27 @@ las_info::las_info(cxx_param_list & pl, Algo)
         /* The command-line value 0 also means ULONG_MAX */
         for (auto & x : dupqmin) if (x == 0) x = ULONG_MAX;
     }
+    dupqmax_prime.assign(nsides, 0);
+    dupqmin_composite = dupqmin;
+    if (suppress_duplicates) {
+        std::vector<unsigned long> v;
+        if (pl.parse_per_side("dup-qmax-prime", v, nsides, 0UL))
+            dupqmax_prime = v;
+        if (pl.parse_per_side("dup-qmin-composite", v, nsides, ULONG_MAX))
+            dupqmin_composite = v;
+        /* as for dup-qmin, 0 means no special-q on that side */
+        for (auto & x : dupqmin_composite) if (x == 0) x = ULONG_MAX;
+    }
 
     /* }}} */
+
+    if (pl.parse("nr-workspaces", nr_workspaces)) {
+        if (nr_workspaces <= 0)
+            pl.fail("nr-workspaces must be positive");
+        verbose_fmt_print(0, 1,
+                "# Using {} bucket arrays per reservation array\n",
+                nr_workspaces);
+    }
 
     // ----- batch mode {{{
     batch = pl.parse<bool>("-batch");
@@ -195,6 +220,8 @@ las_info::las_info(cxx_param_list & pl, Algo)
         }
     }
 
+
+    pl.parse("batch-chunk-size", batch_chunk_size);
 
     batch_print_survivors.filename = pl.lookup_old("batch-print-survivors");
     if (batch_print_survivors.filename) {

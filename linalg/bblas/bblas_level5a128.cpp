@@ -21,7 +21,7 @@ struct free_aligned_obj
     void operator()(void* x) { free_aligned(x); }
 };
 
-#if GNUC_VERSION_ATLEAST(6,1,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 /* just because we're doing a unique_ptr on a type with an attribute.
  * Sigh.
  */
@@ -68,7 +68,7 @@ void m64pol_scalmul_gf2_128_bitslice(mat64 * r, mat64 const * a, uint64_t const 
     memcpy((void *) r, t.get(), 128 * sizeof(mat64));
 }/*}}}*/
 
-#if GNUC_VERSION_ATLEAST(6,1,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 #pragma GCC diagnostic pop
 #endif
 

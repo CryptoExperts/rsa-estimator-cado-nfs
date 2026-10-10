@@ -12,6 +12,7 @@
 #include <array>
 #include <iomanip>
 #include <istream>
+#include <memory>
 #include <ostream>
 #include <queue>
 #include <sstream>
@@ -50,6 +51,7 @@
 #include "timing.h"
 #include "verbose.hpp"
 #include "utils_cxx.hpp"
+#include "cado_main.hpp"
 
 struct qlattice_basis; // IWYU pragma: keep
 
@@ -268,12 +270,10 @@ void fb_entry_general::read_roots(char const * lineptr,
         error("no root for prime (power)");
 }
 
-/* Parse a factor base line.
-   Return 1 if the line could be parsed and was a "short version", i.e.,
-   without explicit old and new exponent.
-   Return 2 if the line could be parsed and was a "long version".
-   Otherwise return 0. */
-void fb_entry_general::parse_line(std::string const & line,
+/* Parse a factor base line. Return false if the prime does not fit in
+   fbprime_t (it is then necessarily above the factor base bound, and the
+   line must be skipped), true otherwise. */
+bool fb_entry_general::parse_line(std::string const & line,
                                   unsigned long const linenr)
 {
     auto error = [=](const char * msg) {
@@ -284,11 +284,16 @@ void fb_entry_general::parse_line(std::string const & line,
 
 
     const char * lineptr = line.c_str();
-    q = strtoul_const(lineptr, &lineptr, 10);
-    if (q == 0)
+    /* not strtoul: unsigned long has 32 bits on some ABIs, and would
+     * saturate a prime above 2^32 to 2^32-1 */
+    unsigned long long const q_ull = strtoull_const(lineptr, &lineptr, 10);
+    if (q_ull == 0)
         error("no prime");
     else if (*lineptr != ':')
         error("no colon after prime");
+    if (q_ull > FBPRIME_MAX)
+        return false;
+    q = q_ull;
 
     invq = compute_invq(q);
     lineptr++; /* Skip colon after q */
@@ -334,6 +339,7 @@ void fb_entry_general::parse_line(std::string const & line,
     }
 
     read_roots(lineptr, nexp, oldexp, linenr);
+    return true;
 }
 
 void fb_entry_general::fprint(FILE * out) const
@@ -569,12 +575,13 @@ void fb_entry_x_roots<Nr_roots>::fprint(FILE * out) const
 static fb_root_p1 fb_linear_root(cxx_mpz_poly const & poly, fbprime_t const q)
 {
     modulusul_t m;
-    residueul_t r0, r1;
+    residueul_t r0, r1, t;
     fb_root_p1 R = 0;
 
     modul_initmod_ul(m, q);
     modul_init_noset0(r0, m);
     modul_init_noset0(r1, m);
+    modul_init_noset0(t, m);
 
     /* Set r0 = poly[0] % q, r1 = poly[1] (mod q) */
     modul_set_ul_reduced(r0, mpz_fdiv_ui(mpz_poly_coeff_const(poly, 0), q), m);
@@ -582,22 +589,28 @@ static fb_root_p1 fb_linear_root(cxx_mpz_poly const & poly, fbprime_t const q)
 
     /* We want poly[1] * a + poly[0] * b == 0 <=>
        a/b == - poly[0] / poly[1] */
-    R.proj = (modul_inv(r1, r1, m) == 0); /* r1 = 1 / poly[1] */
+    /* Note that modul_inv clobbers its output when the inverse does not
+     * exist, so we must not do it in place: the projective root below
+     * needs poly[1] mod q, which is not zero when q is a proper power of
+     * a prime that divides poly[1]. */
+    R.proj = (modul_inv(t, r1, m) == 0); /* t = 1 / poly[1] */
 
     if (R.proj) {
         ASSERT_ALWAYS(mpz_gcd_ui(NULL, mpz_poly_coeff_const(poly, 1), q) > 1);
-        /* invert r0 instead. */
-        int const rc = modul_inv(r0, r0, m);
+        /* invert r0 instead, and swap the roles */
+        int const rc = modul_inv(t, r0, m);
         ASSERT_ALWAYS(rc != 0);
+        std::swap(r0, r1);
     }
 
-    modul_mul(r1, r0, r1, m); /* r1 = poly[0] / poly[1] */
-    modul_neg(r1, r1, m);     /* r1 = - poly[0] / poly[1] */
+    modul_mul(r1, r0, t, m); /* r1 = poly[0] / poly[1] (or the reverse) */
+    modul_neg(r1, r1, m);    /* r1 = - poly[0] / poly[1] (or the reverse) */
 
     R.r = modul_get_ul(r1, m);
 
     modul_clear(r0, m);
     modul_clear(r1, m);
+    modul_clear(t, m);
     modul_clearmod(m);
 
     return R;
@@ -1009,7 +1022,14 @@ struct find_value_change_points_recursive {
 
 #if 0
 /* test code */
+static int main_(int argc, char const * argv[]);
+
 int main(int argc, char const * argv[])
+{
+    return cado::main_wrapper(main_, argc, argv);
+}
+
+static int main_(int argc, char const * argv[])
 {
     double scale = 1;
     if (argc == 2) {
@@ -1043,19 +1063,10 @@ template <typename T> struct slice_classifier {
     int operator()(T const & it) const { return fb_log(it.get_q(), scale, 0); }
 };
 #ifdef BUCKET_SIEVE_POWERS
-/* general entries include non-trivial powers. If we ever want to
- * bucket-sieve them, we must keep track of k0 and k1 */
-struct slice_classifier_general_result {
-    int l;
-    /* We need the conversion below because this is what goes in the
-     * slice's logp field */
-    operator int() const { return l; }
-    unsigned char exp, oldexp;
-    bool operator==(slice_classifier_general_result const & o) const
-    {
-        return l == o.l && exp == o.exp && oldexp == o.oldexp;
-    }
-};
+/* general entries include non-trivial powers, which are sieved with the
+ * logp of p^exp / p^oldexp. Only this logp matters for a slice: the
+ * code that uses the entries of a slice looks at the entries themselves
+ * for anything else. */
 template <> struct slice_classifier<fb_entry_general> {
     double scale;
     /*
@@ -1064,8 +1075,7 @@ template <> struct slice_classifier<fb_entry_general> {
     {
     }
     */
-    slice_classifier_general_result
-    operator()(fb_entry_general const & it) const
+    int operator()(fb_entry_general const & it) const
     {
         ASSERT_ALWAYS(it.nr_roots >= 1);
         /* make sure that all roots here have the same pair (oldexp, exp)
@@ -1074,10 +1084,7 @@ template <> struct slice_classifier<fb_entry_general> {
             ASSERT_ALWAYS(it.roots[i].exp == it.roots[0].exp);
             ASSERT_ALWAYS(it.roots[i].oldexp == it.roots[0].oldexp);
         }
-        return {
-            .l = fb_log_delta(it.p, it.roots[0].exp, it.roots[0].oldexp, scale),
-            .exp = it.roots[0].exp,
-            .oldexp = it.roots[0].oldexp };
+        return fb_log_delta(it.p, it.roots[0].exp, it.roots[0].oldexp, scale);
     }
 };
 #endif
@@ -1093,6 +1100,47 @@ struct helper_functor_subdivide_slices {
     template <typename T> void operator()(T const & x)
     {
         /* T is fb_entries_factory<n>::type for some n */
+        using FB_ENTRY_TYPE = T::container_type::value_type;
+        constexpr int n =
+            FB_ENTRY_TYPE::is_general_type ? -1 : FB_ENTRY_TYPE::fixed_nr_roots;
+        size_t const k0 = local_thresholds[part_index][1 + n];
+        size_t const k1 = local_thresholds[part_index + 1][1 + n];
+
+        ASSERT_ALWAYS(k0 <= k1);
+
+        if (k0 == k1)
+            return;
+
+        if constexpr (FB_ENTRY_TYPE::is_general_type) {
+            /* The general entries are sorted by q, but their logp is
+             * not monotonic in q: a power p^k is sieved with the logp
+             * of p, so that the logp changes almost at every entry.
+             * Since a slice has a single logp, we make the slices point
+             * to a copy of the general entries of this part, sorted by
+             * logp. */
+            auto f = slice_classifier<FB_ENTRY_TYPE>(K.scale);
+            auto by_logp = [&](FB_ENTRY_TYPE const & a,
+                               FB_ENTRY_TYPE const & b) {
+                return f(a) < f(b);
+            };
+            auto sorted = std::make_shared<T>();
+            sorted->reserve(k1 - k0);
+            for (size_t k = k0; k < k1; k++)
+                sorted->push_back(x[k]);
+            std::ranges::stable_sort(*sorted, by_logp);
+            sorted->weight_cdf.push_back(0);
+            for (auto const & e: *sorted)
+                sorted->weight_cdf.push_back(sorted->weight_cdf.back() +
+                                             e.weight());
+            dst.general_entries = sorted;
+            subdivide(*sorted, 0, sorted->size());
+        } else {
+            subdivide(x, k0, k1);
+        }
+    }
+
+    template <typename T> void subdivide(T const & x, size_t k0, size_t k1)
+    {
         using ventry_t = T::container_type;
         using FB_ENTRY_TYPE = ventry_t::value_type;
         using slice_t = fb_slice<FB_ENTRY_TYPE>;
@@ -1103,14 +1151,8 @@ struct helper_functor_subdivide_slices {
 
         constexpr int n =
             FB_ENTRY_TYPE::is_general_type ? -1 : FB_ENTRY_TYPE::fixed_nr_roots;
-        size_t const k0 = local_thresholds[part_index][1 + n];
-        size_t const k1 = local_thresholds[part_index + 1][1 + n];
-
-        ASSERT_ALWAYS(k0 <= k1);
 
         size_t const interval_width = k1 - k0;
-        if (!interval_width)
-            return;
         using it_t = ventry_t::const_iterator;
 
         /* first scan to separate by values of logp */
@@ -1381,6 +1423,12 @@ fb_factorbase::slicing::slicing(fb_factorbase const & fb,
         s += parts[i].nslices();
     }
 
+    logp_by_index.assign(s, 0);
+    for (auto & p: parts)
+        p.foreach_slice([&](auto const & sl) {
+            logp_by_index[sl.get_index()] = sl.get_logp();
+        });
+
     for (int i = 0; i <= toplevel; i++) {
         size_t const nr_primes = stats.primes[i];
         size_t const nr_roots = stats.ideals[i];
@@ -1455,7 +1503,7 @@ void fb_factorbase::make_linear()
     std::list<fb_entry_general> pool;
     size_t pool_size = 0;
 
-    for (fbprime_t next_prime = 2; next_prime <= lim;) {
+    for (uint64_t next_prime = 2; next_prime <= lim;) {
         fb_entry_general fb_cur;
         /* Handle any prime powers that are smaller than next_prime */
         if (next_pow < powers.size() && powers[next_pow].q <= next_prime) {
@@ -1466,7 +1514,7 @@ void fb_factorbase::make_linear()
             fb_cur.k = powers[next_pow].k;
             next_pow++;
         } else {
-            fb_cur.q = fb_cur.p = next_prime;
+            fb_cur.q = fb_cur.p = static_cast<fbprime_t>(next_prime);
             fb_cur.k = 1;
             next_prime = getprime_mt(pi);
         }
@@ -1729,11 +1777,12 @@ int fb_factorbase::read(char const * const filename)
             if (!C.nr_roots)
                 error("no roots");
         }
+        bool const fits = true;
 #else
-        C.parse_line(line, linenr);
+        bool const fits = C.parse_line(line, linenr);
 #endif
 
-        if (C.q > lim || (C.k > 1 && C.q > powlim)) {
+        if (!fits || C.q > lim || (C.k > 1 && C.q > powlim)) {
             overflow++;
             continue;
         }
@@ -2122,10 +2171,7 @@ fb_factorbase::fb_factorbase(cxx_cado_poly const & cpoly, int side,
             std::string const & s = all_sides[side].fbfilename;
             char const * fbfilename = s.empty() ? NULL : s.c_str();
             if (!fbfilename) {
-                fprintf(stderr,
-                        "Error: factor base file for side %d is not given\n",
-                        side);
-                exit(EXIT_FAILURE);
+                throw cado::error("Error: factor base file for side {} is not given", side);
             }
             verbose_fmt_print(0, 1,
                                  "# Reading side-{} factor base from {}\n",
@@ -2223,11 +2269,8 @@ fb_factorbase::fb_factorbase(cxx_cado_poly const & cpoly, int side,
             size_t const fbc_size = lseek(fbc, 0, SEEK_END);
 
             if ((fbc_size & (sysconf(_SC_PAGE_SIZE) - 1)) != 0) {
-                fprintf(
-                    stderr,
-                    "Fatal error: existing cache file %s is not page-aligned\n",
-                    fbc_filename);
-                exit(EXIT_FAILURE);
+                throw cado::error("Fatal error: existing cache file {}"
+                        " is not page-aligned", fbc_filename);
             }
 
             std::ostringstream os;
@@ -2235,11 +2278,8 @@ fb_factorbase::fb_factorbase(cxx_cado_poly const & cpoly, int side,
             os << "\n\n\n\n\n"; /* a convenience so that "head" displays the
                                    header */
             if (os.str().size() > fbc_header::header_block_size) {
-                fprintf(
-                    stderr,
-                    "Fatal error: header doesn't fit (contents follow):\n%s\n",
-                    os.str().c_str());
-                exit(EXIT_FAILURE);
+                throw cado::error("Fatal error: header doesn't fit"
+                        " (contents follow):\n{}", os.str());
             }
 
             /* yes it's a short read, but we expect that all writes will do

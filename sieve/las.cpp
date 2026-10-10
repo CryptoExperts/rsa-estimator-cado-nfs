@@ -28,8 +28,6 @@
 #include <utility>
 #include <vector>
 
-#include <dirent.h>
-
 #include <gmp.h>
 #include "fmt/base.h"
 #include "fmt/format.h"
@@ -51,22 +49,24 @@
 #include "las-config.hpp"
 #include "las-divide-primes.hpp"
 #include "las-dlog-base.hpp"
+#include "las-downsort.hpp"
 #include "las-duplicate.hpp"
 #include "las-fill-in-buckets.hpp"
+#include "las-forwardtypes.hpp"
 #include "las-globals.hpp"
 #include "las-info.hpp"
+#include "las-memory.hpp"
 #include "las-multiobj-globals.hpp"
 #include "las-norms.hpp"
 #include "las-output.hpp"
 #include "las-parallel.hpp"
 #include "las-plattice.hpp"
 #include "las-process-bucket-region.hpp"
-#include "las-qlattice.hpp"
 #include "las-report-stats.hpp"
 #include "las-side-config.hpp"
 #include "las-sieve-shared-data.hpp"
 #include "las-siever-config.hpp"
-#include "las-smallsieve.hpp"
+#include "las-special-markers.hpp"
 #include "las-special-q-task-collection.hpp"
 #include "las-special-q-task.hpp"
 #include "las-threads-work-data.hpp"
@@ -87,6 +87,7 @@
 #include "threadpool.hpp"
 #include "timing.h"
 #include "utils_cxx.hpp"
+#include "cado_main.hpp"
 #include "verbose.hpp"
 
 #ifdef SIQS_SIEVE
@@ -101,6 +102,8 @@ static void configure_aliases(cxx_param_list & pl)
 {
     pl.configure_alias("log-bucket-region", "B");
     pl.configure_alias("log-bucket-region-step", "Bi");
+    pl.configure_alias("bucket-pass-log-updates", "bkpass");
+    pl.configure_alias("nr-workspaces", "nw");
     las_output::configure_aliases(pl);
     tdict::configure_aliases(pl);
 }
@@ -139,7 +142,10 @@ static void declare_usage(cxx_param_list & pl)/*{{{*/
     pl.declare_usage("sublat", "modulus for sublattice sieving");
 
     pl.declare_usage("log-bucket-region", "set bucket region to 2^x");
-    pl.declare_usage("log-bucket-region-step", "set the number of level-(n-1) buckets inside a level-n bucket to 2^x");
+    pl.declare_usage("log-bucket-region-step", "set the number of level-(n-1) buckets inside a level-n bucket to 2^x (default 8, or 12 with two bucket levels)");
+    pl.declare_usage("bucket-pass-log-updates", "fill the top-level buckets in windows sized so that each prime writes about 2^x updates per window (default 7; 0 = one pass over all buckets)");
+    pl.declare_usage("bucket-pass-ratio", "ratio between the primes that get two consecutive window sizes with -bucket-pass-log-updates (default 2)");
+    pl.declare_usage("bucket-pass-max-window", "cap the windows of -bucket-pass-log-updates at 2^x buckets (default -1: a quarter of the buckets when there are at least 2^15; 0: no cap)");
 
     siever_config::declare_usage<ALGO>(pl);
 
@@ -286,16 +292,32 @@ static size_t expected_memory_usage_per_binding_zone(siever_config const & sc,/*
     }
     return memory;
 }/*}}}*/
+/* What narrays bucket arrays that hold `bytes` of updates in total
+ * occupy: each has some slack at its end (see
+ * bucket_array_t::allocate_memory), and is rounded up to large pages.
+ * With many threads, there are many small arrays, and this is far from
+ * negligible. */
+static size_t bucket_arrays_footprint(double bytes, size_t narrays)/*{{{*/
+{
+    if (!narrays || bytes <= 0)
+        return 0;
+    size_t const per_array = bytes / narrays + (1 << 20);
+    return narrays * las_memory_accessor::physical_footprint(per_array);
+}/*}}}*/
+
 /* This does not count the footprint per binding zone */
 static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
         las_info const & las,
         int nthreads,
-        int print)
+        int print,
+        bkmult_specifier const * hypothetical_bkmult = nullptr)
 {
     int const hush = print ? 0 : 3;
-    bkmult_specifier const bkmult = las.get_bk_multiplier();
-
-    /* FIXME: I think that this code misses the case of sublat. */
+    /* The caller may ask what the footprint *would* be under a different
+     * bucket multiplier, so as to price a prospective growth before
+     * committing to it. */
+    bkmult_specifier const bkmult =
+        hypothetical_bkmult ? *hypothetical_bkmult : las.get_bk_multiplier();
 
     /* sc.instantiate_thresholds() depends on sc.logI */
     std::vector<fb_factorbase::key_type> K;
@@ -307,6 +329,8 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
 
     size_t memory = 0;
     size_t more;
+
+    bool const with_sublat = sc.sublat_bound > 1;
 
 #if 0 && defined(__linux__) && defined(HAVE_GLIBC) && defined(__x86_64__)
     /* count threads. Each costs 8M+4k for the stack, 64MB for the
@@ -339,7 +363,7 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
     ASSERT_ALWAYS(1 <= toplevel && toplevel <= MAX_TOPLEVEL);
     */
 
-    int const nba = NUMBER_OF_BAS_FOR_THREADS(nthreads);
+    int const nba = nfs_work::number_of_bas_for_threads(nthreads, las.nr_workspaces);
 
     std::array<double, MAX_TOPLEVEL + 1> ms, ss;
     std::array<round_me, MAX_TOPLEVEL + 1> rs;
@@ -467,12 +491,26 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
 
             /* we duplicate code that is found in allocate_memory. TODO:
              * refactor that */
+            /* At the toplevel the sieve area may be smaller than one
+             * bucket region, in which case sc.logA <
+             * LOG_BUCKET_REGIONS[fib_level] and the shift below used to
+             * be by a negative amount, which is undefined behaviour: it
+             * produced a garbage region count, hence a garbage memory
+             * estimate, and expected_memory_usage_per_subjob() then
+             * refused to start ("This machine does not have enough
+             * memory ... to fit jobs that need 2013265920.04 GB").
+             * iceildiv() gives the 1 that compute_toplevel_and_buckets()
+             * also computes for that case. */
             size_t const nreg = (fib_level == toplevel) ?
-                (1UL << (sc.logA - LOG_BUCKET_REGIONS[fib_level]))
-                : (1 << (LOG_BUCKET_REGIONS[fib_level + 1] - LOG_BUCKET_REGIONS[fib_level]));
+                iceildiv(size_t(1) << sc.logA, BUCKET_REGIONS[fib_level])
+                : (size_t(1) << (LOG_BUCKET_REGIONS[fib_level + 1] - LOG_BUCKET_REGIONS[fib_level]));
             size_t nup_per_reg = 0.25 * w * BUCKET_REGIONS[fib_level] / nba;
-            /* assume LOG_BUCKET_REGIONS[fib_level] > logI */
-            nup_per_reg *= 3;
+            /* The plain siever skips the positions where i and j are
+             * both even, so that only 3/4 of the positions receive
+             * updates. Under sublattices, all of them do (see
+             * bucket_array_t::allocate_memory).
+             */
+            nup_per_reg *= with_sublat ? 4 : 3;
             nup_per_reg += NB_DEVIATIONS_BUCKET_REGIONS * sqrt(nup_per_reg);
             size_t const nupdates = nup_per_reg * nreg * nba;
             {
@@ -482,7 +520,8 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
                         fib_level, side, nprimes, nupdates,
                         fib_level, fib_level,
                         nba,
-                        size_disp(more = ms[fib_level] * nupdates * ss[fib_level]));
+                        size_disp(more = bucket_arrays_footprint(
+                                ms[fib_level] * nupdates * ss[fib_level], nba)));
                 memory += more;
             }
             if (use_precomputed_lattices) {
@@ -491,6 +530,19 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
                         fib_level,
                         side, nprimes,
                         size_disp(more = nprimes * sizeof(plattice_enumerator)));
+                memory += more;
+            } else if (with_sublat) {
+                /* The Franke-Kleinjung bases of the toplevel primes are
+                 * computed for the first sublattice, and kept for the
+                 * other ones.
+                 */
+                verbose_fmt_print(0, 3 + hush,
+                        "# level {}, side {}: {} primes => dense plattices"
+                        " kept across sublattices: {}\n",
+                        fib_level,
+                        side, nprimes,
+                        size_disp(more = nprimes * sizeof(plattice_info_dense_t)));
+                memory += more;
             }
             {
                 /* Count the slice_start pointers as well. We need to know
@@ -524,15 +576,18 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
             for(int level = fib_level - 1 ; level >= 1 ; level--) {
                 {
                     // how many downsorted updates are alive at a given point in
-                    // time ?
-                    size_t const nupdates_D = nupdates >> 8;
+                    // time ? Those of one bucket of the level above.
+                    size_t const nreg_above = iceildiv(size_t(1) << sc.logA,
+                            BUCKET_REGIONS[level + 1]);
+                    size_t const nupdates_D = iceildiv(nupdates, nreg_above);
                     verbose_fmt_print(0, 3 + hush,
                             "# level {}, side {}:"
                             " {} downsorted {}-updates [{}l]: {}\n",
                             level,
                             side, nupdates_D,
                             level, level,
-                            size_disp(more = ml[level] * nupdates_D * sl[level]));
+                            size_disp(more = bucket_arrays_footprint(
+                                    ml[level] * nupdates_D * sl[level], nba)));
                     memory += more;
                 }
                 {
@@ -566,7 +621,39 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
 
     return memory;
 }/*}}}*/
-static size_t expected_memory_usage_per_subjob_worst_logI(siever_config const & sc0, las_info const & las, int nthreads, int print)/*{{{*/
+/* The small sieve start positions: one per region and per prime below
+ * the first threshold, for the regions of one level-2 bucket
+ * (2^LOG_BUCKET_REGION_step of them, or all the sieve area if it is
+ * smaller), plus w more, in two sets (the second is filled while pbr
+ * uses the first). See small_sieve_prepare_many_start_positions.
+ * siqs_pos_t has the same size as spos_t.
+ */
+static size_t expected_memory_usage_start_positions(siever_config const & sc,/*{{{*/
+        las_info const & las,
+        int print)
+{
+    int const hush = print ? 0 : 3;
+    size_t memory = 0;
+    size_t more;
+    for(int side = 0 ; side < las.cpoly.nsides() ; side++) {
+        if (!sc.sides[side].lim) continue;
+        size_t const nsmall = nprimes_interval(2,
+                sc.instantiate_thresholds(side).thresholds[0]);
+        size_t const nregions = std::min(
+                size_t(1) << LOG_BUCKET_REGION_step,
+                iceildiv(size_t(1) << sc.logA, BUCKET_REGIONS[1]));
+        int const v = sc.logI - LOG_BUCKET_REGION;
+        size_t const w = v > 0 ? size_t(1) << v : 1;
+        verbose_fmt_print(0, 3 + hush,
+                "# side {}: small sieve start positions"
+                " for {} primes in {} regions: {}\n",
+                side, nsmall, nregions + w,
+                size_disp(more = 2 * (nregions + w) * nsmall * sizeof(spos_t)));
+        memory += more;
+    }
+    return memory;
+}/*}}}*/
+static size_t expected_memory_usage_per_subjob_worst_logI(siever_config const & sc0, las_info const & las, int nthreads, int print, bkmult_specifier const * hypothetical_bkmult = nullptr)/*{{{*/
 {
     /* We're not getting number_of_threads_per_subjob() from las, because
      * this function gets called before the las_parallel_desc layer of
@@ -593,7 +680,7 @@ static size_t expected_memory_usage_per_subjob_worst_logI(siever_config const & 
                 "# Expected memory usage per subjob for logI={} [{} threads]:\n",
                 sc.logI, nthreads);
 
-        size_t const memory = expected_memory_usage_per_subjob(sc, las, nthreads, print);
+        size_t const memory = expected_memory_usage_per_subjob(sc, las, nthreads, print, hypothetical_bkmult);
 
         verbose_fmt_print(0, 2 + hush,
                 "# Expected memory usage per subjob for logI={}: {}\n",
@@ -604,6 +691,14 @@ static size_t expected_memory_usage_per_subjob_worst_logI(siever_config const & 
             max_memory = memory;
         }
     }
+    /* The start positions are allocated anew for each special-q, but
+     * what they take at the largest logI stays with the process, next
+     * to the bucket arrays of the logI that needs the most. */
+    sc.logI = logImax;
+    verbose_fmt_print(0, 3 + hush,
+            "# Expected memory usage per subjob for logI={},"
+            " small sieve start positions:\n", sc.logI);
+    max_memory += expected_memory_usage_start_positions(sc, las, print);
     if (logImin != logImax || main_output->verbose < 2 + hush)
         verbose_fmt_print(0, 0 + hush,
                 "# Expected memory use per subjob (max reached for logI={}):"
@@ -615,7 +710,8 @@ static size_t expected_memory_usage_per_subjob_worst_logI(siever_config const & 
 static size_t expected_memory_usage(siever_config const & sc,/*{{{*/
         las_info & las,
         int print,
-        size_t base_memory = 0)
+        size_t base_memory = 0,
+        bkmult_specifier const * hypothetical_bkmult = nullptr)
 {
     /* Contrary to the previous functions which are used very early on in
      * order to decide on the parallel setting, this function can safely
@@ -628,7 +724,7 @@ static size_t expected_memory_usage(siever_config const & sc,/*{{{*/
             "# Expected memory usage per binding zone for the factor base: {}\n",
             size_disp(fb_memory));
 
-    size_t const subjob_memory = expected_memory_usage_per_subjob_worst_logI(sc, las, las.number_of_threads_per_subjob(), print);
+    size_t const subjob_memory = expected_memory_usage_per_subjob_worst_logI(sc, las, las.number_of_threads_per_subjob(), print, hypothetical_bkmult);
 
     size_t memory;
     memory = subjob_memory;
@@ -668,12 +764,10 @@ static void check_whether_q_above_large_prime_bound(siever_config const & conf, 
                     (int) mpz_sizeinbase(doing.p, 2),
                     doing.side,
                     conf.sides[doing.side].lpb);
-            fmt::print(stderr, "       You can disable this check with "
-                    "the -allow-largesq argument,\n");
-            fmt::print(stderr, "       It is for instance useful for the "
-                    "descent.\n");
-            fmt::print(stderr, "       Use tasks.sieve.allow_largesq=true.\n");
-            exit(EXIT_FAILURE);
+            throw cado::error("       You can disable this check with"
+                    " the -allow-largesq argument,\n"
+                    "       It is for instance useful for the descent.\n"
+                    "       Use tasks.sieve.allow_largesq=true.");
         }
     } else for (auto const & f: doing.prime_factors) {
         if ((unsigned int) nbits(f) > conf.sides[doing.side].lpb) {
@@ -684,12 +778,10 @@ static void check_whether_q_above_large_prime_bound(siever_config const & conf, 
                     f, nbits(f),
                     doing.side,
                     conf.sides[doing.side].lpb);
-            fmt::print(stderr, "       You can disable this check with "
-                    "the -allow-largesq argument,\n");
-            fmt::print(stderr, "       It is for instance useful for the "
-                    "descent.\n");
-            fmt::print(stderr, "       Use tasks.sieve.allow_largesq=true.\n");
-            exit(EXIT_FAILURE);
+            throw cado::error("       You can disable this check with"
+                    " the -allow-largesq argument,\n"
+                    "       It is for instance useful for the descent.\n"
+                    "       Use tasks.sieve.allow_largesq=true.");
         }
     }
 }
@@ -713,7 +805,8 @@ static void per_special_q_banner(special_q const & doing)
     // arrange so that we don't have the same header line as the one
     // which prints the q-lattice basis
     verbose_fmt_print(0, 2, "#\n");
-    verbose_fmt_print(0, 1, "# Now sieving {}\n", doing);
+    verbose_fmt_print(0, 1, "{}\n",
+            cado::special_markers::begin_special_q { doing });
 }
 
 /* This is the core of the sieving routine. We do fill-in-buckets,
@@ -742,7 +835,11 @@ static void do_one_special_q_sublat(nfs_work & ws, std::shared_ptr<nfs_work_cofa
 
     /* TODO: is there a way to share this in sublat mode ? */
 
-    std::vector<cado::multityped_array<precomp_plattice_t, 1, FB_MAX_PARTS - 1>> precomp_plattices(nsides);
+    /* This lives as long as the thread of the subjob, so that the
+     * storage of the lattices is reused from one special-q to the next
+     * (see fill_in_buckets_prepare_plattices()). */
+    static thread_local std::vector<cado::multityped_array<precomp_plattice_t, 1, FB_MAX_PARTS - 1>> precomp_plattices;
+    precomp_plattices.resize(nsides);
 
     {
         {
@@ -756,7 +853,7 @@ static void do_one_special_q_sublat(nfs_work & ws, std::shared_ptr<nfs_work_cofa
             nfs_work::side_data  const& wss(ws.sides[side]);
             if (wss.no_fb()) continue;
 
-            fill_in_buckets_toplevel_multiplex(ws, aux, Q, pool, side, w);
+            fill_in_buckets_toplevel_entry(ws, aux, Q, pool, side, w);
 
             fill_in_buckets_prepare_plattices(ws, Q, pool, side, precomp_plattices[side]);
 
@@ -798,21 +895,8 @@ static void do_one_special_q_sublat(nfs_work & ws, std::shared_ptr<nfs_work_cofa
                                 wss.lognorms.scale);
 
                         wss.ssd->small_sieve_info("small sieve", side);
-                    });
 
-            if (ws.toplevel == 1) {
-                /* when ws.toplevel > 1, this start_many call
-                 * is done several times.
-                 */
-                sss_tg.on_complete([&ws, &Q, side, &pool, &sss_tg]() {
-                        nfs_work::side_data & wss(ws.sides[side]);
-                        wss.ssd->small_sieve_prepare_many_start_positions(
-                                pool, &sss_tg,
-                                0,
-                                std::min(SMALL_SIEVE_START_POSITIONS_MAX_ADVANCE, ws.nb_buckets[1]),
-                                ws.conf.logI, Q.sublat);
-                        });
-            }
+                    });
         }
 
         /* Note: we haven't done any downsorting yet ! */
@@ -821,10 +905,9 @@ static void do_one_special_q_sublat(nfs_work & ws, std::shared_ptr<nfs_work_cofa
             if (wss.no_fb()) continue;
             auto & sss_tg(sss_tgs[side]);
             sss_tg.wait();
-            if (ws.toplevel == 1)
-                wss.ssd->small_sieve_activate_many_start_positions();
         }
-            
+
+
         pool.drain_queue(thread_pool::QUEUE_GENERIC);
 
         ws.check_buckets_max_full_toplevel(ws.toplevel);
@@ -837,47 +920,10 @@ static void do_one_special_q_sublat(nfs_work & ws, std::shared_ptr<nfs_work_cofa
     {
         CHILD_TIMER(timer_special_q, "process_bucket_region outer container");
         TIMER_CATEGORY(timer_special_q, sieving_mixed());
-        if (ws.toplevel == 1) {
-            /* Process bucket regions in parallel */
-            process_many_bucket_regions(ws, wc_p, aux_p, Q, pool, 0, w);
-        } else {
-            // Prepare plattices at internal levels
-
-            // Visit the downsorting tree depth-first.
-            // If toplevel = 1, then this is just processing all bucket
-            // regions.
-            size_t  const(&BRS)[FB_MAX_PARTS] = BUCKET_REGIONS;
-            static_assert(MAX_TOPLEVEL == 3);
-            for (int i = 0; i < ws.nb_buckets[ws.toplevel]; i++) {
-                if (ws.task->must_take_decision())
-                    break;
-                /* Dividing by BRS[1] is actually correct if we want to
-                 * fill the first_region0_index parameter. Of course we
-                 * must make sure that for the recursive downsort, this
-                 * doesn't entail an extra multiplication (e.g. by
-                 * BRS[2]/BRS[1]. XXX we must check this!
-                 */
-                switch (ws.toplevel) {
-#if MAX_TOPLEVEL >= 2
-                    case 2:
-                        downsort_tree<1>(ws, wc_p, aux_p, Q, pool,
-                                i, i*BRS[2]/BRS[1],
-                                precomp_plattices, w);
-                        break;
-#endif
-
-#if MAX_TOPLEVEL >= 3
-                    case 3:
-                        downsort_tree<2>(ws, wc_p, aux_p, Q, pool, i,
-                                i*BRS[3]/BRS[1],
-                                precomp_plattices, w);
-                        break;
-#endif
-                    default:
-                        ASSERT_ALWAYS(0);
-                }
-            }
-        }
+        /* if ws.toplevel == 1, this will simplify to calling
+         * process_many_bucket_regions.
+         */
+        downsort_toplevel(ws, wc_p, aux_p, Q, pool, precomp_plattices, w);
     }
 
     BOOKKEEPING_TIMER(timer_special_q);
@@ -958,14 +1004,11 @@ do_one_special_q(
 
         std::string extra;
         if (ws.task->depth())
-            extra = fmt::format(" # within descent, currently at depth ", ws.task->depth());
+            extra = fmt::format(" # within descent, currently at depth {}", ws.task->depth());
 
-        /* should stay consistent with DUPECHECK line printed in
-         * sq_finds_relation() */
-        verbose_fmt_print(0, 2,
-                "# Sieving {}; I={}; J={};{}\n",
-                Q,
-                1U << ws.conf.logI, ws.J, extra);
+        verbose_fmt_print(0, 2, "{}\n",
+                cado::special_markers::sieving<ALGO::special_q_data> {
+                    Q, 1U << ws.conf.logI, ws.J, extra });
 
         if (!las.tree->todo->allow_composite_special_q()
                 && !Q.doing.is_prime()){
@@ -975,23 +1018,12 @@ do_one_special_q(
         }
     }
 
-    unsigned int sublat_bound = Q.sublat.m;
-    if (sublat_bound == 0)
-        sublat_bound = 1;
-
-    for (unsigned int i_cong = 0; i_cong < sublat_bound; ++i_cong) {
-        for (unsigned int j_cong = 0; j_cong < sublat_bound; ++j_cong) {
-            if (Q.sublat.m) {
-                if (i_cong == 0 && j_cong == 0)
-                    continue;
-                Q.sublat.i0 = i_cong;
-                Q.sublat.j0 = j_cong;
-                verbose_fmt_print(0, 1,
-                        "# Sublattice (i,j) == ({}, {}) mod {}\n",
-                        Q.sublat.i0, Q.sublat.j0, Q.sublat.m);
-            }
-            do_one_special_q_sublat(ws, wc_p, aux_p, Q, pool);
-        }
+    for (auto const & ij: Q.sublat.sublattices()) {
+        Q.sublat = ij;
+        if (Q.sublat.m > 1)
+            verbose_fmt_print(0, 1, "{}\n",
+                    cado::special_markers::begin_sublattice { Q.sublat });
+        do_one_special_q_sublat(ws, wc_p, aux_p, Q, pool);
     }
 
     /* It's better than before, but still. We're going to keep this data
@@ -1141,6 +1173,9 @@ static void las_subjob(las_info & las, int subjob, report_and_timer & global_rt)
         auto dummy = call_dtor([&](){
             /* we can't collect traces of running threads, of course!! */
             pool.drain_all_queues();
+            /* subjobs run concurrently and all merge into the same
+             * las.chronogram_map -- serialise the merge. */
+            const std::lock_guard<std::mutex> lock(las.chronogram_map_mtx);
             pool.collect_traces(las.chronogram_map, las.number_of_threads_per_subjob() * subjob);
         });
         nfs_work ws(las, ALGO{});
@@ -1262,6 +1297,48 @@ static void las_subjob(las_info & las, int subjob, report_and_timer & global_rt)
                     auto ratio = double_ratio(e.reached_size, e.theoretical_max_size) * 1.05;
                     double new_value = old_value * ratio;
                     double las_value;
+
+                    /* Growing the multiplier grows every bucket array,
+                     * hence the footprint of every subjob -- but the
+                     * subjob placement was decided once, at startup, from
+                     * the multiplier we had then, and is never revisited.
+                     * Left unchecked, a run that keeps adjusting walks
+                     * itself past the machine's RAM and is killed by the
+                     * OOM killer, with the projected figure printed a few
+                     * lines below and nobody looking at it. Price the
+                     * growth first, and decline it if we cannot pay. */
+                    bool affordable = true;
+                    if (las.config_pool.default_config_ptr) {
+                        uint64_t const budget = las.memory_budget();
+                        if (budget) {
+                            bkmult_specifier hypothetical = las.get_bk_multiplier();
+                            double r = ratio;
+                            hypothetical.grow(e.key, r);
+                            size_t const projected = expected_memory_usage(
+                                    las.config_pool.base, las, false,
+                                    base_memory, &hypothetical);
+                            if (projected > budget) {
+                                affordable = false;
+                                verbose_fmt_print(0, 0,
+                                        "# Not growing the {} bucket multiplier past {:.3f}:"
+                                        " doing so would bring the projected memory use to {},"
+                                        " above the {} that this machine can give us.\n"
+                                        "# This special-q is abandoned. Consider"
+                                        " restarting with a larger initial -bkmult, fewer"
+                                        " subjobs, or a smaller -memory-margin.\n",
+                                        bkmult_specifier::printkey(e.key),
+                                        old_value,
+                                        size_disp(projected),
+                                        size_disp(budget));
+                            }
+                        }
+                    }
+
+                    if (!affordable) {
+                        /* Give up on this special-q rather than on the job. */
+                        break;
+                    }
+
                     if (!las.grow_bk_multiplier(e.key, ratio, new_value, las_value)) {
 
                         verbose_fmt_print(0, 1, "# Global {} bucket multiplier has already grown to {:.3f}. Not updating, since this will cover {:.3f}*{}/{}*1.05={:.3f}\n",
@@ -1341,8 +1418,9 @@ static void quick_subjob_loop_using_cache(las_info & las)/*{{{*/
         if (!choose_sieve_area(las, *task, conf, Q, J)) continue;
         check_whether_q_above_large_prime_bound(conf, doing);
 
-        verbose_fmt_print(0, 2, "# Sieving {}; I={}; J={};\n",
-                Q, 1U << conf.logI, J);
+        verbose_fmt_print(0, 2, "{}\n",
+                cado::special_markers::sieving<ALGO::special_q_data> {
+                    Q, 1U << conf.logI, J });
 
         std::string const filepath = las.rel_cache.find_filepath(doing.p);
 
@@ -1354,8 +1432,7 @@ static void quick_subjob_loop_using_cache(las_info & las)/*{{{*/
             std::istringstream is(line);
             relation rel;
             if (!(is >> rel)) {
-                fmt::print(stderr, "# parse error in relation\n");
-                exit(EXIT_FAILURE);
+                throw cado::error("# parse error in relation");
             }
             if (!sq_finds_relation(las, doing, conf, Q, J, rel))
                 continue;
@@ -1372,7 +1449,8 @@ static void quick_subjob_loop_using_cache(las_info & las)/*{{{*/
             verbose_fmt_print(0, 1, "{}{}\n", prefix, rel);
         }
         
-        verbose_fmt_print (0, 1, "# Time for {}: [not reported in relation-cache mode]\n", Q.doing);
+        verbose_fmt_print (0, 1, "{} [not reported in relation-cache mode]\n",
+                cado::special_markers::end_special_q { Q.doing });
     }
 
     ct0 = seconds() - ct0;
@@ -1386,8 +1464,15 @@ static void quick_subjob_loop_using_cache(las_info & las)/*{{{*/
 
 }/*}}}*/
 
+static int las_main (int argc0, char const * argv0[]);
+
 // coverity[root_function]
-int main (int argc0, char const * argv0[])/*{{{*/
+int main (int argc0, char const * argv0[])
+{
+    return cado::main_wrapper(las_main, argc0, argv0);
+}
+
+static int las_main (int argc0, char const * argv0[])/*{{{*/
 {
     double t0, wct;
     int argc = argc0;
@@ -1413,9 +1498,7 @@ int main (int argc0, char const * argv0[])/*{{{*/
             argv++,argc--;
             continue;
         }
-        fmt::print(stderr, "Unhandled parameter {}\n", argv[0]);
-        pl.print_usage(stderr);
-        exit(EXIT_FAILURE);
+        pl.fail("Unhandled parameter {}", argv[0]);
     }
 
     pl.parse("-allow-largesq", allow_largesq);
@@ -1433,7 +1516,24 @@ int main (int argc0, char const * argv0[])/*{{{*/
     if (dlp_descent)
         pl.parse("grace-time-ratio", general_grace_time_ratio);
     pl.parse("log-bucket-region", LOG_BUCKET_REGION);
+    /* With two bucket levels, the level-1 primes are filled once per
+     * level-2 bucket, so that the size of a level-2 bucket is also the
+     * window of the level-1 fill. With the default step of 8, that is
+     * 256 level-1 buckets, over which the primes near bkthresh1 write a
+     * fraction of an update, and the fixed cost of each pass dominates.
+     * With a step of 12, two-level sieving costs about half as much with
+     * the RSA-240 and RSA-250 parameters. With three levels, level-3
+     * buckets would then be 2^40 positions, so the default stays there.
+     */
+    if (!pl.lookup_old("log-bucket-region-step")
+            && pl.lookup_old("bkthresh1") && !pl.lookup_old("bkthresh2"))
+        LOG_BUCKET_REGION_step = 12;
     pl.parse("log-bucket-region-step", LOG_BUCKET_REGION_step);
+    pl.parse("bucket-pass-log-updates", BUCKET_PASS_LOG_UPDATES);
+    pl.parse("bucket-pass-ratio", BUCKET_PASS_RATIO);
+    pl.parse("bucket-pass-max-window", BUCKET_PASS_MAX_LOG_WINDOW);
+    if (BUCKET_PASS_RATIO <= 1)
+        throw cado::error("-bucket-pass-ratio must be > 1");
     set_LOG_BUCKET_REGION();
 
     tdict::interpret_parameters(pl);
@@ -1653,7 +1753,8 @@ int main (int argc0, char const * argv0[])/*{{{*/
                     batchP, batchlpb, lpb, batchmfb,
                     main_output->output,
                     las.number_of_threads_loose(),
-                    extra_time);
+                    extra_time,
+                    las.batch_chunk_size);
 
             /* We may go back to our general thread placement at this point.
              * Currently the code below still uses openmp */
@@ -1672,30 +1773,41 @@ int main (int argc0, char const * argv0[])/*{{{*/
             if (ncurves <= 0)
                 ncurves = 50; // use the same default as finishbatch
 
-            std::list<std::pair<special_q, std::list<relation>>> rels;
-
-            for(auto const & x : las.survivors.L) {
-                rels.emplace_back(x.first, factor (x.second,
+            /* One call for all special-q's: the setup that factor()
+             * does is independent of how many candidates we hand over,
+             * and the grouping by special-q is preserved on output.
+             */
+            std::list<std::pair<special_q, std::list<relation>>> const rels =
+                factor (las.survivors.L,
                     las.cpoly,
-                    x.first,
                     batchlpb,
                     lpb,
                     ncurves,
                     main_output->output,
                     las.number_of_threads_loose(),
                     extra_time,
-                    1));
-            }
+                    1);
             verbose_fmt_print (0, 1, "# batch reported time for additional threads: {:.2f}\n", extra_time);
             batch_timer.add_foreign_time(extra_time);
+
+            /* -dup: as for the relations that do not go through the
+             * batch, mark those that a smaller special-q would find
+             * too. This is done before the output is locked below,
+             * since the check may print things of its own. */
+            std::vector<bool> dupe;
+            if (las.suppress_duplicates)
+                for(auto const & rq : rels)
+                    for(auto const & rel : rq.second)
+                        dupe.push_back(relation_is_duplicate(rel, rq.first, las));
 
             verbose_output_start_batch();
             nfs_aux::rel_hash_t rel_hash;
             size_t nondup = 0;
+            size_t k = 0;
             for(auto const & rq : rels) {
-                verbose_fmt_print(0, 1, "# {} relations for {}\n",
-                        rq.second.size(),
-                        rq.first);
+                verbose_fmt_print(0, 1, "{}\n",
+                        cado::special_markers::batch_relations {
+                            rq.second.size(), rq.first });
                 for(auto const & rel : rq.second) {
                     nfs_aux::abpair_t const ab(rel.a, rel.b);
                     bool const is_new_rel = rel_hash.insert(ab).second;
@@ -1704,9 +1816,12 @@ int main (int argc0, char const * argv0[])/*{{{*/
                      * that was aborted because of an exception. (occurs
                      * only with 2-level sieving)
                      */
-                    nondup += is_new_rel;
+                    bool const is_dupe = is_new_rel && !dupe.empty() && dupe[k];
+                    k++;
+                    nondup += is_new_rel && !is_dupe;
                     verbose_fmt_print(0, 1, "{}{}\n",
-                            is_new_rel ? "" : "# DUP ", rel);
+                            !is_new_rel ? "# DUP " : (is_dupe ? "# DUPE " : ""),
+                            rel);
                 }
             }
             verbose_output_end_batch();
@@ -1764,6 +1879,15 @@ int main (int argc0, char const * argv0[])/*{{{*/
 
     if (tdict::is_production_mode()) {
         verbose_fmt_print (2, 1, "# Total cpu time {:1.2f}s [remove -production flag for timings]\n", t0);
+    } else if (!tdict::is_enabled()) {
+        /* The fine-grained timers were never armed, so every figure in
+         * the breakdown below would be a zero -- and a printed zero reads
+         * as a measurement. Report only what we actually know: the total,
+         * and the number of bkmult adjustments (that one is counted
+         * regardless of whether timings are on). */
+        verbose_fmt_print (2, 1, "# Total cpu time {:1.2f}s [add -T for a breakdown]\n", t0);
+        verbose_fmt_print (2, 1, "# {} bkmult adjustment(s) [add -T to see what they cost]\n", global_rt.rep.nwaste);
+        verbose_fmt_print (0, 1, "# Cumulated wait time over all threads {:.2f}\n", global_rt.rep.cumulated_wait_time);
     } else {
         verbose_fmt_print (2, 1, "# Wasted cpu time due to {} bkmult adjustments: {:1.2f}\n", global_rt.rep.nwaste, global_rt.rep.waste);
         verbose_fmt_print(0, 1, "# Cumulated wait time over all threads {:.2f}\n", global_rt.rep.cumulated_wait_time);
