@@ -670,7 +670,7 @@ struct cxx_param_list {
         }
 
         if (has_nlpbs && has_lpb01)
-            throw parameter_error("{0}s[01] and {0}s are incompatible\n", key);
+            throw parameter_error("{0}[01] and {0}s are incompatible\n", key);
 
         if (!has_nlpbs && !has_lpb01)
             return {};
