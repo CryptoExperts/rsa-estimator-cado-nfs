@@ -109,7 +109,6 @@ scripts/make_graphs
 scripts/make_size_opt.sh
 scripts/opal-test/README
 scripts/opal-test/las_decl_template.py
-scripts/opal-test/las_declaration.py
 scripts/opal-test/las_optimize.py
 scripts/opal-test/las_run.py
 scripts/opal-test/optimize.sh
