@@ -832,7 +832,7 @@ namespace cado::relation_building_blocks {
                     out = fmt::format_to(out, "s");
                 else if (i == 2)
                     out = fmt::format_to(out, "ss");
-                else if (i > 3)
+                else if (i >= 3)
                     out = fmt::format_to(out, "s^{}", i);
             }
             return out;
