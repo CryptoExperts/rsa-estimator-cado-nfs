@@ -27,7 +27,6 @@ misc/contains_zerochar.c
 misc/convert_poly.c
 misc/convert_rels.cpp
 misc/descent-init.c
-misc/filter_sieved_pairs.c
 misc/phi.c
 misc/psi.c
 misc/svsm.c
