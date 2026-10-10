@@ -885,7 +885,7 @@ if __name__ == '__main__':
         (name, keyname, itemtype, keyvalue) = args["setdict"]
         # Type-cast value to the specified type
         value = getattr(__builtins__, itemtype)(keyvalue)
-        dbdict = DictDbAccess(dbname, name)
+        dbdict = DictDbAccess(db, name)
         dbdict[keyname] = value
         del dbdict
 
