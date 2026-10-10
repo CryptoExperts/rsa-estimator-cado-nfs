@@ -118,10 +118,8 @@ scripts/opal-test/report.py
 scripts/parse_found.py
 scripts/plot_params.sh
 scripts/plot_sieve_region.py
-scripts/polsel_effort
 scripts/polsel_params.sage
 scripts/poly_stats.py
-scripts/rsa704.test
 scripts/typecast.py
 sieve/ecm/CMakeLists-nodist.txt
 sieve/ecm/cofac_utils.sage
