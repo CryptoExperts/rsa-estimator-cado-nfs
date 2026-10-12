@@ -148,6 +148,8 @@ declare_usage(cxx_param_list & pl)
   pl.declare_usage("target_excess", "if given and excess is larger at "
                             "the end of merge, rows will be deleted to reach "
                             "this value (default: no value)");
+  pl.declare_usage("incr", "increment of the maximal merge cost at each step"
+                            " (default " CADO_STRINGIZE(CBOUND_INCR_DEFAULT) ")");
   pl.declare_usage("path_antebuffer", "path to antebuffer program");
   pl.declare_usage("t", "number of threads");
   pl.declare_usage("v", "verbose mode");
