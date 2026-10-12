@@ -1953,7 +1953,14 @@ struct task_generic_context {
     template<typename F>
     void dispatch(F const & f) const
     {
-        omp_set_num_threads(iceildiv(omp_get_max_threads(), nthreads));
+        /* Each dependency gets its share of the cores. A new thread does
+         * not inherit the OpenMP thread count of this thread, so each
+         * one sets its own. */
+        int const share = iceildiv(omp_get_max_threads(), nthreads);
+        MAYBE_UNUSED auto g = [&f, share](int j) {
+            omp_set_num_threads(share);
+            f(j);
+        };
         std::vector<std::thread> threads;
         threads.reserve(nthreads);
         for(int j = 0 ; j < nthreads ; j++) {
@@ -1967,7 +1974,7 @@ struct task_generic_context {
              */
             f(j);
 #else
-            threads.emplace_back(f, j);
+            threads.emplace_back(g, j);
 #endif
         }
         for(auto & t : threads)
