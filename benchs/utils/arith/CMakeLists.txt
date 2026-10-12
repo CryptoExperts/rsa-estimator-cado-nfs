@@ -7,4 +7,4 @@ add_executable(arith
     bench_arith_2ul2.cpp
     bench_arith_mpz.cpp)
 
-target_link_libraries(arith PUBLIC bench_harness)
+target_link_libraries(arith PUBLIC bench_harness utils)
