@@ -1476,7 +1476,6 @@ static int main_(int argc, char const * argv[])
     FILE * history;
 
     int nthreads = 1, cbound_incr;
-    uint32_t skip = DEFAULT_MERGE_SKIP;
     double target_density = DEFAULT_MERGE_TARGET_DENSITY;
     int64_t target_excess = std::numeric_limits<int64_t>::max();
 
@@ -1545,7 +1544,7 @@ static int main_(int argc, char const * argv[])
     sanity_check_matrix_sizes(mat);
 
     /* initialize the matrix structure */
-    initMat (mat, skip);
+    initMat (mat, pf.skip);
 
     /* Read all rels and fill-in the mat structure */
     tt = seconds ();
