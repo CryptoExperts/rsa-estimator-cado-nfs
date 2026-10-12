@@ -13,6 +13,7 @@
 #include <memory>
 
 #include <gmp.h>                 // for mpz_cmp_ui
+#include "fmt/format.h"
 
 #include "arith-cross.hpp"
 #include "arith-generic.hpp"
@@ -174,16 +175,14 @@ static void * dispatch_prog(parallelizing_info & pi, cxx_param_list & pl, void *
 
         // compare if files are equal.
         if (pi.m.jrank == 0 && pi.m.trank == 0) {
-            char cmd[1024];
-            int rc = snprintf(cmd, 80, "diff -q %s Hx0-64", sanity_check_vector);
-            ASSERT_ALWAYS(rc>=0);
-            rc = system(cmd);
+            auto const cmd = fmt::format("diff -q {} Hx0-64", sanity_check_vector);
+            int const rc = system(cmd.c_str());
             if (rc) {
                 printf("%s : failed\n", checkname);
 #ifdef WEXITSTATUS
-                fprintf(stderr, "%s returned %d\n", cmd, WEXITSTATUS(rc));
+                fprintf(stderr, "%s returned %d\n", cmd.c_str(), WEXITSTATUS(rc));
 #else
-                fprintf(stderr, "%s returned %d\n", cmd, rc);
+                fprintf(stderr, "%s returned %d\n", cmd.c_str(), rc);
 #endif
                 exit(EXIT_FAILURE);
             } else {
