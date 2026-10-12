@@ -40,13 +40,13 @@ bench_arithxx<layer>::scratch::scratch(unsigned int nbits,
 
 template<typename layer>
 bench_arithxx<layer>::scratch
-bench_arithxx<layer>::make_scratch() {
-    return scratch(pms.bits(), pms.iter(), get_randstate()); 
+bench_arithxx<layer>::make_scratch(unsigned int iters) {
+    return scratch(pms.bits(), iters, get_randstate());
 }
 
 template<typename layer>
-void bench_arithxx<layer>::prepare_batch() {
-    w = make_scratch();
+void bench_arithxx<layer>::prepare_batch(unsigned int iters) {
+    w = make_scratch(iters);
 };
 
 template<typename T>
@@ -56,17 +56,19 @@ static void do_iters(unsigned int amount, T f) {
 
 template<typename layer>
 double bench_arithxx<layer>::do_batch() {
+    unsigned int iters = w.exponents.size();
+
     if(pms.bench() == "mul") {
-        do_iters(pms.iter(), [&](){w.m.mul(w.x, w.x, w.y);});
+        do_iters(iters, [&](){w.m.mul(w.x, w.x, w.y);});
     } else if(pms.bench() == "sqr") {
-        do_iters(pms.iter(), [&](){w.m.sqr(w.x, w.x);});
+        do_iters(iters, [&](){w.m.sqr(w.x, w.x);});
     } else if(pms.bench() == "add+sub") {
-        do_iters(pms.iter(), [&]() {
+        do_iters(iters, [&]() {
             w.m.add(w.x, w.x, w.y);
             w.m.sub(w.x, w.x, w.z);
         });
     } else if(pms.bench() == "dadd") {
-        do_iters(pms.iter(), [&]() {
+        do_iters(iters, [&]() {
             /* differential addition on a Montgomery curve, 4M+2S */
             w.m.sub(w.u, w.px, w.pz);
             w.m.add(w.v, w.qx, w.qz);
@@ -82,7 +84,7 @@ double bench_arithxx<layer>::do_batch() {
             w.m.mul(w.pz, w.v, w.dx);
         });
     } else if(pms.bench() == "div3") {
-        do_iters(pms.iter(), [&]() {
+        do_iters(iters, [&]() {
             w.m.div3(w.x, w.x);
         });
     } else if(pms.bench() == "2pow") {
@@ -95,17 +97,17 @@ double bench_arithxx<layer>::do_batch() {
             w.m.add1(w.x, w.x);
         }
     } else if(pms.bench() == "inv") {
-        do_iters(pms.iter(), [&]() {
+        do_iters(iters, [&]() {
             w.m.inv(w.x, w.x);
             w.m.add1(w.x, w.x);
         });
     } else if(pms.bench() == "gcd") {
-        do_iters(pms.iter(), [&]() {
+        do_iters(iters, [&]() {
             w.m.gcd(w.g, w.x);
             w.m.add(w.x, w.x, w.y);
         });
     } else if(pms.bench() == "isprime") {
-        do_iters(pms.iter(), [&]() {
+        do_iters(iters, [&]() {
             w.m.is_prime();
         });
     }
@@ -130,7 +132,7 @@ std::string bench_arithxx<arithxx_modredc126>::get_name() {
 
 template<>
 std::string bench_arithxx<arithxx_mod_mpz_new>::get_name() {
-    return pms.bench() + "(modredc126)";
+    return pms.bench() + "(mod_mpz_new)";
 }
 
 void configure(cxx_param_list& pl) {

@@ -3,6 +3,10 @@
 benchmark::benchmark(cxx_param_list& pl)
     : work_amount(parse_work_amount(pl)),
       r(parse_random_seed(pl)) {
+
+    if(!pl.parse("iters", iters)) {
+        iters = 1000;
+    }
 }
 
 decltype(benchmark::work_amount)
@@ -47,10 +51,14 @@ void benchmark::configure(cxx_param_list& pl) {
 
     pl.declare_usage("seed",
         "random seed");
+
+    pl.declare_usage("iters",
+        "number of iterations per batch (default 1000)");
+
 }
 
 double benchmark::do_one_run() {
-    prepare_batch();
+    prepare_batch(iters);
 
     const auto begin = std::chrono::steady_clock::now();
     do_batch();
@@ -61,7 +69,7 @@ double benchmark::do_one_run() {
 }
 
 bench_result benchmark::bench() {
-    bench_result res(do_one_run());
+    bench_result res(do_one_run(), iters);
 
     if(std::holds_alternative<double>(work_amount)) {
         double walltime = std::get<double>(work_amount);
@@ -83,8 +91,9 @@ cxx_gmp_randstate& benchmark::get_randstate() {
 }
 
 std::ostream& operator<<(std::ostream& o, bench_result b) {
-    return o << '\t' << b.mean
-             << "\t(+-" << std::sqrt(b.variance)
+    return o << '\t' << b.mean/b.atom <<  "\t(" << b.mean
+             << "\t+-" << std::sqrt(b.variance)
              << "\tmin=" << b.min
-             << "\tmax=" << b.max << ")";
+             << "\tmax=" << b.max
+             << "\truns=" << b.nruns << "x" << b.atom << ")\n";
 }

@@ -7,9 +7,9 @@
 #include "utils/gmp_aux.h"
 
 struct bench_result {
-    bench_result(double sample)
+    bench_result(double sample, unsigned int iters_per_sample=1)
         : min(sample), max(sample), mean(sample), variance(0),
-          nruns(1) {}
+          nruns(1), atom(iters_per_sample) {}
 
     void accumulate(double sample) {
         min = std::min(min, sample);
@@ -22,12 +22,14 @@ struct bench_result {
         nruns += 1;
     }
 
+    // These statistics are kept over the samples, each containing atom runs
     double min;
     double max;
     double mean;
     double variance;
 
     unsigned int nruns;
+    unsigned int atom;
 };
 
 std::ostream& operator<<(std::ostream& o, bench_result b);
@@ -43,7 +45,7 @@ public:
 
 protected:
     virtual double do_batch() = 0;
-    virtual void prepare_batch()  = 0;
+    virtual void prepare_batch(unsigned int iters)  = 0;
 
     cxx_gmp_randstate& get_randstate();
 private:
@@ -52,6 +54,8 @@ private:
     decltype(work_amount) parse_work_amount(cxx_param_list& pl);
     cxx_gmp_randstate parse_random_seed(cxx_param_list& pl);
     double do_one_run();
+
+    unsigned int iters;
 };
 
 #endif

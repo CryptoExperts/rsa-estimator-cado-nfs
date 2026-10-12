@@ -26,10 +26,6 @@ struct lognorm_tester : public benchmark {
         "bench",
         "which bench to run",
         "l2_lognorm,l2_skewness,l2_combined_skewness2,l2_skew_lognorm"> tests;
-    parameter_with_default<size_t,
-        "iter",
-        "number of iterations per batch",
-        "1000"> loops;
     parameter_with_default<int,
         "bits",
         "average coeff bits", "60"> bits;
@@ -43,7 +39,6 @@ struct lognorm_tester : public benchmark {
     static void configure(cxx_param_list & pl)
     {
         decltype(tests)::configure(pl);
-        decltype(loops)::configure(pl);
         decltype(bits)::configure(pl);
         decltype(skewbits)::configure(pl);
         decltype(deg)::configure(pl);
@@ -52,27 +47,23 @@ struct lognorm_tester : public benchmark {
     explicit lognorm_tester(cxx_param_list & pl)
         : benchmark(pl)
         , tests(pl)
-        , loops(pl)
         , bits(pl)
         , skewbits(pl)
         , deg(pl)
-        , fgs(loops())
     {
         if (skewbits())
             pl.fail("skewbits != 0 is not yet implemented");
 
-        /* Given the forwarding of r to benchmark(), this first batch will
-           likely be identical to the next one. This however ensures that
-           the object is in a valid state given the command line parameters.
-        */
-        prepare_batch();
+        prepare_batch(0);
     }
 
     std::vector<std::pair<cxx_mpz_poly, cxx_mpz_poly>> fgs;
 
-    void prepare_batch() override {
+    void prepare_batch(unsigned int iters) override {
         constexpr auto flags = MPZ_POLY_SIGNED_COEFFICIENTS;
         auto& randstate = get_randstate();
+
+        fgs.resize(iters);
 
         for(auto& ppair : fgs) {
             mpz_poly_set_randomb(ppair.first, deg(), randstate, bits(), flags);
