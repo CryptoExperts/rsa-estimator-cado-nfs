@@ -12,7 +12,6 @@
 struct bench_arithxx_params {
     static void configure(cxx_param_list& pl) {
         decltype(bench)::configure(pl);
-        decltype(iter)::configure(pl);
         decltype(bits)::configure(pl);
     }
 
@@ -20,10 +19,6 @@ struct bench_arithxx_params {
         "bench",
         "which bench to run (mul, sqr, add+sub, dadd, div3, pow, 2pow, inv, gcd, isprime)",
         "mul"> bench;
-    parameter_with_default<size_t,
-        "iter",
-        "number of iterations per batch",
-        "1000"> iter;
     parameter_with_default<unsigned int,
         "bits",
         "modulus size in bits",
@@ -31,7 +26,6 @@ struct bench_arithxx_params {
 
     bench_arithxx_params(cxx_param_list& pl)
     : bench(pl),
-      iter(pl),
       bits(pl) {}
 };
 
@@ -43,9 +37,9 @@ struct bench_arithxx : public benchmark {
     using Integer = typename layer::Integer; 
 
     bench_arithxx(cxx_param_list& pl)
-    : benchmark(pl), pms(pl), w(make_scratch()) {}
+    : benchmark(pl), pms(pl), w(make_scratch(0)) {}
 
-    void prepare_batch() override;
+    void prepare_batch(unsigned int iters) override;
     std::string get_name() override;
     double do_batch() override;
 
@@ -67,7 +61,7 @@ struct bench_arithxx : public benchmark {
         std::vector<uint64_t> exponents;
     } w;
 private:
-    scratch make_scratch();
+    scratch make_scratch(unsigned int iters);
 };
 
 // Do dispatch in get_bench !!

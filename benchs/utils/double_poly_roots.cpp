@@ -27,10 +27,6 @@ struct double_poly_roots_tester : public benchmark {
         "bench",
         "which bench to run (eval, legacy_eval, positive_roots, legacy_positive_roots)",
         "eval"> tests;
-    parameter_with_default<size_t,
-        "iter",
-        "number of iterations per batch",
-        "1000"> loops;
     parameter_with_default<int,
         "bits",
         "average coeff bits", "60"> bits;
@@ -44,7 +40,6 @@ struct double_poly_roots_tester : public benchmark {
     static void configure(cxx_param_list & pl)
     {
         decltype(tests)::configure(pl);
-        decltype(loops)::configure(pl);
         decltype(bits)::configure(pl);
         decltype(skewbits)::configure(pl);
         decltype(deg)::configure(pl);
@@ -54,16 +49,14 @@ struct double_poly_roots_tester : public benchmark {
     explicit double_poly_roots_tester(cxx_param_list & pl)
         : benchmark(pl)
         , tests(pl)
-        , loops(pl)
         , bits(pl)
         , skewbits(pl)
         , deg(pl)
-        , fv(loops())
     {
         if (skewbits())
             pl.fail("skewbits != 0 is not yet implemented");
 
-        prepare_batch();
+        prepare_batch(0);
     }
 
     std::vector<cxx_mpz_poly> fv;
@@ -78,9 +71,11 @@ struct double_poly_roots_tester : public benchmark {
             return s;
         }
 
-    void prepare_batch() override {
+    void prepare_batch(unsigned int iters) override {
         constexpr auto flags = MPZ_POLY_SIGNED_COEFFICIENTS;
         auto& randstate = get_randstate();
+
+        fv.resize(iters);
 
         for(auto& f : fv) {
             mpz_poly_set_randomb(f, deg(), randstate, bits(), flags);

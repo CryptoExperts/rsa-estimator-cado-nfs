@@ -35,10 +35,9 @@ cxx_mpz find_probable_prime(unsigned int nbits, gmp_randstate_t r) {
 
 struct MOD_APPEND_TYPE(bench_arith) : public benchmark {
     MOD_APPEND_TYPE(bench_arith)(cxx_param_list& pl)
-    : benchmark(pl), pms(pl),
-    w(make_scratch()) {}
+    : benchmark(pl), pms(pl), w(make_scratch(0)) {}
 
-    void prepare_batch() override;
+    void prepare_batch(unsigned int iters) override;
     std::string get_name() override;
     double do_batch() override;
 
@@ -123,16 +122,16 @@ struct MOD_APPEND_TYPE(bench_arith) : public benchmark {
         std::vector<uint64_t> exponents;
     } w;
 private:
-    scratch make_scratch();
+    scratch make_scratch(unsigned int iters);
 };
 
 MOD_APPEND_TYPE(bench_arith)::scratch
-MOD_APPEND_TYPE(bench_arith)::make_scratch() {
-    return scratch(pms.bits(), pms.iter(), get_randstate()); 
+MOD_APPEND_TYPE(bench_arith)::make_scratch(unsigned int iters) {
+    return scratch(pms.bits(), iters, get_randstate());
 }
 
-void MOD_APPEND_TYPE(bench_arith)::prepare_batch() {
-    w = make_scratch();
+void MOD_APPEND_TYPE(bench_arith)::prepare_batch(unsigned int iters) {
+    w = make_scratch(iters);
 }
 
 template<typename T>
