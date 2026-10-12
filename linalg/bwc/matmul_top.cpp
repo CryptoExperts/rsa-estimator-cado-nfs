@@ -1030,13 +1030,13 @@ static void matmul_top_init_prepare_local_permutations(matmul_top_data & mmt, in
             ASSERT_ALWAYS(rowperm_items == Mloc.bal.trows);
             if (mmt.pi.m.jrank != 0)
                 bal_tmp.rowperm = (uint32_t *) malloc(Mloc.bal.trows * sizeof(uint32_t));
-            MPI_Bcast(bal_tmp.rowperm, Mloc.bal.trows * sizeof(uint32_t), MPI_BYTE, 0, mmt.pi.m.pals);
+            MPI_Bcast(bal_tmp.rowperm, Mloc.bal.trows, CADO_MPI_UINT32_T, 0, mmt.pi.m.pals);
         }
         if (colperm_items) {
             ASSERT_ALWAYS(colperm_items == Mloc.bal.tcols);
             if (mmt.pi.m.jrank != 0)
                 bal_tmp.colperm = (uint32_t *) malloc(Mloc.bal.tcols * sizeof(uint32_t));
-            MPI_Bcast(bal_tmp.colperm, Mloc.bal.tcols * sizeof(uint32_t), MPI_BYTE, 0, mmt.pi.m.pals);
+            MPI_Bcast(bal_tmp.colperm, Mloc.bal.tcols, CADO_MPI_UINT32_T, 0, mmt.pi.m.pals);
         }
     }
     mmt.pi.m.serialize_threads(__FILE__, __LINE__);      /* important ! */
