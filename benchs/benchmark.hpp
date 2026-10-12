@@ -48,10 +48,10 @@ protected:
     cxx_gmp_randstate& get_randstate();
 private:
     const std::variant<double, unsigned int> work_amount;
-    decltype(work_amount) parse_work_amount(cxx_param_list& pl);
-    double do_one_run();
-
     cxx_gmp_randstate r;
+    decltype(work_amount) parse_work_amount(cxx_param_list& pl);
+    cxx_gmp_randstate parse_random_seed(cxx_param_list& pl);
+    double do_one_run();
 };
 
 #endif

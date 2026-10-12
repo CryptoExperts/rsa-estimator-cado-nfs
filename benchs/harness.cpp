@@ -17,6 +17,10 @@ int main_(int argc, const char** argv) {
     benchmark::configure(pl);
     configure(pl);
 
+    if(argc) {
+        pl.usage_header = argv[0] + pl.usage_header;
+    }
+
     pl.process_command_line(argc, argv);
 
     auto bptr = get_bench(pl);

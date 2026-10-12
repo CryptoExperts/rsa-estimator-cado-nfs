@@ -30,9 +30,6 @@ struct lognorm_tester : public benchmark {
         "iter",
         "number of iterations per batch",
         "1000"> loops;
-    parameter<unsigned long,
-        "seed",
-        "random_seed"> seed;
     parameter_with_default<int,
         "bits",
         "average coeff bits", "60"> bits;
@@ -47,7 +44,6 @@ struct lognorm_tester : public benchmark {
     {
         decltype(tests)::configure(pl);
         decltype(loops)::configure(pl);
-        decltype(seed)::configure(pl);
         decltype(bits)::configure(pl);
         decltype(skewbits)::configure(pl);
         decltype(deg)::configure(pl);
@@ -57,7 +53,6 @@ struct lognorm_tester : public benchmark {
         : benchmark(pl)
         , tests(pl)
         , loops(pl)
-        , seed(pl)
         , bits(pl)
         , skewbits(pl)
         , deg(pl)
