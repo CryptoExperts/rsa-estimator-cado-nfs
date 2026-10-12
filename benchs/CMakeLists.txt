@@ -5,3 +5,5 @@ add_library(bench_harness
 target_link_libraries(bench_harness PRIVATE utils)
 
 include_directories(.)
+
+add_subdirectory(polyselect)
