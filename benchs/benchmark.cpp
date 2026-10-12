@@ -1,7 +1,8 @@
 #include "benchmark.hpp"
 
 benchmark::benchmark(cxx_param_list& pl)
-    : work_amount(parse_work_amount(pl)), r() {
+    : work_amount(parse_work_amount(pl)),
+      r(parse_random_seed(pl)) {
 }
 
 decltype(benchmark::work_amount)
@@ -20,10 +21,21 @@ benchmark::parse_work_amount(cxx_param_list& pl) {
     }
 }
 
+cxx_gmp_randstate
+benchmark::parse_random_seed(cxx_param_list& pl) {
+    cxx_gmp_randstate st;
+
+    unsigned long int seed;
+    if(pl.parse("seed", seed)) {
+        gmp_randseed_ui(st, seed);
+    }
+
+    return st;
+}
+
 void benchmark::configure(cxx_param_list& pl) {
-    // FIXME this gets sort of ugly...
 	pl.usage_header =
-		"<name> {walltime <T> | reps <N>} <bench parameters...>";
+		"[walltime=<T> | reps=<N>] [seed=<s>] <bench parameters...>";
 
 	pl.declare_usage("reps",
 		"fixed number of repetitions for the test.");
@@ -32,6 +44,9 @@ void benchmark::configure(cxx_param_list& pl) {
 	pl.declare_usage("walltime",
 		"walltime target (in seconds).");
     pl.configure_alias("walltime", "-w");
+
+    pl.declare_usage("seed",
+        "random seed");
 }
 
 double benchmark::do_one_run() {
