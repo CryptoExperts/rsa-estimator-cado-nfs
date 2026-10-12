@@ -69,11 +69,17 @@ double benchmark::do_one_run() {
 }
 
 bench_result benchmark::bench() {
+    const auto begin = std::chrono::steady_clock::now();
     bench_result res(do_one_run(), iters);
 
     if(std::holds_alternative<double>(work_amount)) {
         double walltime = std::get<double>(work_amount);
-        while(res.nruns * res.mean < walltime) {
+        auto elapsed_time = [&]() {
+            return std::chrono::duration<double>
+                (std::chrono::steady_clock::now() - begin).count();
+        };
+
+        while(elapsed_time() < walltime) {
             res.accumulate(do_one_run());
         }
     } else {
