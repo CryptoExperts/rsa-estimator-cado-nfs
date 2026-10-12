@@ -606,7 +606,7 @@ add_bwc_test(mod2_8k bwc-ptrace.sh prime=2 nullspace=left random_matrix_size=800
     TIMEOUT 180
 )
 
-if (COMPILE_MPFQ_BINARY_FIELD_m128)
+if ("b128" IN_LIST BWC_GF2_ARITHMETIC_BACKENDS)
     add_bwc_test(mod2_8k_simd128 bwc-ptrace.sh prime=2 nullspace=left random_matrix_size=8000 m=128 n=128 seed=1 thr=2 simd=128
     TARGET_DEPENDENCIES mf_scan2
     AVOID_CONCURRENT 4

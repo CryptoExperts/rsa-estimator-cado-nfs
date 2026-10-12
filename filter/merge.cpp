@@ -148,6 +148,8 @@ declare_usage(cxx_param_list & pl)
   pl.declare_usage("target_excess", "if given and excess is larger at "
                             "the end of merge, rows will be deleted to reach "
                             "this value (default: no value)");
+  pl.declare_usage("incr", "increment of the maximal merge cost at each step"
+                            " (default " CADO_STRINGIZE(CBOUND_INCR_DEFAULT) ")");
   pl.declare_usage("path_antebuffer", "path to antebuffer program");
   pl.declare_usage("t", "number of threads");
   pl.declare_usage("v", "verbose mode");
@@ -1474,7 +1476,6 @@ static int main_(int argc, char const * argv[])
     FILE * history;
 
     int nthreads = 1, cbound_incr;
-    uint32_t skip = DEFAULT_MERGE_SKIP;
     double target_density = DEFAULT_MERGE_TARGET_DENSITY;
     int64_t target_excess = std::numeric_limits<int64_t>::max();
 
@@ -1543,7 +1544,7 @@ static int main_(int argc, char const * argv[])
     sanity_check_matrix_sizes(mat);
 
     /* initialize the matrix structure */
-    initMat (mat, skip);
+    initMat (mat, pf.skip);
 
     /* Read all rels and fill-in the mat structure */
     tt = seconds ();

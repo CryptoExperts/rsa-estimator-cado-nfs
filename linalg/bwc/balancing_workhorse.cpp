@@ -901,7 +901,7 @@ void dispatcher::endpoint_thread_data::enter_pass_two()
             for(auto & x : Cint) x = 1 + x * 2;
         else
             for(auto & x : Cint) x++;
-        uint32_t const w = integrate(Cint);
+        size_t const w = integrate(Cint);
 
         args_per_thread[i]->p.assign(w, 0);
         /* place markers for the row weights.  */

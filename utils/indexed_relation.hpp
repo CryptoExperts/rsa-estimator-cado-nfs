@@ -94,7 +94,8 @@ struct indexed_relation_tmpl
     indexed_relation_tmpl(relation const & rel, renumber_t const & R);
 
     void sort();
-    void compress(bool dl);
+    void compress(bool dl) requires Storage::separates_sides;
+    void compress(bool dl) requires (!Storage::separates_sides);
     /* This is used by shrink_rels and fake_rels */
     void shrink(double shrink_factor, index_t shrink_threshold = 0);
     template<typename T>

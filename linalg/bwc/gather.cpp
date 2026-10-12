@@ -1285,7 +1285,12 @@ static void * gather_prog(parallelizing_info & pi, cxx_param_list & pl, void * a
         int const splitwidth = char2 ? 64 : 1;
         unsigned int const Av_multiplex = (sol_range[1] - sol_range[0]) / splitwidth;
         for(unsigned int i = 0 ; i < Av_multiplex ; ++i) {
-            auto tmp = std::string(bwc_K_file(sol_range, winning_iter));
+            /* mmt_vec_save wrote one K file per splitwidth-wide chunk of
+             * the solution range */
+            bwc_solution_range const chunk(
+                    sol_range[0] + i * splitwidth,
+                    sol_range[0] + (i + 1) * splitwidth);
+            auto tmp = std::string(bwc_K_file(chunk, winning_iter));
             /* {{{ append the RHS coefficients if relevant */
             if (R) {
                 fmt::print("Expanding {} so as to include"
@@ -1310,15 +1315,19 @@ static void * gather_prog(parallelizing_info & pi, cxx_param_list & pl, void * a
             {
                 auto f = fopen_helper(tmp, "rb");
                 auto f2 = fopen_helper(tmp2, "w");
-                arith_generic::elt * data = A->alloc(1);
+                /* and the ascii version has the width of the chunk */
+                std::unique_ptr<arith_generic> const Ac(
+                        arith_generic::instance(bw->p, splitwidth));
+                ASSERT_ALWAYS(Ac->elt_stride() == A->elt_stride() / Av_multiplex);
+                arith_generic::elt * data = Ac->alloc(1);
                 for(uint32_t i = 0 ; i < mmt.n0[bw->dir] ; i++) {
-                    size_t const rc = fread(data, A->elt_stride() / Av_multiplex, 1, f.get());
+                    size_t const rc = fread(data, Ac->elt_stride(), 1, f.get());
                     ASSERT_ALWAYS(rc == 1);
                     std::ostringstream os;
-                    A->cxx_out(os, *data);
+                    Ac->cxx_out(os, *data);
                     fmt::print(f2.get(), "{}\n", os.str());
                 }
-                A->free(data);
+                Ac->free(data);
                 R.fprint_rhs_coeffs(f2.get());
             }
 
