@@ -83,15 +83,17 @@ fi
 # Composite special-q: each relation must carry the ideals of its
 # special-q (two primes in [qfac-min, qfac-max] whose product is in the
 # q range). They used to get positions in the list of the ideals of that
-# side instead of their indices in the table.
+# side instead of their indices in the table. This is checked with -dl,
+# because otherwise a factor of the special-q that the relation holds
+# twice cancels. -dl adds columns to the table, hence debug_renumber -dl.
 cmd="${FAKERELS} -poly ${SRCDIR}/parameters/polynomials/F9.poly \
     -lpb0 23 -lpb1 23 -q0 1000000 -q1 1001000 -sqside 0 \
     -renumber $TMPRENUMBER -sample $TMPSAMPLE \
-    -allow-compsq -qfac-min 400 -qfac-max 3000"
+    -allow-compsq -qfac-min 400 -qfac-max 3000 -dl"
 echo $cmd
 $cmd > "$WORKDIR/cadotest.fakerel.compsq"
 "${CADO_NFS_BINARY_DIR}/misc/debug_renumber" -poly ${SRCDIR}/parameters/polynomials/F9.poly \
-    -renumber $TMPRENUMBER > "$WORKDIR/cadotest.fakerel.table" 2>&1
+    -renumber $TMPRENUMBER -dl > "$WORKDIR/cadotest.fakerel.table" 2>&1
 python3 - "$WORKDIR/cadotest.fakerel.table" "$WORKDIR/cadotest.fakerel.compsq" <<'PY'
 import sys, re
 side, prime = {}, {}
