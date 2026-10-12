@@ -6,22 +6,7 @@
 #include "utils/params.hpp"
 #include "utils/gmp_aux.h"
 
-struct bench_result {
-    bench_result(double sample, unsigned int iters_per_sample=1)
-        : min(sample), max(sample), mean(sample), variance(0),
-          nruns(1), atom(iters_per_sample) {}
-
-    void accumulate(double sample) {
-        min = std::min(min, sample);
-        max = std::max(max, sample);
-
-        double power = variance + mean*mean;
-        mean = (mean * nruns + sample)/(nruns + 1.0);
-        variance = (power*nruns + sample*sample)/(nruns + 1.0) - mean*mean;
-
-        nruns += 1;
-    }
-
+struct bench_stats {
     // These statistics are kept over the samples, each containing atom runs
     double min;
     double max;
@@ -32,7 +17,19 @@ struct bench_result {
     unsigned int atom;
 };
 
-std::ostream& operator<<(std::ostream& o, bench_result b);
+struct bench_result {
+    bench_result(double sample, unsigned int iters_per_sample=1)
+        : samples(1, sample), atom(iters_per_sample) {}
+
+    void accumulate(double sample);
+    bench_stats get_stats(double outlier_threshold = .95);
+
+
+    std::vector<double> samples;
+    unsigned int atom;
+};
+
+std::ostream& operator<<(std::ostream& o, bench_stats b);
 
 class benchmark {
 public:

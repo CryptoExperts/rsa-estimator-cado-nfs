@@ -1,5 +1,37 @@
 #include "benchmark.hpp"
 
+void bench_result::accumulate(double sample) {
+    samples.push_back(sample);
+}
+
+bench_stats bench_result::get_stats(double outlier_threshold) {
+    std::sort(samples.begin(), samples.end());
+
+    auto effective_end = samples.begin() +
+        outlier_threshold*(samples.end() - samples.begin());
+
+    // Keep at least one sample; note that samples.begin() + 1 <= samples.end()
+    // because we were able to construct bench_result.
+    effective_end = std::min(effective_end, samples.end());
+    effective_end = std::max(samples.begin() + 1, effective_end);
+
+    bench_stats rv;
+    rv.atom = atom;
+    rv.nruns = effective_end - samples.begin();
+
+    rv.min = *samples.begin();
+    rv.max = *(samples.end() - 1);
+
+    for(auto it = samples.begin(); it != effective_end; ++it) {
+        rv.mean += *it;
+        rv.variance += (*it) * (*it);
+    }
+    rv.mean /= rv.nruns;
+    rv.variance = (rv.variance / rv.nruns) - rv.mean*rv.mean;
+
+    return rv;
+}
+
 benchmark::benchmark(cxx_param_list& pl)
     : work_amount(parse_work_amount(pl)),
       r(parse_random_seed(pl)) {
@@ -84,7 +116,7 @@ bench_result benchmark::bench() {
         }
     } else {
         unsigned int nreps = std::get<unsigned int>(work_amount);
-        while(res.nruns < nreps) {
+        while(res.samples.size() < nreps) {
             res.accumulate(do_one_run());
         }
     }
@@ -96,7 +128,7 @@ cxx_gmp_randstate& benchmark::get_randstate() {
     return r;
 }
 
-std::ostream& operator<<(std::ostream& o, bench_result b) {
+std::ostream& operator<<(std::ostream& o, bench_stats b) {
     return o << '\t' << b.mean/b.atom <<  "\t(" << b.mean
              << "\t+-" << std::sqrt(b.variance)
              << "\tmin=" << b.min

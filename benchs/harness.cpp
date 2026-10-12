@@ -26,7 +26,7 @@ int main_(int argc, const char** argv) {
     auto bptr = get_bench(pl);
     auto results = bptr->bench();
 
-    std::cout << bptr->get_name() << results << std::endl;
+    std::cout << bptr->get_name() << results.get_stats() << std::endl;
 	return 0;
 }
 
