@@ -671,6 +671,8 @@ namespace cado::relation_building_blocks {
 
             for( ; c && c != ':' ; c = *it++) ;
 
+            /* the relation objects are recycled by filter_rels */
+            weight = 0;
             for(bool first = true ; first || (c && c != delim_after_primes) ; first = false) {
                 if (c == ':') {
                     /* skip over sides */
