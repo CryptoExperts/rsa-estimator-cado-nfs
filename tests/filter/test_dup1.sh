@@ -34,6 +34,14 @@ $dup1 -n 1 --lognrels 1 --out "$c60tmp" --prefix $(basename "$c60") "$c60"
 diff -q <(sort -u <"$c60") <(cat "$c60tmp"/*/$(basename "$c60").* | sort -u)
 rm -rf $c60tmp
 
+# two slices, compressed output
+c60tmp="${wdir?missing}/c60"
+mkdir "$c60tmp"
+mkdir "$c60tmp"/{0,1}
+$dup1 -n 1 --outfmt .gz --out "$c60tmp" --prefix $(basename "$c60") "$c60"
+diff -q <(sort -u <"$c60") <(gzip -dc "$c60tmp"/*/$(basename "$c60").*.gz | sort -u)
+rm -rf $c60tmp
+
 # single-slice mode, but do it several times and make sure we lose nothing
 c60tmp="${wdir?missing}/c60"
 mkdir "$c60tmp"
