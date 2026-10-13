@@ -1146,6 +1146,7 @@ sieve/strategies/replay_cofactoring.cpp
 sieve/strategies/script_gen_dec.sh
 sieve/strategies/select_best_strategies.cpp
 sieve/strategies/select_best_strategies.hpp
+sieve/strategies/strategies_from_trajectories.cpp
 sieve/strategies/survey_cofactoring_methods.cpp
 sieve/strategies/utils_st/cofactoring_method.cpp
 sieve/strategies/utils_st/cofactoring_method.hpp
@@ -1361,6 +1362,7 @@ tests/sieve/F9.fakerels.sh
 tests/sieve/F9.fb32.roots
 tests/sieve/F9.hint
 tests/sieve/F9.st
+tests/sieve/F9.strategies-pipeline.sh
 tests/sieve/F9.todo
 tests/sieve/F9.with_hints.hints
 tests/sieve/F9.with_hints.todo
