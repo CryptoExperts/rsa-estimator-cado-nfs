@@ -25,9 +25,22 @@ cd "${wdir:?missing}"
 # composite and have to finish it
 params=(-lim0 2300000 -lim1 1200000 -lpb0 26 -lpb1 26 -mfb0 78 -mfb1 78)
 
+# Every cell, with one cheap method per side: las spends next to nothing
+# on the cofactorization, and its survivor filter keeps everything.
+for r0 in $(seq 0 78) ; do
+    for r1 in $(seq 0 78) ; do
+        echo "[r0=$r0, r1=$r1] [S0: PM1, 30, 100] [S1: PM1, 30, 100]"
+    done
+done > all.st
+
 "$BINDIR/las" -poly "$SRCDIR/parameters/polynomials/F9.poly" -fb1 "$FB" \
-    "${params[@]}" -lambda0 3.1 -lambda1 3.1 -I 12 \
-    -q0 1200000 -q1 1200030 -t 2 -dump-cofactors pairs.dump -out las.out
+    "${params[@]}" -lambda0 3.1 -lambda1 3.1 -I 12 -file-cofact all.st \
+    -q0 1200000 -q1 1200030 -t 2 -dump-cofactors all.dump -out las.out
+
+# One special-q gives some 35000 pairs, most of them of 61 to 78 bits,
+# which a 32-bit build factors on the slow generic arithmetic: one in
+# eight is plenty here. las writes them in thread order: sort first.
+LC_ALL=C sort all.dump | awk 'NR % 8 == 1' > pairs.dump
 
 "$BINDIR/strategies/cofactoring_trajectories" -in pairs.dump \
     -out traj.txt -times times.txt "${params[@]}" -ncurves 10 -t 2
