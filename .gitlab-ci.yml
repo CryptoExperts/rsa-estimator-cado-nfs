@@ -521,8 +521,6 @@ checks on osx system:
 checks on osx system with apple clang:
   <<: *common-template
   stage: early
-  variables:
-    CADO_NFS_NIX_FILE: shell-nocc.nix
   tags:
     - osx
   before_script:
