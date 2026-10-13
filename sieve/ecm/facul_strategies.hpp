@@ -46,6 +46,8 @@ bool facul_method_by_name(std::string const & name,
 std::string facul_method_family_names();
 
 /* One method as a strategy file spells it, e.g. "[S0: PM1, 315, 2205 ] ".
+ * An ECM curve parameter other than 0 is written out, "ECM-M12(3)"; 0
+ * leaves it to the default sequence, as the parser does with a bare name.
  * This is the writing half of the format that strategy_file_parser
  * reads; the two are kept together so that they cannot drift apart. */
 std::ostream & operator<<(std::ostream & os,

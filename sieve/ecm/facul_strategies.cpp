@@ -279,8 +279,12 @@ std::string facul_method_family_names()
 std::ostream & operator<<(std::ostream & os,
                           facul_method::parameters_with_side const & m)
 {
-    os << fmt::format("[S{}: {}, {}, {} ] ", m.side,
-                      facul_method_name(m), m.B1, m.B2);
+    /* parameter 0 means "the next one of the default sequence", which
+     * is what a bare name gives; any other one is spelled out */
+    std::string name = facul_method_name(m);
+    if (m.method == EC_METHOD && m.parameter != 0)
+        name += fmt::format("({})", m.parameter);
+    os << fmt::format("[S{}: {}, {}, {} ] ", m.side, name, m.B1, m.B2);
     if (m.stop_unsplit)
         os << fmt::format("[S{}: STOP, 0, 0 ] ", m.side);
     return os;

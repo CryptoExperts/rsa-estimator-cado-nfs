@@ -33,9 +33,11 @@ static std::vector<facul_method::parameters_with_side> every_family()
     std::vector<facul_method::parameters_with_side> v;
     int side = 0;
     for (auto const & f: facul_method_families()) {
+        /* the second curve of the sequence, which a bare name in
+         * first position would not give: the parameter must be written */
         if (f.method == EC_METHOD)
             v.emplace_back(side, EC_METHOD, 105UL, 3255UL, f.parameterization,
-                           2UL, 1);
+                           ec_valid_parameter_from_sequence(f.parameterization, 1), 1);
         else
             v.emplace_back(side, f.method, 315UL, 2205UL);
         side = 1 - side;
@@ -191,6 +193,16 @@ int main()
                     fail(fmt::format(
                         "[{}] method {}: {} did not survive the round trip",
                         join(sizes, ", "), i, facul_method_name(chain[i])));
+                if (chain[i].method == EC_METHOD) {
+                    auto const * e = (ecm_plan_t const *) got[i].method->plan;
+                    if (e->parameterization != chain[i].parameterization ||
+                        e->parameter != chain[i].parameter)
+                        fail(fmt::format("[{}] method {}: {}({}) came back"
+                                         " with parameter {}",
+                                         join(sizes, ", "), i,
+                                         facul_method_name(chain[i]),
+                                         chain[i].parameter, e->parameter));
+                }
                 if (got[i].stop_unsplit != chain[i].stop_unsplit)
                     fail(fmt::format("[{}] method {}: the STOP marker did not"
                                      " survive the round trip",
