@@ -1,3 +1,6 @@
+To write, test or improve a strategy file (las -file-cofact) by hand,
+see README.strategy-files.md.
+
 /*****************************************************************************/
 /*                   to generate the factoring methods                       */
 /*****************************************************************************/

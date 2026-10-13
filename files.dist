@@ -1130,6 +1130,7 @@ sieve/strategies/Makefile
 sieve/strategies/README
 sieve/strategies/README.c120
 sieve/strategies/README.rsa704
+sieve/strategies/README.strategy-files.md
 sieve/strategies/bench_cofactoring_methods.cpp
 sieve/strategies/build_cofactoring_strategies.cpp
 sieve/strategies/build_strategies.cpp
