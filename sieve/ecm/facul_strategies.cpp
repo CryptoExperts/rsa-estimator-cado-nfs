@@ -817,6 +817,12 @@ void facul_strategies::precompute_method(facul_method::parameters const & mp, in
 }
 
 /* Create our strategy book from a file. */
+facul_strategies::strategy_file
+facul_strategies::read_file(std::vector<unsigned int> const & mfb, FILE * file)
+{
+    return strategy_file_parser()(mfb, file);
+}
+
 facul_strategies::facul_strategies(
         std::vector<unsigned long> const & lim,
         std::vector<unsigned int> const & lpb,

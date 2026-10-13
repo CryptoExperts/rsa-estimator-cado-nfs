@@ -100,11 +100,18 @@ worth keeping if it brings relations for less.
   head (up to `STOP`, or before the first `MPQS`) and a tail, replay the
   six orderings (h0 h1 t0 t1, h1 h0 t1 t0, c0 c1, ...), and keep the
   fastest one per cell. This can reduce timing by about a third on large
-  experiments.
+  experiments. `refine_strategy_file -reorder` does this.
 - **Cells that do not pay.** Drop a cell when, over its 5x5 neighbourhood
   (single cells are too noisy), the replay spends more than 1.4 T/Y per
   smooth pair. It can be worth a few % in cpu time per relation, at a
-  very marginal cost in yield.
+  very marginal cost in yield. `refine_strategy_file -prune 1.4 -C0 $C0`
+  does this.
+
+      refine_strategy_file -in cal.dump -lim0 ... (as replay_cofactoring) \
+          -file-cofact X.st -out Y.st -reorder -prune 1.4 -C0 $C0 -t $(nproc)
+
+  Reorder before pruning: the pruning uses the times of the reordered
+  file. The test `F9_strategies_pipeline` runs both.
 - **Methods.** ECM-TM12 has precomputed chains for B1 = 105, 115, ...,
   1021, 256, 315, 512. `MPQS` is `mpqs_doit()`, which is slow.  And
   cofactors above 126 bits go through the mpz layer (an ECM curve costs

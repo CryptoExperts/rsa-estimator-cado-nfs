@@ -10,10 +10,16 @@
 # which runs facul_all() as las does, must find exactly those pairs with
 # the strategy file. The strategies themselves depend on the timings, so
 # they are not pinned.
+#
+# Then refine_strategy_file, on that file and on a hand-written one with
+# STOP and MPQS: reordering the sides within a cell must not change the
+# pairs found, and pruning must lose exactly the smooth pairs of the
+# cells it drops, as it says.
 
 FB="$1"
 
 set -e
+export LC_ALL=C
 
 if [ "$CADO_DEBUG" ] ; then set -x ; fi
 
@@ -71,3 +77,60 @@ if ! diff predicted found > /dev/null ; then
     diff predicted found >&2 || :
     exit 1
 fi
+
+# refine_strategy_file IN.st OUT.st [options]: refine, then replay the
+# result into OUT.st.smooth; the output of refine goes to OUT.st.log
+refine() {
+    local in="$1" out="$2"
+    shift 2
+    "$BINDIR/strategies/refine_strategy_file" -in pairs.dump "${params[@]}" \
+        -file-cofact "$in" -out "$out" -t 2 "$@" > "$out.log"
+    cat "$out.log"
+    "$BINDIR/strategies/replay_cofactoring" -in pairs.dump "${params[@]}" \
+        -file-cofact "$out" -smooth "$out.smooth" -t 2 > /dev/null
+}
+
+# the pairs of $1 that $2 must have kept: all of them, or all but the
+# number that the pruning reported
+check_kept() {
+    local before="$1" after="$2" log="$3"
+    [ -z "$(comm -13 <(sort "$before") <(sort "$after"))" ] || \
+        fail "$after: pairs found that $before did not find"
+    local lost=0
+    if [ "$log" ] ; then
+        lost=$(sed -n 's/^# pruned: dropped [0-9]* cells holding \([0-9]*\) .*/\1/p' "$log")
+        [ "$lost" ] || fail "$log: no pruning summary"
+    fi
+    local missing=$(comm -23 <(sort "$before") <(sort "$after") | wc -l)
+    [ "$missing" -eq "$lost" ] || \
+        fail "$after: $missing pairs lost, $lost expected"
+}
+
+refine gen.st gen-r.st -reorder
+check_kept found gen-r.st.smooth
+refine gen-r.st gen-rp.st -prune 0.2 -C0 0.2
+check_kept found gen-rp.st.smooth gen-rp.st.log
+
+# every cell, both sides with a head and a tail
+{
+    echo "define both [S0: PM1, 315, 2205] [S1: PM1, 315, 2205]"
+    echo "    [S0: ECM-TM12, 105, 3255] [S0: STOP, 0, 0]"
+    echo "    [S1: ECM-TM12, 105, 3255] [S0: ECM-M12, 115, 5775]"
+    echo "    [S1: ECM-M12, 115, 5775] [S1: MPQS, 0, 0] [S0: ECM-M12, 125, 6195]"
+    for r0 in $(seq 0 78) ; do
+        for r1 in $(seq 0 78) ; do
+            echo "[r0=$r0, r1=$r1] use both"
+        done
+    done
+} > hand.st
+"$BINDIR/strategies/replay_cofactoring" -in pairs.dump "${params[@]}" \
+    -file-cofact hand.st -smooth hand.smooth -t 2 > /dev/null
+[ -s hand.smooth ] || fail "hand.st finds nothing"
+refine hand.st hand-r.st -reorder
+check_kept hand.smooth hand-r.st.smooth
+grep -q "STOP" hand-r.st && grep -q "MPQS" hand-r.st || \
+    fail "hand-r.st lost its STOP or MPQS"
+# a threshold that drops every cell: only the pairs that need no
+# factoring are left
+refine hand-r.st hand-rp.st -prune 1e-6 -C0 0.1
+check_kept hand.smooth hand-rp.st.smooth hand-rp.st.log

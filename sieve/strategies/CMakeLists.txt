@@ -44,6 +44,9 @@ target_link_libraries(cofactoring_trajectories PRIVATE ${LIB_EXEC})
 add_executable(strategies_from_trajectories strategies_from_trajectories.cpp)
 target_link_libraries(strategies_from_trajectories PRIVATE ${LIB_EXEC})
 
+add_executable(refine_strategy_file refine_strategy_file.cpp)
+target_link_libraries(refine_strategy_file PRIVATE ${LIB_EXEC})
+
 add_executable(list_factorization_patterns
   list_factorization_patterns.cpp
   ${SRC_PATTERNS})

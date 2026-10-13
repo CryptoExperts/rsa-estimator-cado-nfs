@@ -184,6 +184,10 @@ public:
 
     void print(FILE *) const;
 
+    /* the reading half of write_strategy_file_entry(): the chains of a
+     * strategy file, with the ECM parameters that bare names stand for */
+    static strategy_file read_file(std::vector<unsigned int> const & mfb, FILE *);
+
     /* Whether this book has anything for a tuple of cofactors of these
      * bit sizes: methods to try, or else sizes small enough that every
      * cofactor is known to be prime. The default strategy accepts every

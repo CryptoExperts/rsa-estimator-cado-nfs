@@ -650,15 +650,15 @@ cado_define_test(F9_fakereltest
 # bump the timeout. 60 seconds is generally ok for normal runs, but 60
 # times 8 for valgrind isn't.
 
-# Strategy files built from the trajectories of the default chain, and
-# what facul_all() finds with them
+# Strategy files built from the trajectories of the default chain, then
+# refined, and what facul_all() finds with them
 cado_define_test(F9_strategies_pipeline
     PROVIDE_TEMPORARY_WDIR
     SCRIPT
     ${CMAKE_CURRENT_SOURCE_DIR}/F9.strategies-pipeline.sh
     ${F9_roots}
     TARGET_DEPENDENCIES las cofactoring_trajectories
-        strategies_from_trajectories replay_cofactoring
+        strategies_from_trajectories replay_cofactoring refine_strategy_file
     FIXTURES_REQUIRED F9.fb
     TIMEOUT 120
 )
