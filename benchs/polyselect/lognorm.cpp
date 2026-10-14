@@ -10,22 +10,18 @@
 #include <cstdint>
 #include <cmath>
 
-#include "fmt/base.h"
-
 #include "mpz_poly.h"
 #include "polyselect_norms.hpp"
 #include "gmp_aux.h"
-#include "timing.h"
-#include "utils_cxx.hpp"
-#include "params.hpp"
 
-#include "../benchmark.hpp"
+#include "benchmark.hpp"
 
 struct lognorm_tester : public benchmark {
     parameter_with_default<std::string,
         "bench",
-        "which bench to run",
-        "l2_lognorm,l2_skewness,l2_combined_skewness2,l2_skew_lognorm"> tests;
+        "which bench to run "
+        "(l2_lognorm, l2_skewness, l2_combined_skewness2, l2_skew_lognorm)",
+        "l2_lognorm"> bench;
     parameter_with_default<int,
         "bits",
         "average coeff bits", "60"> bits;
@@ -38,7 +34,7 @@ struct lognorm_tester : public benchmark {
 
     static void configure(cxx_param_list & pl)
     {
-        decltype(tests)::configure(pl);
+        decltype(bench)::configure(pl);
         decltype(bits)::configure(pl);
         decltype(skewbits)::configure(pl);
         decltype(deg)::configure(pl);
@@ -46,13 +42,22 @@ struct lognorm_tester : public benchmark {
 
     explicit lognorm_tester(cxx_param_list & pl)
         : benchmark(pl)
-        , tests(pl)
+        , bench(pl)
         , bits(pl)
         , skewbits(pl)
         , deg(pl)
     {
         if (skewbits())
             pl.fail("skewbits != 0 is not yet implemented");
+
+        // FIXME Consider moving this upstream in param.hpp at some point
+        const std::array<std::string, 4> legal_benchs =
+            {"l2_lognorm",
+             "l2_skewness", "l2_combined_skewness2", "l2_skew_lognorm"};
+        if(std::find(legal_benchs.begin(), legal_benchs.end(), bench())
+           == legal_benchs.end()) {
+            pl.fail("Unknown benchmark '{}' requested", bench());
+        }
 
         prepare_batch(0);
     }
@@ -73,7 +78,7 @@ struct lognorm_tester : public benchmark {
     }
 
     std::string get_name() override {
-        return tests();
+        return bench();
     }
 
     template<typename T>
@@ -88,7 +93,7 @@ struct lognorm_tester : public benchmark {
 
 
     double do_batch() override {
-        auto const& s = tests();
+        auto const& s = bench();
         if (s == "l2_lognorm") {
             return do_test(
                 [&](const std::pair<cxx_mpz_poly, cxx_mpz_poly>& pair) {

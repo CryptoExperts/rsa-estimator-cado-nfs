@@ -17,7 +17,8 @@ struct bench_arithxx_params {
 
     parameter_with_default<std::string,
         "bench",
-        "which bench to run (mul, sqr, add+sub, dadd, div3, pow, 2pow, inv, gcd, isprime)",
+        "which bench to run"
+        "(mul, sqr, add+sub, dadd, div3, pow, 2pow, inv, gcd, isprime)",
         "mul"> bench;
     parameter_with_default<unsigned int,
         "bits",
@@ -26,7 +27,15 @@ struct bench_arithxx_params {
 
     bench_arithxx_params(cxx_param_list& pl)
     : bench(pl),
-      bits(pl) {}
+      bits(pl) {
+        const std::array<std::string, 10> legal_benchs =
+            {"mul", "sqr", "add+sub", "dadd", "div3", "pow", "2pow", "inv",
+             "gcd", "isprime"};
+        if(std::find(legal_benchs.begin(), legal_benchs.end(), bench())
+           == legal_benchs.end()) {
+            pl.fail("Unknown benchmark '{}' requested", bench());
+        }
+    }
 };
 
 template<typename layer>
