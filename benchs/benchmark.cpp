@@ -48,7 +48,10 @@ benchmark::parse_work_amount(cxx_param_list& pl) {
     if(!pl.parse("walltime", walltime) || !(walltime > 0.0) ) {
         if(!pl.parse("reps", nreps) || nreps == 0) {
             pl.fail("Benchmarks need either a target walltime or"
-                    " a number of repetitions");
+                        " a number of repetitions");
+            // This is unreachable, but in older revisions fail() was not
+            // declared [[noreturn]]
+            throw std::logic_error("Error: cxx_param_list::fail returned\n");
         } else {
             return nreps;
         }

@@ -3,8 +3,19 @@
 
 #include <variant>
 #include <gmp.h>
-#include "utils/params.hpp"
 #include "utils/gmp_aux.h"
+
+#if defined(__has_include)
+
+#if __has_include("utils/params.hpp")
+#include "utils/params.hpp"
+#else
+#include "utils/params.h"
+#endif
+
+#else
+#include "utils/params.h" // We're not using C++20, so we must be old
+#endif
 
 struct bench_stats {
     // These statistics are kept over the samples, each containing atom runs

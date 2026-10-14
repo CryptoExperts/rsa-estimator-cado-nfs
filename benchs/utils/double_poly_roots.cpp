@@ -10,15 +10,10 @@
 #include <cstdint>
 #include <cmath>
 
-#include "fmt/base.h"
-
 #include "mpz_poly.h"
 #include "polynomial.hpp"
 #include "double_poly.h"
 #include "gmp_aux.h"
-#include "timing.h"
-#include "utils_cxx.hpp"
-#include "params.hpp"
 
 #include "benchmark.hpp"
 

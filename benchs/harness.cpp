@@ -1,8 +1,6 @@
-#include "utils/params.hpp"
-#include "utils/cado_main.hpp"
-
 #include "benchmark.hpp"
 #include <iostream>
+#include <cstdlib>
 
 /*
     External benchmarks should define this:
@@ -31,5 +29,18 @@ int main_(int argc, const char** argv) {
 }
 
 int main(int argc, const char** argv) {
-	return cado::main_wrapper(main_, argc, argv);
+    // We avoid using cado_main.hpp, which is relatively recent.
+    try {
+	    return main_(argc, argv);
+    } catch (std::exception& e) {
+        fflush(stdout);
+        std::cout.flush();
+
+        std::string msg = e.what();
+        if (!msg.ends_with('\n'))
+            msg += '\n';
+
+        std::cerr << msg;
+        return EXIT_FAILURE;
+    }
 }
