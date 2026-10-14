@@ -21,7 +21,7 @@ struct double_poly_roots_tester : public benchmark {
     parameter_with_default<std::string,
         "bench",
         "which bench to run (eval, legacy_eval, positive_roots, legacy_positive_roots)",
-        "eval"> tests;
+        "eval"> bench;
     parameter_with_default<int,
         "bits",
         "average coeff bits", "60"> bits;
@@ -34,7 +34,7 @@ struct double_poly_roots_tester : public benchmark {
 
     static void configure(cxx_param_list & pl)
     {
-        decltype(tests)::configure(pl);
+        decltype(bench)::configure(pl);
         decltype(bits)::configure(pl);
         decltype(skewbits)::configure(pl);
         decltype(deg)::configure(pl);
@@ -43,13 +43,22 @@ struct double_poly_roots_tester : public benchmark {
 
     explicit double_poly_roots_tester(cxx_param_list & pl)
         : benchmark(pl)
-        , tests(pl)
+        , bench(pl)
         , bits(pl)
         , skewbits(pl)
         , deg(pl)
     {
         if (skewbits())
             pl.fail("skewbits != 0 is not yet implemented");
+
+        // FIXME Consider moving this upstream in param.hpp at some point
+        const std::array<std::string, 4> legal_benchs =
+            {"eval",
+             "legacy_eval", "positive_roots", "legacy_positive_roots"};
+        if(std::find(legal_benchs.begin(), legal_benchs.end(), bench())
+           == legal_benchs.end()) {
+            pl.fail("Unknown benchmark '{}' requested", bench());
+        }
 
         prepare_batch(0);
     }
@@ -79,12 +88,12 @@ struct double_poly_roots_tester : public benchmark {
 
 
     std::string get_name() override {
-        return tests();
+        return bench();
     }
 
 
     double do_batch() override {
-        auto const& s = tests();
+        auto const& s = bench();
         if (s == "positive_roots") {
             return do_test(s, [&](const cxx_mpz_poly& f) {
                    auto c = polynomial<double>(f).positive_roots();
