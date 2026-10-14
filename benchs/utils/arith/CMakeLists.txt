@@ -1,6 +1,6 @@
 #include_directories(${PROJECT_SOURCE_DIR}/utils/arith)
 
-add_executable(arith
+add_bench_executable(arith
     arith.cpp
     bench_arith_ul.cpp
     bench_arith_15ul.cpp
