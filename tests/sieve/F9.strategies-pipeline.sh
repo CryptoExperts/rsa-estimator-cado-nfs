@@ -61,7 +61,8 @@ fail() { echo "$*" >&2 ; exit 1 ; }
 grep -q "skipped 0 above mfb" replay.out || fail "pairs above mfb in the dump"
 
 ncells=$(cut -d' ' -f1,2 traj.txt | sort -u | wc -l)
-naccepted=$(wc -l < gen.cells)
+# gen.cells also has the cells that the sample has no pair of
+naccepted=$(awk '$5 > 0' gen.cells | wc -l)
 npredicted=$(wc -l < predicted)
 echo "$ncells cells, $naccepted accepted, $npredicted pairs predicted smooth"
 [ "$npredicted" -gt 0 ] || fail "no pair predicted smooth"

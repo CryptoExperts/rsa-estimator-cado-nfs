@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <fstream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -231,9 +232,9 @@ struct candidate {
     std::string path;       /* the sides of the methods, in order */
 };
 
-/* The candidates of one cell of n pairs that are on the upper convex
- * hull of (cost, relations), by increasing cost. */
-std::vector<candidate> cell_hull(double n, profile const & c0,
+/* The candidates of one cell that are on the upper convex hull of
+ * (cost, relations) per pair, by increasing cost. */
+std::vector<candidate> cell_hull(profile const & c0,
         profile const & c1, std::vector<double> const & T0,
         std::vector<double> const & T1, std::vector<int> const & g0,
         std::vector<int> const & g1)
@@ -256,11 +257,11 @@ std::vector<candidate> cell_hull(double n, profile const & c0,
                     double best = INFINITY;
                     char d = 0;
                     if (i < K0) {
-                        double const x = n * c0.unsplit[i] * alive1(j) * T0[i + 1] + V[(i + 1) * w + j];
+                        double const x = c0.unsplit[i] * alive1(j) * T0[i + 1] + V[(i + 1) * w + j];
                         if (x < best) { best = x; d = '0'; }
                     }
                     if (j < K1) {
-                        double const x = n * c1.unsplit[j] * alive0(i) * T1[j + 1] + V[i * w + j + 1];
+                        double const x = c1.unsplit[j] * alive0(i) * T1[j + 1] + V[i * w + j + 1];
                         if (x < best) { best = x; d = '1'; }
                     }
                     V[i * w + j] = best;
@@ -275,8 +276,8 @@ std::vector<candidate> cell_hull(double n, profile const & c0,
                 c.path.push_back(d);
                 if (d == '0') i++; else j++;
             }
-            c.succ = n * c0.done[K0] * c1.done[K1];
-            c.cost = V[0] + n * (c0.aux[K0] * alive1(K1) + c1.aux[K1] * alive0(K0));
+            c.succ = c0.done[K0] * c1.done[K1];
+            c.cost = V[0] + c0.aux[K0] * alive1(K1) + c1.aux[K1] * alive0(K0);
             cands.push_back(std::move(c));
         }
     }
@@ -359,12 +360,25 @@ static int main_(int argc, char const * argv[])
         make_profiles(traj, 1, Kmax),
     };
 
+    /* The choice in a cell does not depend on how many pairs it has, only
+     * on the profiles of its two sizes: so every pair of sizes seen on
+     * their sides gets one, also those that the sample has no pair of.
+     * The pairs of the sample weigh the cells in the search for s. */
     std::map<std::pair<unsigned int, unsigned int>, double> cells;
+    std::set<unsigned int> seen[2];
+    for (auto const & t: traj) {
+        seen[0].insert(t.r[0]);
+        seen[1].insert(t.r[1]);
+    }
+    for (auto const r0: seen[0])
+        for (auto const r1: seen[1])
+            cells[{r0, r1}] = 0;
     for (auto const & t: traj)
         cells[{t.r[0], t.r[1]}]++;
 
     std::vector<std::pair<std::pair<unsigned int, unsigned int>, std::vector<candidate>>> hulls;
-    for (auto const & [r, n]: cells) {
+    for (auto const & kv: cells) {
+        auto const & r = kv.first;
         unsigned int const rr[2] = { r.first, r.second };
         std::vector<int> g[2];
         std::vector<double> const * Ts[2];
@@ -380,7 +394,7 @@ static int main_(int argc, char const * argv[])
                 if (K >= 1 && K <= Kmax && K < int(Ts[s]->size()))
                     g[s].push_back(K);
         }
-        hulls.emplace_back(r, cell_hull(n, prof[0][rr[0]], prof[1][rr[1]],
+        hulls.emplace_back(r, cell_hull(prof[0][rr[0]], prof[1][rr[1]],
                     *Ts[0], *Ts[1], g[0], g[1]));
     }
 
@@ -393,8 +407,9 @@ static int main_(int argc, char const * argv[])
             size_t k = 0;
             while (k + 1 < H.size() && (H[k + 1].succ - H[k].succ) >= s * (H[k + 1].cost - H[k].cost))
                 k++;
-            Y += H[k].succ;
-            Tt += H[k].cost;
+            double const n = cells.at(r);
+            Y += n * H[k].succ;
+            Tt += n * H[k].cost;
             if (choice)
                 choice->push_back(k);
         }
@@ -435,7 +450,7 @@ static int main_(int argc, char const * argv[])
             double const n = cells[r];
             if (cs.is_open())
                 cs << fmt::format("{} {} {} {} {} {:.2f} {:.6f} {}\n",
-                        r.first, r.second, c.K0, c.K1, n, c.succ, c.cost,
+                        r.first, r.second, c.K0, c.K1, n, n * c.succ, n * c.cost,
                         c.path.empty() ? "-" : c.path);
             /* nothing to run: the cell is accepted all the same when
              * it is not in the file */
