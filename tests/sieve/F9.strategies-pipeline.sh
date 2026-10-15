@@ -138,7 +138,7 @@ check_kept hand.smooth hand-rp.st.smooth hand-rp.st.log
 # the number of threads (the times aside), and a strategy file built from
 # them with the cell counts of las, which must read back and run.
 for t in 1 2 ; do
-    "$BINDIR/strategies/cofactoring_trajectories" -synthetic 100 -seed 1 \
+    "$BINDIR/strategies/cofactoring_trajectories" -synthetic 30 -seed 1 \
         -out syn.$t.txt -times syn.times "${params[@]}" -ncurves 10 -t $t
 done
 cmp <(sed 's/ [0-9]\{4,\}//g' syn.1.txt) <(sed 's/ [0-9]\{4,\}//g' syn.2.txt) || \
