@@ -1,8 +1,8 @@
 # This file gives the exact contents of the distribution. If a directory is
-# are *NOT* recognized (by the fascist sanity check program).
 # mentioned (with a trailing slash), then all its children are included. Note
 # that the union of this file and its companion files.nodist must agree with
 # the list of files known to the SCM.  A further word of caution: wildcards
+# are *NOT* recognized (by the fascist sanity check program).
 .clang-format
 .clang-tidy
 .gitignore

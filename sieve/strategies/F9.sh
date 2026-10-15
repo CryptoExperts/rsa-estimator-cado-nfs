@@ -26,11 +26,11 @@ $CADO_BIN/sieve/strategies/survey_cofactoring_methods -fch -fch_in ecm-b12 -fch_
 $CADO_BIN/sieve/strategies/survey_cofactoring_methods -fch -fch_in ecm-m12 -fch_out ecm-m12_ch
 $CADO_BIN/sieve/strategies/survey_cofactoring_methods -fch -fch_in ecm-m16 -fch_out ecm-m16_ch
 
-$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in pm1_ch -p -t -lb 21 -out pm1_pt  &
-$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in pp1_ch -p -t -lb 21 -out pp1_pt  &
+$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in pm1_ch -p -t -lb 21 -out pm1_pt &
+$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in pp1_ch -p -t -lb 21 -out pp1_pt &
 $CADO_BIN/sieve/strategies/bench_cofactoring_methods -in ecm-b12_ch -p -t -lb 21 -out ecm-b12_pt
-$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in ecm-m12_ch -p -t -lb 21 -out ecm-m12_pt & 
-$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in ecm-m16_ch -p -t -lb 21 -out ecm-m16_pt  &
+$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in ecm-m12_ch -p -t -lb 21 -out ecm-m12_pt &
+$CADO_BIN/sieve/strategies/bench_cofactoring_methods -in ecm-m16_ch -p -t -lb 21 -out ecm-m16_pt &
 
 cat pm1_pt pp1_pt ecm-b12_pt ecm-m12_pt ecm-m16_pt > All_methods
 

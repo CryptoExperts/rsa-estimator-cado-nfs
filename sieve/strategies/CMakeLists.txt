@@ -20,7 +20,7 @@ target_link_libraries(survey_cofactoring_methods PRIVATE ${LIB_EXEC})
 add_executable(bench_cofactoring_methods bench_cofactoring_methods.cpp cofactoring_method_bench.cpp ${SRC_UTILS})
 target_link_libraries(bench_cofactoring_methods PRIVATE ${LIB_EXEC})
 
-add_executable(build_cofactoring_strategies 
+add_executable(build_cofactoring_strategies
   build_cofactoring_strategies.cpp
   build_strategies.cpp
   ${SRC_PATTERN_IO}
@@ -28,7 +28,7 @@ add_executable(build_cofactoring_strategies
 
 target_link_libraries(build_cofactoring_strategies PRIVATE ${LIB_EXEC})
 
-add_executable(choose_cofactoring_strategies 
+add_executable(choose_cofactoring_strategies
   choose_cofactoring_strategies.cpp
   select_best_strategies.cpp
   ${SRC_UTILS})

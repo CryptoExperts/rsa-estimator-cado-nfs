@@ -50,64 +50,64 @@ else
     BENCH="$cadodir/sieve/strategies/bench_cofactoring_methods -N 1000"
 fi
 
-for m in PM1 ECM-M12 ECM-M16 ECM-B12 PP1-27 PP1-65 ECM-TM12; do 
+for m in PM1 ECM-M12 ECM-M16 ECM-B12 PP1-27 PP1-65 ECM-TM12; do
     rm -f data_${m}_*
 done
 
 if ! [ "$CREATE_STRAT_FILE_TEST" ] ; then
     cat > gfm_params << EOF
-PM1      50   300   20  10  50   5 
-PM1      300  600   20  10  50   5 
-PM1      50   300   20  50  200  10 
-PM1      300  600   20  50  200  10 
-PM1      600  1000  20  10  50   5 
+PM1      50   300   20  10  50   5
+PM1      300  600   20  10  50   5
+PM1      50   300   20  50  200  10
+PM1      300  600   20  50  200  10
+PM1      600  1000  20  10  50   5
 PM1      600  1000  20  50  200  10
-ECM-M12  50   300   20  10  50   5 
-ECM-M12  300  600   20  10  50   5 
-ECM-M12  50   300   20  50  300  10 
-ECM-M12  300  600   20  50  300  10 
-ECM-M12  600  1500  20  10  50   5 
+ECM-M12  50   300   20  10  50   5
+ECM-M12  300  600   20  10  50   5
+ECM-M12  50   300   20  50  300  10
+ECM-M12  300  600   20  50  300  10
+ECM-M12  600  1500  20  10  50   5
 ECM-M12  600  1500  20  50  300  10
-ECM-M16  50   300   20  10  50   5 
-ECM-M16  300  600   20  10  50   5 
-ECM-M16  50   300   20  50  300  10 
-ECM-M16  300  600   20  50  300  10 
-ECM-M16  600  1500  20  10  50   5 
-ECM-M16  600  1500  20  50  300  10 
-ECM-B12  50   300   20  10  50   5 
-ECM-B12  300  600   20  10  50   5 
-ECM-B12  50   300   20  50  300  10 
-ECM-B12  300  600   20  50  300  10 
-ECM-B12  600  1500  20  10  50   5 
-ECM-B12  600  1500  20  50  300  10 
-PP1-27   50   300   20  10  50   5 
-PP1-27   300  600   20  10  50   5 
-PP1-27   50   300   20  50  200  10 
-PP1-27   300  600   20  50  200  10 
-PP1-27   600  1500  20  10  50   5 
-PP1-27   600  1500  20  50  200  10 
-PP1-65   50   300   20  10  50   5 
-PP1-65   300  600   20  10  50   5 
-PP1-65   50   300   20  50  200  10 
-PP1-65   300  600   20  50  200  10 
-PP1-65   600  1500  20  10  50   5 
+ECM-M16  50   300   20  10  50   5
+ECM-M16  300  600   20  10  50   5
+ECM-M16  50   300   20  50  300  10
+ECM-M16  300  600   20  50  300  10
+ECM-M16  600  1500  20  10  50   5
+ECM-M16  600  1500  20  50  300  10
+ECM-B12  50   300   20  10  50   5
+ECM-B12  300  600   20  10  50   5
+ECM-B12  50   300   20  50  300  10
+ECM-B12  300  600   20  50  300  10
+ECM-B12  600  1500  20  10  50   5
+ECM-B12  600  1500  20  50  300  10
+PP1-27   50   300   20  10  50   5
+PP1-27   300  600   20  10  50   5
+PP1-27   50   300   20  50  200  10
+PP1-27   300  600   20  50  200  10
+PP1-27   600  1500  20  10  50   5
+PP1-27   600  1500  20  50  200  10
+PP1-65   50   300   20  10  50   5
+PP1-65   300  600   20  10  50   5
+PP1-65   50   300   20  50  200  10
+PP1-65   300  600   20  50  200  10
+PP1-65   600  1500  20  10  50   5
 PP1-65   600  1500  20  50  200  10
-ECM-TM12 50   300   20  10  50   5 
-ECM-TM12 300  600   20  10  50   5 
-ECM-TM12 50   300   20  50  300  10 
-ECM-TM12 300  600   20  50  300  10 
-ECM-TM12 600  1500  20  10  50   5 
+ECM-TM12 50   300   20  10  50   5
+ECM-TM12 300  600   20  10  50   5
+ECM-TM12 50   300   20  50  300  10
+ECM-TM12 300  600   20  50  300  10
+ECM-TM12 600  1500  20  10  50   5
 ECM-TM12 600  1500  20  50  300  10
 EOF
 else
     cat > gfm_params << EOF
-PM1      50   150   50  10  30   10 
-ECM-M12  50   150   50  10  30   10 
-ECM-M16  50   150   50  10  30   10 
-ECM-B12  50   150   50  10  30   10 
-PP1-27   50   150   50  10  30   10 
-PP1-65   50   150   50  10  30   10 
-ECM-TM12 50   150   50  10  30   10 
+PM1      50   150   50  10  30   10
+ECM-M12  50   150   50  10  30   10
+ECM-M16  50   150   50  10  30   10
+ECM-B12  50   150   50  10  30   10
+PP1-27   50   150   50  10  30   10
+PP1-65   50   150   50  10  30   10
+ECM-TM12 50   150   50  10  30   10
 EOF
 fi
 
@@ -145,13 +145,13 @@ $SURVEY -fch -fch_in data_ECM_M16 -fch_out data_ECM_M16_ch
 $SURVEY -fch -fch_in data_ECM_B12 -fch_out data_ECM_B12_ch
 $SURVEY -fch -fch_in data_ECM_TM12 -fch_out data_ECM_TM12_ch
 
-# for m in PM1 ECM-M12 ECM-M16 ECM-B12 PP1-27 PP1-65; do 
+# for m in PM1 ECM-M12 ECM-M16 ECM-B12 PP1-27 PP1-65; do
 #     rm -f data_${m}_*
 # done
 
 echo "######## Second selection of methods, full bench"
 echo "######## This might take some time, be patient..."
-for XXX in PP1_27 PM1 PP1_65 ECM_M12 ECM_M16 ECM_B12 ECM_TM12; do 
+for XXX in PP1_27 PM1 PP1_65 ECM_M12 ECM_M16 ECM_B12 ECM_TM12; do
     echo "# $XXX"
     seed_counter=$((seed_counter+1))
     cmd="$BENCH -in data_${XXX}_ch -p -t -lb $fbb -seed $((CREATE_STRAT_FILE_SEED+seed_counter)) -out data_${XXX}_pt"
@@ -163,7 +163,7 @@ cat data_PP1_65_pt data_PP1_27_pt > data_PP1_pt
 cat data_ECM_M12_pt data_ECM_B12_pt > data_ECM_RC_pt
 
 # Filtering (???)
-for XXX in PP1 PM1 ECM_M16 ECM_RC ECM_TM12; do 
+for XXX in PP1 PM1 ECM_M16 ECM_RC ECM_TM12; do
     $BENCH -f 10 -in data_${XXX}_pt -lb $fbb -out ${XXX}
 done
 cat PP1 PM1 ECM_M16 ECM_RC ECM_TM12 > All_methods

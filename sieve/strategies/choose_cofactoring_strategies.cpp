@@ -68,7 +68,7 @@ static int main_(int argc, char const * argv[])
     printf("time_C = %lf seconds!\n", time_C);
     //convert the time in micro-s. because all previous binaries
     //compute their times in micro-s.
-    time_C *= 1000000;		//s-->ms 
+    time_C *= 1000000;		//s-->ms
 
     auto const pathname_C = pl.parse_mandatory<std::string>("dist");
     auto const pathname_st = pl.parse_mandatory<std::string>("st");

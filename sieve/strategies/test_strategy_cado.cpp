@@ -432,7 +432,7 @@ gen_strat_r0_r1_ileav_st(cofactoring_strategy * strat_r0, cofactoring_strategy *
     return st;
 }
 
-static cofactoring_strategy_list 
+static cofactoring_strategy_list
 gen_strat_r0_r1_ileav(cofactoring_strategy_list const & strat_r0,
                       cofactoring_strategy_list const & strat_r1,
                       std::array<factorization_pattern_list, 2> const & init_tab,
@@ -565,7 +565,7 @@ static MAYBE_UNUSED strategy_matrix  generate_matrix_cado_ileav(
 }
 #endif /* COMPILE_DEAD_CODE */
 
-static strategy_matrix 
+static strategy_matrix
 generate_matrix_ileav(std::string const & pattern_dir,
                       std::string const & name_directory_str, unsigned long lim0,
                       unsigned int lpb0, unsigned int mfb0, unsigned long lim1,

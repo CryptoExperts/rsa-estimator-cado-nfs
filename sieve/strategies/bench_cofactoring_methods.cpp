@@ -56,7 +56,7 @@ static int main_(int argc, char const * argv[])
     //default values
     int len_p_min = -1; //default_value
     int final_nb_fm = -1; //default value
-    
+
     int const opt_proba = pl.parse<int>("-p");
     int const opt_time = pl.parse<int>("-t");
     pl.parse("lb", len_p_min);
