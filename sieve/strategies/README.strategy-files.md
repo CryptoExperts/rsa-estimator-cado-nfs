@@ -6,6 +6,10 @@ side, in which order. This file says how to write one and how to tell
 whether it is better than what you had. The rest of this directory (see
 README) is a generator; nothing below requires it.
 
+**TL;DR**: the commands that train a strategy file for a parameter set,
+and what they gave on RSA-240, are in
+[section 8](#8-tldr-train-a-strategy-for-a-parameter-set).
+
 ## 1. The format
 
     # comments anywhere; brackets and parentheses are optional,
@@ -139,3 +143,92 @@ with `scripts/estimate_matsize/estimate_matsize.sh` on the same q range.
 On RSA-240, three large primes on side 0 with a generated file gave 3%
 more relations and a 1.65% smaller matrix. On DLP-240, `-batchmfb1 105`
 gave 22% more relations and a matrix 31% larger at equal relation count.
+
+## 8. TL;DR: train a strategy for a parameter set
+
+The whole sequence, on the two-sided part of the RSA-240 record (q in
+[0.8e9, 2.1e9]), with three large primes on side 0 for the trained
+strategy (`WIDE`). `$DATA` is a directory containing (at least) two
+files, which are `rsa240.poly` and `rsa240.fb1.zst`, from the RSA-240
+README of the cado-nfs records repository; `$CADO` is a directory with a
+cado-nfs checkout (so that
+`$CADO/sieve/strategies/README.strategy-files.md` is the file you're
+currently reading). The result is put in a subdirectory of the current
+directory called `strat.<something random>/`
+
+    eval `cd $CADO ; make show`
+    # if rsa240.fb1.zst is missing
+    # fb_args=(-poly $DATA/rsa240.poly -side 1 -lim 21e8 -maxbits 16)
+    # $build_tree/sieve/makefb "${fb_args[@]}" -t 16 -out $DATA/rsa240.fb1.zst
+    LAS=(-poly $DATA/rsa240.poly
+         -fb1 $DATA/rsa240.fb1.zst
+         -fbc /tmp/rsa240.fbc
+         -lim0 18e8 -lpb0 36 -mfb0 72  -lambda0 2.2
+         -lim1 21e8 -lpb1 37 -mfb1 111 -lambda1 3.2
+         -q0 8e8 -q1 2.1e9 -sqside 1
+         -A 32 -adjust-strategy 2
+         -bkmult 1,1l:1.15,1s:1.4,2s:1.1
+         -bkthresh1 90000000
+         -t auto)
+    WIDE=(-mfb0 108 -lambda0 3.0)
+    SIZES=(-lim0 18e8 -lim1 21e8 -lpb0 36 -lpb1 37 -mfb0 108 -mfb1 111)
+
+    RES=$(mktemp -d strat.XXXXXXXXX)
+    # 1. calibration: every cell accepted, one cheap method per side
+    for r0 in $(seq 0 108) ; do for r1 in $(seq 0 111) ; do
+        echo "[r0=$r0, r1=$r1] [S0: PM1, 30, 100] [S1: PM1, 30, 100]"
+    done ; done > $RES/all.st
+    $build_tree/sieve/las "${LAS[@]}" "${WIDE[@]}" -random-sample 64 -seed 1 \
+        -file-cofact $RES/all.st   \
+        -dump-cofactors $RES/cal.dump  \
+        -out $RES/cal-dump.out
+    $build_tree/sieve/las "${LAS[@]}" "${WIDE[@]}" -random-sample 64 -seed 1 \
+        -file-cofact $RES/all.st   \
+        -T  \
+        -out $RES/cal.out
+    # C0: total cpu time minus the last term of "factor (... + ... + X)"
+    C0=$(perl -ne '/^# Total cpu time ([\d\.]+)s.*factor [\d\.]* \([\d\.\+]+ \+ ([\d\.]+)\)/ && print $1 - $2, "\n";' $RES/cal.out)
+    # 2. what the default chain does on each side of each pair
+    $build_tree/sieve/strategies/cofactoring_trajectories   \
+        -in $RES/cal.dump  \
+        -out $RES/traj \
+        -times $RES/times \
+        "${SIZES[@]}"   \
+        -ncurves 40 -t $(nproc)
+    # 3. per cell, prefixes of the default chain and their interleaving
+    $build_tree/sieve/strategies/strategies_from_trajectories   \
+        -traj $RES/traj    \
+        -times $RES/times  \
+        -C0 $C0 \
+        -out $RES/gen.st
+    # 4. side order per cell, then pruning
+    $build_tree/sieve/strategies/refine_strategy_file   \
+        -in $RES/cal.dump  \
+        "${SIZES[@]}"   \
+        -file-cofact $RES/gen.st \
+        -out $RES/final.st \
+        -reorder -prune 1.4 -C0 $C0 -t $(nproc)
+    # 5. other special-q, against the default strategy
+    $build_tree/sieve/las "${LAS[@]}" -random-sample 256 -seed 2 -T -out $RES/default.out
+    $build_tree/sieve/las "${LAS[@]}" "${WIDE[@]}" -random-sample 256 -seed 2 -T \
+        -file-cofact $RES/final.st -out $RES/final.out
+    grep -c '^[^#]' $RES/default.out $RES/final.out
+    grep '^# Total cpu time' $RES/default.out $RES/final.out
+
+On one 64-thread Xeon Gold 6130 node: calibration 7 minutes (6.4M
+pairs, 544 MB), steps 2 to 4 11 minutes, evaluation 13 minutes per run.
+The two changes, the strategy file and the wider box, separated (same
+node, same 256 special-q):
+
+| box | strategy | relations | cpu-s | relations per kcpu-s | cofactorization cpu-s |
+|---|---|---|---|---|---|
+| record | default | 14369 | 50183 | 286.3 | 3622 |
+| record | trained for the record box | 14107 | 47869 | 294.7 (+2.9%) | 1643 |
+| `WIDE` | default | 15900 | 109518 | 145.2 (-49%) | 60571 |
+| `WIDE` | trained for `WIDE` | 15053 | 48457 | 310.6 (+8.5%) | 1958 |
+
+The wider box only pays with a strategy that picks its cells: the
+trained file keeps 95% of the relations that the wider box can find, for
+44% of its cpu time. Step 4 adds nothing to a generated file (its cells
+are chosen by the same rule, its interleaving is already the cheapest);
+it matters for translated or hand-written files.
