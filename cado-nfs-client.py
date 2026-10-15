@@ -1021,6 +1021,9 @@ class WorkunitProcessor(object):
 
     def get_answer(self):
         assert self._answer is not None
+        # a failed upload attempt may have consumed the file objects
+        for f in self._answer['files'].values():
+            f.seek(0)
         return self._answer
 # }}}
 

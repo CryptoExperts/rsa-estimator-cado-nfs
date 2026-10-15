@@ -32,6 +32,14 @@ cado_define_test(test_python_wudb_cmdline
     TIMEOUT 60
 )
 
+cado_define_test(test_python_client_upload_retry
+    PROVIDE_TEMPORARY_WDIR
+    PROGRAM
+    python3 ${CMAKE_CURRENT_SOURCE_DIR}/test_client_upload_retry.py
+    ${CADO_NFS_BINARY_DIR}/cado-nfs-client.py
+    TIMEOUT 60
+)
+
 if(DEFINED ENV{CHECKS_EXPENSIVE})
     cado_define_test(test_python_stress_test
         PROVIDE_TEMPORARY_WDIR
