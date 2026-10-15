@@ -1,7 +1,4 @@
-# This is a buggy strategy file
-define blah
-    [S0:PP1-27, 150, 4000]
-r0=10,r1=20
-    use blah
-r0=12,r1=20
-    use foo
+# This is a buggy strategy file: an undefined fragment
+blah = { PP1-27 150 4000 }
+10 20: { blah }
+12 20: { foo }

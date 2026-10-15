@@ -1,120 +1,66 @@
 #include "cado.h" // IWYU pragma: keep
 
-#include <cmath>
-
 #include <algorithm>
+#include <tuple>
 
 #include "convex_hull.hpp"
-#include "point.hpp"
-#include "tab_point.hpp"
 
-/*
-  The following model begin from the most left point and finish by the
-  most right point.
-*/
-
-static int cmp_double(double a, double b)
+/* Which way the path o -> a -> b turns: positive counter-clockwise,
+ * negative clockwise, zero when the three points are collinear.
+ *
+ * This is the only geometric decision the hull makes, and it is one
+ * subtraction and one multiplication per coordinate. In particular it
+ * needs no scaling of x against y: multiplying every y by some s > 0
+ * multiplies the result by s and cannot change its sign, so the hull of
+ * a set of (probability, time) points does not depend on how the two
+ * are made commensurate. */
+static double turn(point const & o, point const & a, point const & b)
 {
-    double diff = a - b;
-    double precision = 1e-10;
-
-    if (diff < precision && diff > -1 * precision)
-        return 0;
-    else if (diff < precision)
-        return -1;
-    else
-        return 1;
-}
-
-static double CST_MUL = 1;
-
-// we suppose that the coordinates of p2 are highter than those of p1
-static double compute_angle(point const & p1, point const & p2)
-{
-    double op = p2.y - p1.y;
-    double adj = (p2.x - p1.x) * CST_MUL;
-
-    if (adj == 0) {
-        if (op > 0)
-            return 90;
-        else
-            return 360;
-    } else if (op == 0) {
-        if (adj > 0)
-            return 0;
-        else
-            return 180;
-    }
-    return atan(op / adj);
-}
-
-// return index of the new point of convex hull
-int select_next_point(tabular_point const & t, point const & pt)
-{
-    int res = -1;
-    double angle_min = 90;
-    double angle;
-
-    for (int i = 0; i < (int)t.size(); i++) {
-        auto const & elem = t[i];
-        if (cmp_double(pt.x, elem.x) == -1) {
-            angle = compute_angle(pt, elem);
-            if (angle < angle_min) {
-                angle_min = angle;
-                res = i;
-            }
-        }
-    }
-    return res;
-}
-
-/* return the index of the leftmost point, or -1 if t is empty */
-int search_init_point(tabular_point const & t)
-{
-    if (t.empty())
-        return -1;
-    int res = 0;
-    point pt_min = t[0];
-    for (int i = 0; i < (int)t.size(); i++) {
-        auto const & elem = t[i];
-        if (cmp_double(pt_min.x, elem.x) > 0 ||
-            (cmp_double(pt_min.x, elem.x) == 0 &&
-             cmp_double(pt_min.y, elem.y) > 0)) {
-            res = i;
-            pt_min = elem;
-        }
-    }
-    return res;
+    return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 }
 
 tabular_point convex_hull(tabular_point const & t)
 {
-    /* the convex hull of the empty set is the empty set. Returning
-     * early also avoids the meaningless scaling computation below. */
+    /* the convex hull of the empty set is the empty set */
     if (t.empty())
         return {};
 
-    double minx = INFINITY;
-    double maxx = 0;
-    double miny = INFINITY;
-    double maxy = 0;
-    for (auto const & p: t) {
-        minx = std::min(minx, p.x);
-        miny = std::min(miny, p.y);
-        maxx = std::max(maxx, p.x);
-        maxy = std::max(maxy, p.y);
-    }
-    double scaley = log(maxy - miny) / log(10);
-    double scalex = log(maxx - minx) / log(10);
-    // to keep in the same scale between x and y!
-    CST_MUL = pow(10, scaley - scalex);
+    /* Andrew's monotone chain, lower half only. */
+    tabular_point sorted = t;
+    std::ranges::sort(sorted, [](point const & a, point const & b) {
+        /* by x, then by y, then by index, so that the result does not
+         * depend on the order the points were collected in */
+        return std::forward_as_tuple(a.x, a.y, a.number) <
+               std::forward_as_tuple(b.x, b.y, b.number);
+    });
 
-    tabular_point convex_hull;
-    int index = search_init_point(t);
-    while (index != -1) {
-        convex_hull.push_back(t[index]);
-        index = select_next_point(t, t[index]);
+    /* Two points whose x agree to within this are the same trade-off.
+     * The tolerance is not cosmetic: the same strategies reach this
+     * function both in memory and read back from a file that stores six
+     * decimals, and mirror-image strategies cost the same to the last
+     * bit or two, so without it the two routes disagree on which points
+     * exist at all. It is inherited, along with its value. */
+    constexpr double precision = 1e-10;
+
+    tabular_point hull;
+    for (auto const & p: sorted) {
+        /* Of several points sharing an x, only the lowest can be on the
+         * lower hull, and it is the one we have just seen. */
+        if (!hull.empty() && p.x - hull.back().x < precision)
+            continue;
+        /* Drop the last point of the chain while it does not turn
+         * strictly upwards, which leaves the vertices of the hull and
+         * nothing else. A point sitting exactly on an edge is dropped
+         * rather than kept: whether it is on the edge or a hair above it
+         * is decided by the last bits of a cross product, so keeping it
+         * would make the answer depend on rounding that the callers
+         * cannot control -- the same strategies reach this code by two
+         * routes, one of which has been through a file that stores six
+         * decimals. */
+        while (hull.size() >= 2 && turn(hull[hull.size() - 2], hull.back(), p) <= 0)
+            hull.pop_back();
+        hull.push_back(p);
     }
 
-    return convex_hull;
+    return hull;
 }

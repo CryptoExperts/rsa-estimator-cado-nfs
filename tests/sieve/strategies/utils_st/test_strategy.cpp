@@ -1,183 +1,152 @@
 #include "cado.h" // IWYU pragma: keep
-#include <cstdio>
+
 #include <cstdlib>
-#include "fm.hpp"            // for fm_set_method, fm_set_proba, fm_set_time
-#include "strategy.hpp"      // for strategy_t, strategy_add_fm, strategy_free
-#include "tab_fm.hpp"        // for tabular_fm_get_fm, tabular_fm_t
-#include "tab_strategy.hpp"
-#include "macros.h"
 
-//test equality between two fm!
-static int fm_are_equals (fm_t const * t1, fm_t const * t2){
-    //test just method because fscan and fprint strategy don't take in
-    //consideration the probabilities and the time for each factoring
-    //method.
-    unsigned int len_met1 = fm_get_len_method (t1);
-    unsigned int len_met2 = fm_get_len_method (t2);
-    if (len_met2 != len_met1)
-	return 0;
-    unsigned long const * tab_t1 = fm_get_method (t1);
-    unsigned long const * tab_t2 = fm_get_method (t2);
-    for (unsigned int i = 0; i < len_met1; i++)
-	if (tab_t1[i] != tab_t2[i])
-	    return 0;
-    return 1;
-}
+#include <sstream>
+#include <string>
+#include <vector>
 
+#include "fmt/base.h"
 
-//test equality between two tab_fm!
-static int tab_fm_are_equals (tabular_fm_t const * t1, tabular_fm_t const * t2){
-    const unsigned int len1 = t1->size;
-    const unsigned int len2 = t2->size;
-    if (len1 != len2)
-	return 0;
-    
-    for (unsigned int i = 0; i < len1; i++)
-	if (!fm_are_equals (tabular_fm_get_fm (t1, i),
-			    tabular_fm_get_fm (t2, i)))
-	    return 0;
-    return 1;
-}
-//test equality between two strategies!
-static int strategies_are_equals (strategy_t const * t1, strategy_t const * t2)
+#include "cofactoring_method.hpp"
+#include "cofactoring_strategy.hpp"
+
+static cofactoring_method make(unsigned long method, unsigned long curve,
+                             unsigned long B1, unsigned long B2)
 {
-    //equality between two tab_fm
-    if ( !tab_fm_are_equals (strategy_get_tab_fm (t1),
-			     strategy_get_tab_fm (t2)))
-	return 0;
-
-    //equality probab. and time
-    const double p1 = strategy_get_proba (t1);
-    const double p2 = strategy_get_proba (t2);
-    const double prec = 0.0001;
-    if (p1-p2 > prec || p2-p1 > prec)
-	return 0;
-    return 1;
+    cofactoring_method fm = cofactoring_method::from_fields(method, curve, B1, B2);
+    fm.len_p_min = 20;
+    fm.proba = {0.5};
+    fm.time = {1, 2, 3, 4};
+    return fm;
 }
 
-//test equality between two tabular_strategy_t!
-static int tabular_strategies_are_equals (tabular_strategy_t const * t1,
-				   tabular_strategy_t const * t2)
+/* The file format keeps only the method, the curve, the bounds and the
+ * side, so that is all a round trip can preserve. */
+static bool same_chain(cofactoring_strategy const & a,
+                       cofactoring_strategy const & b)
 {
-    //equality between two tab_strategy
-    const unsigned int len1 = t1->size;
-    const unsigned int len2 = t2->size;
-    if (len1 != len2)
-	return 0;
-    for (unsigned int i = 0; i < len1; i++)
-	{
-	    if (!strategies_are_equals (t1->tab[i], t2->tab[i]))
-		return 0;
-	}
-    return 1;
+    if (a.steps.size() != b.steps.size())
+        return false;
+    for (size_t i = 0; i < a.steps.size(); i++) {
+        if (!a.steps[i].method.same_method_as(b.steps[i].method))
+            return false;
+        if (a.steps[i].side != b.steps[i].side)
+            return false;
+    }
+    return true;
 }
-
 
 int main()
 {
-    //test strategy
-    strategy_t* t1 = strategy_create ();
-    fm_t* elem = fm_create ();
-    unsigned long value[4] = {1,2,3,4};
-    double p = 0.5;
-    double a = 2;
-    fm_set_method (elem, value,4);
-    fm_set_proba (elem, &p, 1,0);
-    fm_set_time (elem, &a, 1);
-    strategy_add_fm (t1, elem);
+    int rc = EXIT_SUCCESS;
+    auto fail = [&rc](std::string const & what) {
+        fmt::print(stderr, "error: {}\n", what);
+        rc = EXIT_FAILURE;
+    };
 
-    p = 0.5;
-    a = 21;
-    fm_set_method (elem, value,4);
-    fm_set_proba (elem, &p, 1,0);
-    fm_set_time (elem, &a, 1);
-    strategy_add_fm (t1, elem);
+    /* a step added without a side sits on side 0 */
+    {
+        cofactoring_strategy s;
+        s.add(make(PM1_METHOD, 0, 315, 2205));
+        s.add(make(EC_METHOD, MONTY12, 105, 3255), 1);
+        if (s.steps[0].side != 0)
+            fail("a step added without a side did not default to side 0");
+        if (s.steps[1].side != 1)
+            fail("the side of a step came back wrong");
+    }
 
-    unsigned long value2[6] = {1,0,10,103};
-    p = 0.7;
-    a = 221;
-    fm_set_method (elem, value2,4);
-    fm_set_proba (elem, &p, 1,0);
-    fm_set_time (elem, &a, 1);
+    /* a step converts to what las ends up holding */
+    {
+        cofactoring_strategy s;
+        s.add(make(EC_METHOD, MONTY12, 105, 3255), 1);
+        auto const p = s.steps[0].parameters();
+        if (p.side != 1 || p.method != EC_METHOD || p.B1 != 105 ||
+            p.B2 != 3255 || p.parameterization != MONTY12)
+            fail("step::parameters() lost something on the way");
+    }
 
-    strategy_add_fm (t1, elem);
-    strategy_set_proba(t1, 0.5);
-    strategy_set_time(t1, 23.458);
+    /* round trip through the stream operators */
+    {
+        cofactoring_strategy_list t;
 
-    //test strategy_copy()
-    strategy_t* t2 = strategy_copy(t1);
+        cofactoring_strategy s1;
+        s1.add(make(PM1_METHOD, 0, 315, 2205), 0);
+        s1.add(make(EC_METHOD, MONTY12, 105, 3255), 1);
+        s1.proba = 0.75;
+        s1.time = 123.5;
+        t.push_back(s1);
 
-    //t1 equal to t2
-    if (strategies_are_equals (t1, t2) != 1)
-	{
-	    fprintf (stderr, "error with the test(1)!!!\n");
-	    return EXIT_FAILURE;
-	}
-    strategy_set_proba(t2, 0.6);
-    if (strategies_are_equals (t1, t2) != 0)
-	{
-	    fprintf (stderr, "error with the test(2)!!!\n");
-	    return EXIT_FAILURE;
-	}
+        cofactoring_strategy s2;
+        s2.add(make(EC_METHOD, MONTY16, 0, 0), 1);
+        s2.proba = 0;
+        s2.time = 0;
+        t.push_back(s2);
 
-    //test side
-    strategy_add_fm_side(t2, elem, 1);
-    if (t2->side[t2->len_side-1]!=1)
-	{
-	    fprintf (stderr, "error with the test(3)!!!\n");
-	    return EXIT_FAILURE;
-	}
+        std::ostringstream os;
+        os << t;
 
-    //Test tabular_strategy
-    //add t and t2 in tab
-    tabular_strategy_t *tab = tabular_strategy_create();
-    tabular_strategy_add_strategy (tab, t1);
-    if(strategies_are_equals (t1, tab->tab[0]) != 1)
-	{
-	    fprintf (stderr, "error with the test(4)!!!\n");
-	    return EXIT_FAILURE;
-	}
+        cofactoring_strategy_list back;
+        std::istringstream is(os.str());
+        if (!(is >> back))
+            fail("could not read back what we just wrote");
+        if (back.size() != t.size()) {
+            fail("the round trip changed the number of strategies");
+        } else {
+            for (size_t i = 0; i < t.size(); i++) {
+                if (!same_chain(t[i], back[i]))
+                    fail("the round trip changed a chain of methods");
+                /* Probability is written with ten decimals, time with
+                 * six; both of these survive exactly. */
+                if (back[i].proba != t[i].proba)
+                    fail("the round trip changed a probability");
+                if (back[i].time != t[i].time)
+                    fail("the round trip changed a time");
+            }
+        }
+    }
 
-    tabular_strategy_add_strategy (tab, t2);
-    if (strategies_are_equals (t1, tab->tab[1]) != 0)
-	{
-	    fprintf (stderr, "error with the test(5)!!!\n");
-	    return EXIT_FAILURE;
-	}
+    /* comments are skipped, so that a file with the section labels that
+     * the pinned test fixtures carry is still valid input */
+    {
+        std::istringstream is("# strategies1024_21\n"
+                              "PM1 0 0 0\n"
+                              "Probability: 0.0000000000\n"
+                              "Time: 0.000000\n"
+                              "# strategies1024_22\n"
+                              "PM1 100 1000 0\n"
+                              "Probability: 0.5000000000\n"
+                              "Time: 1.000000\n");
+        cofactoring_strategy_list t;
+        if (!(is >> t) || t.size() != 2)
+            fail("a commented, labelled strategy file did not parse");
+    }
 
-    //test print and scan
+    /* likewise, a strategy file in the old numeric format is refused */
+    {
+        std::istringstream is("1 2 100 1000 0\n"
+                              "Probability: 0.5000000000\n"
+                              "Time: 1.000000\n");
+        cofactoring_strategy_list t;
+        if (is >> t)
+            fail("a strategy file in the old numeric format was accepted");
+    }
 
-    // coverity complains about insecure temp files. For tests, I don't
-    // think it's a problem, really.
-    // coverity[secure_temp]
-    FILE* file = tmpfile();
-    DIE_ERRNO_DIAG(file == nullptr, "tmpfile(%s)", "");
-    const int errf = (tabular_strategy_fprint (file, tab) == -1);
-    if (errf)
-	{
-            fprintf (stderr, "write error on temp file\n");
-	    exit (EXIT_FAILURE);
-	}
-    fseek(file, 0, SEEK_SET);
-    tabular_strategy_t* tab2 = tabular_strategy_fscan (file);
-    if (tab2 == nullptr)
-	{
-            fprintf (stderr, "read error on temp file\n");
-	    exit (EXIT_FAILURE);
-	}
-    fclose (file);
+    /* malformed input fails the stream rather than killing the process */
+    {
+        std::istringstream is("PM1 315 2205 0\nProbability: oops\n");
+        cofactoring_strategy_list t;
+        if (is >> t)
+            fail("a malformed cofactoring_strategy was accepted");
+    }
 
-    if (tabular_strategies_are_equals (tab2, tab) != 1)
-	{
-	    fprintf (stderr, "error with the test(6)!!!\n");
-	    return EXIT_FAILURE;
-	}
-    //free 
-    fm_free (elem);
-    strategy_free (t1);
-    strategy_free (t2);
-    tabular_strategy_free (tab);
-    tabular_strategy_free (tab2);
-    return EXIT_SUCCESS;
+    /* an empty input is an empty table, not a failure */
+    {
+        std::istringstream is("");
+        cofactoring_strategy_list t;
+        if (!(is >> t) || !t.empty())
+            fail("an empty input was not read as an empty table");
+    }
+
+    return rc;
 }
-

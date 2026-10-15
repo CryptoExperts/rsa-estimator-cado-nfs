@@ -1,27 +1,8 @@
-# This is an example strategy file for testing with one side
+# An example strategy file for testing with one side.
 
-r0=10]
-    [S0:PM1,200,2000
+a = { ECM-B12 50 5000 }
+A = { PP1-65 150 4500 a a a }
 
-define 0a [S0:ECM-B12,50,5000]
-define 0b [S0:ECM-B12,50,5000]
-define 0c S0: ECM-B12, 50, 5000
-
-define 0A [S0:PP1-65,150,4500]  use 0a use 0a use 0a
-define 0B S0:PP1-65,150,4500    use 0a use 0b
-define 0C S0: PP1-65, 150, 4500 use 0c use 0b
-
-[r0=1] : (p = 1.000000, t = 13.149463)
-    use 0A
-[r0=1 ] # comment at end of line
-    use 0B
-[r0=1  
-    use 0C
-[r0=2]
-        S0:ECM-B12,200,2000
-        S0:ECM-B12(12345),200,2000
-        S0:ECM-B12(6789),200,2000
-        S0:ECM-M12,200,2000
-        S0:ECM-M12(12345),200,2000
-        S0:ECM-M16,200,2000
-        S0:ECM-TM12(12345),200,2000
+10: { PM1 200 2000 }
+1: { A }
+2-4: { A[1:] ECM-TM12(12345) 200 2000 }

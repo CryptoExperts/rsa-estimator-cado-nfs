@@ -1,4 +1,2 @@
-# This is a buggy strategy file
-define blah
-    [S0:PP1-27, 150, 4000]
-    mojibake
+# This is a buggy strategy file: neither a method nor a fragment
+blah = { PP1-27 150 4000 mojibake }

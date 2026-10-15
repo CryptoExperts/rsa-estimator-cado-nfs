@@ -81,6 +81,13 @@ struct facul_method {
 
     struct parameters_with_side : public parameters {
         int side;
+        /* If no factor has been found on this side once
+         * this method has run, give up on the pair, as is_last does at
+         * the end of a side's chain. The methods after this one are only
+         * used on the composites that remain after a split (facul_aux).
+         * A strategy file sets it with the pseudo-method "STOP" right
+         * after the method. */
+        bool stop_unsplit = false;
         parameters_with_side() = default;
         parameters_with_side(parameters_with_side const &) = default;
         parameters_with_side& operator=(parameters_with_side const &) = default;
@@ -98,9 +105,9 @@ struct facul_method {
         {}
         bool operator<(parameters_with_side const & a) const {
                 return
-                    std::forward_as_tuple(side, (parameters const&) *this)
+                    std::forward_as_tuple(side, stop_unsplit, (parameters const&) *this)
                     <
-                    std::forward_as_tuple(a.side, (parameters const&) a);
+                    std::forward_as_tuple(a.side, a.stop_unsplit, (parameters const&) a);
         }
     };
 
@@ -130,6 +137,7 @@ struct facul_method_side {
     int side;           /* To know on which side this method will be applied */
     bool is_last = false;        /* To know if this method is the last on its side
                            (used when you chain methods).  */
+    bool stop_unsplit = false;   /* see facul_method::parameters_with_side */
     static void fix_is_last(std::vector<facul_method_side>& v);
 
     facul_method_side(facul_method const * method, int side)

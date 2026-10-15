@@ -226,6 +226,7 @@ struct process_bucket_region_run {/*{{{*/
     void purge_buckets(int side, survivors_t const & survivors);
     void resieve(int side);
     void cofactoring_sync (survivors_t & survivors2);
+    void filter_survivors_by_region(survivors_t & survivors);
     void operator()();
 };
 /*}}}*/
@@ -585,6 +586,38 @@ void process_bucket_region_run::resieve(int side)/*{{{*/
     sides[side].primes.sort();
 }/*}}}*/
 
+
+/* Drop the survivors whose cofactor sizes, as the sieve estimates them,
+ * cannot be near any pair of sizes that the strategy accepts. They are
+ * also unmarked in the sieve array, so that purge_buckets() and
+ * resieve() skip them as well. */
+void process_bucket_region_run::filter_survivors_by_region(survivors_t & survivors)/*{{{*/
+{
+    CHILD_TIMER(timer, "filter survivors by region");
+    TIMER_CATEGORY(timer, search_survivors());
+
+    std::array<std::array<uint8_t, 256>, 2> est;
+    for (int side = 0; side < 2; side++) {
+        double const scale = ws.sides[side].lognorms.scale;
+        /* as in search_survivors(): under sublattices, the logs of the
+         * entries that are constant over the class are added to the
+         * bound rather than subtracted from S */
+        int const offset = LOGNORM_GUARD_BITS + ws.sides[side].ssd->constant_logp;
+        for (int v = 0; v < 256; v++) {
+            double const e = (v - offset) / scale;
+            est[side][v] = e < 0 ? 0 : (e > 255 ? 255 : (uint8_t) e);
+        }
+    }
+    auto const & A = wc_p->accept_estimate;
+    size_t k = 0;
+    for (auto x : survivors) {
+        if (A[est[0][S[0][x]] * 256 + est[1][S[1][x]]])
+            survivors[k++] = x;
+        else
+            S[0][x] = 255;
+    }
+    survivors.erase(survivors.begin() + k, survivors.end());
+}/*}}}*/
 
 void process_bucket_region_run::cofactoring_sync (survivors_t & survivors)/*{{{*/
 {
@@ -949,6 +982,9 @@ void process_bucket_region_run::operator()() {/*{{{*/
         update_checksums(tws, taux);
 
     auto survivors = search_survivors();
+
+    if (!wc_p->accept_estimate.empty() && nsides == 2 && S[0] && S[1])
+        filter_survivors_by_region(survivors);
 
     /* The "do_resieve" flag (set above in the ctor) checks if one of the
      * factor bases is empty. This means that we may have decided to

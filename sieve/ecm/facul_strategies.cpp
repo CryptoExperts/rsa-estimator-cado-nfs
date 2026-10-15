@@ -8,16 +8,15 @@
 #include <cstring>
 
 #include <algorithm>
+#include <functional>
 #include <map>
 #include <numeric>
-#include <regex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
-
-#include <regex.h>
 
 #include "fmt/format.h"
 #include "fmt/ranges.h"
@@ -206,7 +205,7 @@ nb_curves99 (const unsigned int lpb)
 /*}}}*/
 
 /* TODO: move elsewhere. */
-static const char * parameterization_name(ec_parameterization_t p)
+const char * parameterization_name(ec_parameterization_t p)
 {
     switch(p) {
         case BRENT12:     return "ECM-B12";
@@ -219,215 +218,238 @@ static const char * parameterization_name(ec_parameterization_t p)
     return nullptr;
 }
 
-struct strategy_file_parser {/*{{{*/
-    using key_type = std::vector<unsigned int>;
-    using value_type = std::vector<facul_method::parameters_with_side>;
-private:
-    class regexp_define_t {/*{{{*/
-        regex_t re;
-        public:
-        using T = std::string;
-        regexp_define_t() {
-            const char * re_txt =
-                "^[[:space:]]*"
-                "define[[:space:]]+"
-                "([[:alnum:]_]+)";
-            regcomp (&re, re_txt, REG_ICASE|REG_EXTENDED);
-        }
-        ~regexp_define_t() {
-            regfree(&re);
-        }
-        bool operator()(T & name, const char * & str) const
-        {
-            constexpr const int nmatch = 2;
-            regmatch_t p[nmatch];
-            if (regexec (&re, str, nmatch, p, 0) == REG_NOMATCH)
-                return false;
-            name = std::string(str + p[1].rm_so, str + p[1].rm_eo);
-            str += p[0].rm_eo;
-            return true;
-        }
-    };/*}}}*/
-    regexp_define_t regexp_define;
+std::string facul_method_name(facul_method::parameters const & p)
+{
+    switch (p.method) {
+        case PM1_METHOD:    return "PM1";
+        case PP1_27_METHOD: return "PP1-27";
+        case PP1_65_METHOD: return "PP1-65";
+        case EC_METHOD:     return parameterization_name(p.parameterization);
+        case MPQS_METHOD:   return "MPQS";
+        default: break;
+    }
+    ASSERT_ALWAYS(0);
+    return {};
+}
 
-    class regexp_use_t {/*{{{*/
-        regex_t re;
-        public:
-        using T = std::string;
-        regexp_use_t() {
-            const char * re_txt =
-                "^[[:space:]]*"
-                "use[[:space:]]+"
-                "([[:alnum:]_]+)";
-            regcomp (&re, re_txt, REG_ICASE|REG_EXTENDED);
-        }
-        ~regexp_use_t() {
-            regfree(&re);
-        }
-        bool operator()(T & name, const char * & str) const
-        {
-            constexpr const int nmatch = 2;
-            regmatch_t p[nmatch];
-            if (regexec (&re, str, nmatch, p, 0) == REG_NOMATCH)
-                return false;
-            name = std::string(str + p[1].rm_so, str + p[1].rm_eo);
-            str += p[0].rm_eo;
-            return true;
-        }
-    };/*}}}*/
-    regexp_use_t regexp_use;
+std::vector<facul_method::parameters> facul_method_families()
+{
+    std::vector<facul_method::parameters> res;
+    for (auto const m: {PM1_METHOD, PP1_27_METHOD, PP1_65_METHOD})
+        res.emplace_back(m, 0UL, 0UL);
+    /* every parameterization the enum names, less the ones nothing can
+     * build a curve for */
+    for (auto const p: {BRENT12, MONTY12, MONTY16, MONTYTWED12, MONTYTWED16})
+        if (ec_parameterization_is_implemented(p))
+            res.emplace_back(EC_METHOD, 0UL, 0UL, p, 0UL, 1);
+    return res;
+}
 
-    class regexp_index_t {/*{{{*/
-        std::regex re;
+bool facul_method_by_name(std::string const & name,
+                          facul_method::parameters & res)
+{
+    /* MPQS takes no bounds (B1 and B2 are ignored). It is not in
+     * facul_method_families(), which the strategy builders sweep. */
+    if (name == "MPQS") {
+        res.method = MPQS_METHOD;
+        return true;
+    }
+    for (auto const & f: facul_method_families()) {
+        if (facul_method_name(f) != name)
+            continue;
+        res.method = f.method;
+        res.parameterization = f.parameterization;
+        return true;
+    }
+    return false;
+}
 
-        static std::regex build_regex(size_t n) {
-            std::ostringstream s;
-            for (unsigned int i = 0; i < n; ++i) {
-                s << (i == 0 ? "^\\[?" : ",")
-                  << "[[:space:]]*r" << i << "=([[:digit:]]+)[[:space:]]*";
-            }
-            s << "]?[[:space:]]*";
-            return std::regex{s.str(), std::regex::extended|std::regex::icase};
-        }
+std::string facul_method_family_names()
+{
+    std::string res;
+    for (auto const & f: facul_method_families()) {
+        if (!res.empty())
+            res += ", ";
+        res += facul_method_name(f);
+    }
+    return res;
+}
 
-        public:
-        using T = std::vector<unsigned int>;
-        regexp_index_t(size_t n) : re{build_regex(n)} {
-        }
-        bool operator()(T & index, const char * & str) const {
-            std::cmatch m;
-            if (!regex_search(str, m, re)) {
-                return false;
-            } else {
-                for (size_t i = 1; i < m.size(); ++i) {
-                    index[i-1] = std::stoi(m[i].str());
-                }
-                str += m.length();
-                return true;
-            }
-        }
+std::ostream & operator<<(std::ostream & os,
+                          facul_method::parameters_with_side const & m)
+{
+    /* parameter 0 means "the next one of the default sequence", which
+     * is what a bare name gives; any other one is spelled out */
+    std::string name = facul_method_name(m);
+    if (m.method == EC_METHOD && m.parameter != 0)
+        name += fmt::format("({})", m.parameter);
+    if (m.method == MPQS_METHOD)
+        os << name;
+    else
+        os << fmt::format("{} {} {}", name, m.B1, m.B2);
+    if (m.stop_unsplit)
+        os << " STOP";
+    return os;
+}
 
-    };/*}}}*/
+namespace {
+/* one side of a chain, as the tokens of its methods */
+using side_chain = std::vector<std::string>;
 
-    class regexp_timing_comment_t {/*{{{*/
-        regex_t re;
-        public:
-        struct T {
-            double p;
-            double t;
-        };
-        regexp_timing_comment_t() {
-            const char *re_txt =
-                "^:[[:space:]]*"
-                "\\([[:space:]]*"
-                "p[[:space:]]*=[[:space:]]*([\\.[:digit:]]+)"
-                "[[:space:]]*,[[:space:]]*"
-                "t[[:space:]]*=[[:space:]]*([\\.[:digit:]]+)"
-                "[[:space:]]*\\)";
-            regcomp (&re, re_txt, REG_ICASE|REG_EXTENDED);
-        }
-        ~regexp_timing_comment_t() {
-            regfree(&re);
-        }
-        bool operator()(T & comment, const char * & str) const
-        {
-            constexpr const int nmatch = 3;
-            regmatch_t p[nmatch];
-            if (regexec (&re, str, nmatch, p, 0) == REG_NOMATCH)
-                return false;
-            comment.p = std::stod(std::string(str + p[1].rm_so, str + p[1].rm_eo));
-            comment.t = std::stod(std::string(str + p[2].rm_so, str + p[2].rm_eo));
-            str += p[0].rm_eo;
-            return true;
-        }
-    };/*}}}*/
-    regexp_timing_comment_t regexp_timing_comment;
+std::string range_text(unsigned int a, unsigned int b)
+{
+    return a == b ? fmt::format("{}", a) : fmt::format("{}-{}", a, b);
+}
+}
 
-    class regexp_fm_t {/*{{{*/
-        regex_t preg_fm;
-        public:
-        using T = facul_method::parameters_with_side;
-        regexp_fm_t() {
-            // regular expression for the strategy
-            const char *str_preg_fm =
-                "^\\[?[[:space:]]*"
-                "S([[:alnum:]]+):[[:space:]]*"  /* side, like "S0: " */
-                "([[:alnum:]_-]+)"               /* method, like "PP1-65" or "ECM-M12" */
-                "(\\(([[:digit:]]+)\\))?" /* optional parameter in parentheses */
-                ",[[:space:]]*([[:digit:]]+)"   /* B1, an integer */
-                ",[[:space:]]*([[:digit:]]+)"   /* B2, an integer */
-                "[[:space:]]*"
-                "\\]?[[:space:]]*";
-            regcomp (&preg_fm, str_preg_fm, REG_ICASE|REG_EXTENDED);
+/* The chains of all cells, in the syntax that read_file() reads: the
+ * side chains that are not a prefix of another one, if used more than
+ * once, become fragments (d, d1, ...), each cell is a sequence of slices
+ * of them, one side at a time, and cells with the same chain are merged
+ * into ranges. */
+void facul_strategies::write_file(std::ostream & os, strategy_file const & S)
+{
+    std::map<std::vector<unsigned int>, std::vector<side_chain>> sides;
+    for (auto const & [k, chain]: S) {
+        auto & v = sides[k];
+        v.resize(k.size());
+        for (auto const & m: chain) {
+            std::ostringstream t;
+            t << m;
+            v[m.side].push_back(t.str());
         }
-        ~regexp_fm_t() {
-            regfree(&preg_fm);
-        }
-        bool operator()(T & res, const char * & str) const
-        {
-            constexpr const int nmatch = 7;
-            regmatch_t p[nmatch];
-            if (regexec (&preg_fm, str, nmatch, p, 0) == REG_NOMATCH)
-                return false;
-            if (p[0].rm_so == p[0].rm_eo)
-                return false;
-            res.side = std::stoi(std::string(str + p[1].rm_so, str + p[1].rm_eo));
-            res.parameter = ULONG_MAX;
-            if (p[4].rm_so != p[4].rm_eo)
-                res.parameter = std::stoi(std::string(str + p[4].rm_so, str + p[4].rm_eo));
-            res.B1 = std::stoi(std::string(str + p[5].rm_so, str + p[5].rm_eo));
-            res.B2 = std::stoi(std::string(str + p[6].rm_so, str + p[6].rm_eo));
-            std::string const mtoken(str + p[2].rm_so, str + p[2].rm_eo);
-            if (mtoken == "PM1")
-                res.method = PM1_METHOD;
-            else if (mtoken == "PP1-27")
-                res.method = PP1_27_METHOD;
-            else if (mtoken == "PP1-65")
-                res.method = PP1_65_METHOD;
-            else {
-                res.method = EC_METHOD;
-                if (mtoken == "ECM-B12")
-                    res.parameterization = BRENT12;
-                else if (mtoken == "ECM-M12")
-                    res.parameterization = MONTY12;
-                else if (mtoken == "ECM-M16")
-                    res.parameterization = MONTY16;
-                else if (mtoken == "ECM-TM12")
-                    res.parameterization = MONTYTWED12;
-                else if (mtoken == "ECM-TM16")
-                    res.parameterization = MONTYTWED16;
-                else {
-                    fprintf (stderr,
-                            "error : unknown method '%s' in strategy file\n",
-                            mtoken.c_str());
-                    return false;
-                }
-            }
-            str += p[0].rm_eo;
-            return true;
-        }
-    };/*}}}*/
-    regexp_fm_t regexp_fm;
-
-    public:
-
-    struct error : public std::runtime_error {
-        explicit error(std::string const & s) : std::runtime_error(s) {}
+    }
+    std::vector<side_chain> distinct;
+    for (auto const & [k, v]: sides)
+        for (auto const & c: v)
+            if (!c.empty())
+                distinct.push_back(c);
+    std::ranges::sort(distinct, [](auto const & a, auto const & b) {
+            return a.size() > b.size() || (a.size() == b.size() && a < b); });
+    distinct.erase(std::unique(distinct.begin(), distinct.end()), distinct.end());
+    std::vector<side_chain> bases;
+    auto is_prefix = [](side_chain const & c, side_chain const & b) {
+        return c.size() <= b.size() && std::equal(c.begin(), c.end(), b.begin());
     };
+    auto base_of = [&](side_chain const & c) {
+        for (size_t i = 0 ; i < bases.size() ; i++)
+            if (is_prefix(c, bases[i]))
+                return i;
+        ASSERT_ALWAYS(0);
+        return size_t(0);
+    };
+    for (auto const & c: distinct)
+        if (std::ranges::none_of(bases, [&](auto const & b) { return is_prefix(c, b); }))
+            bases.push_back(c);
+    std::vector<unsigned int> uses(bases.size(), 0);
+    for (auto const & [k, v]: sides)
+        for (auto const & c: v)
+            if (!c.empty())
+                uses[base_of(c)]++;
+    std::vector<std::string> names(bases.size());
+    for (size_t i = 0, n = 0 ; i < bases.size() ; i++)
+        if (uses[i] > 1)
+            names[i] = n++ ? fmt::format("d{}", n - 1) : "d";
 
-    /* This only returns the vector of descriptions. The methods are not
-     * instantiated yet
-     */
-    facul_strategies::strategy_file
-        operator()(std::vector<unsigned int> const & mfb, FILE * file);
-};/*}}}*/
+    /* each cell: runs of one side, each a slice of that side's chain;
+     * one item per run, so that a long chain can go one per line */
+    std::map<std::vector<std::string>, std::vector<std::vector<unsigned int>>> by_text;
+    for (auto const & [k, chain]: S) {
+        auto const & v = sides.at(k);
+        std::vector<size_t> pos(k.size(), 0);
+        std::vector<std::string> items;
+        for (size_t i = 0 ; i < chain.size() ; ) {
+            int const s = chain[i].side;
+            size_t j = i;
+            while (j < chain.size() && chain[j].side == s)
+                j++;
+            size_t const a = pos[s], e = a + (j - i);
+            auto const & c = v[s];
+            size_t const b = base_of(c);
+            std::string const sw = fmt::format("{}: ", s);
+            if (names[b].empty()) {
+                for (size_t t = a ; t < e ; t++)
+                    items.push_back((t == a ? sw : "") + c[t]);
+            } else if (a == 0 && e == bases[b].size()) {
+                items.push_back(sw + names[b]);
+            } else {
+                items.push_back(sw + fmt::format("{}[{}:{}]", names[b], a ? fmt::format("{}", a) : "", e));
+            }
+            pos[s] = e;
+            i = j;
+        }
+        by_text[items].push_back(k);
+    }
+
+    /* cells with the same chain: runs along the last size, then the
+     * runs that repeat along the first one, for two sides */
+    struct line {
+        std::vector<std::pair<unsigned int, unsigned int>> ranges;
+        std::vector<std::string> items;
+    };
+    std::vector<line> lines;
+    for (auto const & [text, keys]: by_text) {
+        std::map<std::vector<unsigned int>, std::vector<std::pair<unsigned int, unsigned int>>> runs;
+        for (size_t i = 0 ; i < keys.size() ; ) {
+            std::vector<unsigned int> head(keys[i].begin(), keys[i].end() - 1);
+            unsigned int const a = keys[i].back();
+            unsigned int b = a;
+            size_t j = i + 1;
+            for ( ; j < keys.size() ; j++) {
+                std::vector<unsigned int> const h(keys[j].begin(), keys[j].end() - 1);
+                if (h != head || keys[j].back() != b + 1)
+                    break;
+                b++;
+            }
+            runs[head].emplace_back(a, b);
+            i = j;
+        }
+        for (auto it = runs.begin() ; it != runs.end() ; ) {
+            auto jt = std::next(it);
+            unsigned int last = it->first.empty() ? 0 : it->first[0];
+            if (it->first.size() == 1) {
+                while (jt != runs.end() && jt->first[0] == last + 1 && jt->second == it->second) {
+                    last++;
+                    ++jt;
+                }
+            }
+            for (auto const & r: it->second) {
+                line L;
+                for (size_t i = 0 ; i < it->first.size() ; i++)
+                    L.ranges.emplace_back(it->first[i], i == 0 ? last : it->first[i]);
+                L.ranges.push_back(r);
+                L.items = text;
+                lines.push_back(L);
+            }
+            it = jt;
+        }
+    }
+    std::ranges::sort(lines, {}, &line::ranges);
+
+    for (size_t i = 0 ; i < bases.size() ; i++)
+        if (!names[i].empty())
+            os << fmt::format("{} = {{\n    {}\n}}\n", names[i], fmt::join(bases[i], "\n    "));
+    for (auto const & L: lines) {
+        std::vector<std::string> r;
+        for (auto const & [a, b]: L.ranges)
+            r.push_back(range_text(a, b));
+        std::string const one = fmt::format("{}: {{ {} }}", fmt::join(r, " "), fmt::join(L.items, " "));
+        if (one.size() <= 80)
+            os << one << "\n";
+        else
+            os << fmt::format("{}: {{\n    {}\n}}\n", fmt::join(r, " "), fmt::join(L.items, "\n    "));
+    }
+}
+
+struct strategy_file_error : public std::runtime_error {
+    explicit strategy_file_error(std::string const & s) : std::runtime_error(s) {}
+};
 
 class parameter_sequence_tracker {/*{{{*/
     std::map<unsigned int, std::vector<std::pair<bool, unsigned long>>> seq;
     public:
     parameter_sequence_tracker() {
-        decltype(seq)::mapped_type::value_type const z { true, 0 };
-        decltype(seq)::mapped_type const Z { z , z };
+        decltype(seq)::mapped_type const Z;
         seq[BRENT12] = Z;
         seq[MONTY12] = Z;
         seq[MONTY16] = Z;
@@ -437,22 +459,15 @@ class parameter_sequence_tracker {/*{{{*/
         seq[MONTYTWED16] = Z;
     }
 
-    /* This returns true if p is actually the next "normal" parameter in
-     * our sequence, given our default choices, for this parameterization
-     * and on this side.
-     * If true, then our current record of which parameters have been
-     * used is updated.
-     * If false, we record the fact that we have broken the sequence. All
-     * further calls to this method, on this side and for this
-     * parameterization, will return false.
-     */
-    bool follows_sequence(int side, ec_parameterization_t para, unsigned long p)
+    /* where the sequence of this parameterization is, on this side */
+    std::pair<bool, unsigned long> & at(ec_parameterization_t para, int side)
     {
-        if (!seq[para][side].first) return false;
-        bool const t = (p == ec_valid_parameter_from_sequence(para, seq[para][side].second));
-        if (t) seq[para][side].second++;
-        return t;
+        auto & v = seq[para];
+        if (v.size() <= size_t(side))
+            v.resize(side + 1, { true, 0 });
+        return v[side];
     }
+
     unsigned long next_in_sequence(int side, ec_parameterization_t para)
     {
         /* If the sequence has been broken, we can no longer give a
@@ -460,13 +475,13 @@ class parameter_sequence_tracker {/*{{{*/
          * out-of-sequence parameters that have been chosen, and exclude
          * them from the default choices.
          */
-        if (!seq[para][side].first)
-            throw strategy_file_parser::error(fmt::format("cannot use a parameter from the default sequence for parameterization {} after a non-default one was set", parameterization_name(para)));
-        return ec_valid_parameter_from_sequence(para, seq[para][side].second++);
+        if (!at(para, side).first)
+            throw strategy_file_error(fmt::format("cannot use a parameter from the default sequence for parameterization {} after a non-default one was set", parameterization_name(para)));
+        return ec_valid_parameter_from_sequence(para, at(para, side).second++);
     }
     void break_sequence(int side, ec_parameterization_t para)
     {
-        seq[para][side].first = false;
+        at(para, side).first = false;
     }
 
     static void fill_default_parameters(std::vector<facul_method::parameters_with_side> & v) {
@@ -486,151 +501,221 @@ class parameter_sequence_tracker {/*{{{*/
     }
 };/*}}}*/
 
-facul_strategies::strategy_file
-strategy_file_parser::operator()(std::vector<unsigned int> const & mfb, FILE * file)
+/* The syntax that facul_strategies::write_file() writes; newlines are
+ * not significant, and # starts a comment that runs to the end of the
+ * line:
+ *     name = { CHAIN }          a fragment
+ *     R0 R1: { CHAIN }          a cell; R is n or a-b (all cells in between)
+ * A CHAIN is a sequence of
+ *     NAME B1 B2                a method; NAME as in facul_method_by_name(),
+ *                               with an optional curve parameter, ECM-M12(3)
+ *     MPQS                      (no bounds)
+ *     STOP                      after a method of the current side
+ *     s:                        the side of the methods that follow (0 by
+ *                               default)
+ *     name, name[a:b]           a fragment, or methods a to b-1 of it
+ *                               (both optional, as in Python); the side
+ *                               switches inside a fragment stay inside it
+ * A later cell statement overrides an earlier one; an empty chain
+ * rejects the cell. */
+static facul_strategies::strategy_file
+parse_strategy_file(std::vector<unsigned int> const & mfb, std::string const & text)
 {
-    verbose_fmt_print(0, 2, "# Read the cofactorization strategy file\n");
-    // first, read linearly.
-    std::vector<std::pair<key_type, value_type>> pre_parse;
-    std::map<std::string, value_type> macros;
+    using error = strategy_file_error;
+    using chain_t = std::vector<facul_method::parameters_with_side>;
+    /* the words of the file, with their line numbers; braces and '='
+     * are words of their own */
+    struct statement {
+        int lnum;
+        std::vector<std::string> head, chain;
+    };
+    std::vector<statement> statements;
+    {
+        std::vector<std::pair<int, std::string>> words;
+        std::istringstream is(text);
+        std::string line;
+        for (int lnum = 1 ; std::getline(is, line) ; lnum++) {
+            line = line.substr(0, line.find('#'));
+            for (char const c: std::string_view("{}="))
+                for (size_t i = 0 ; (i = line.find(c, i)) != std::string::npos ; i += 3)
+                    line.replace(i, 1, std::string(" ") + c + " ");
+            std::istringstream ls(line);
+            for (std::string w ; ls >> w ; )
+                words.emplace_back(lnum, w);
+        }
+        for (size_t i = 0 ; i < words.size() ; ) {
+            statement st { words[i].first, {}, {} };
+            for ( ; i < words.size() && words[i].second != "{" ; i++) {
+                if (words[i].second == "}")
+                    throw cado::error("Parse error on line {} of strategies file: '}}' without '{{'", words[i].first);
+                st.head.push_back(words[i].second);
+            }
+            if (i == words.size())
+                throw cado::error("Parse error on line {} of strategies file: a chain must be enclosed in {{ }}", st.lnum);
+            for (i++ ; i < words.size() && words[i].second != "}" ; i++) {
+                if (words[i].second == "{" || words[i].second == "=")
+                    throw cado::error("Parse error on line {} of strategies file: missing '}}'", words[i].first);
+                st.chain.push_back(words[i].second);
+            }
+            if (i == words.size())
+                throw cado::error("Parse error on line {} of strategies file: missing '}}'", st.lnum);
+            i++;
+            statements.push_back(std::move(st));
+        }
+    }
+    auto tokens = [](std::string const & t) {
+        std::istringstream is(t);
+        std::vector<std::string> res;
+        for (std::string w ; is >> w ; )
+            res.push_back(w);
+        return res;
+    };
+    auto is_name = [](std::string const & t) {
+        return !t.empty() && (isalpha((unsigned char) t[0]) || t[0] == '_')
+            && std::ranges::all_of(t, [](char c) { return isalnum((unsigned char) c) || c == '_'; });
+    };
+    auto number = [](std::string const & t) {
+        size_t pos;
+        unsigned long const v = std::stoul(t, &pos);
+        if (pos != t.size())
+            throw error(fmt::format("not a number: {}", t));
+        return v;
+    };
 
-    regexp_index_t regexp_index{mfb.size()};
-
-    value_type * current = nullptr;
-
-    fseek (file, 0, SEEK_SET);
-    int lnum = 1;
-    try {
-        for(char line[10000]; fgets (line, sizeof(line), file) != nullptr ; lnum++)
-        {
-            const char * str = line;
-
-            for( ; *str != '\0' ; ) {
-                if (isspace(*str)) { str++; continue; }
-
-                // This removes comments.
-                if (*str == '#') break;
-
-                key_type index_st(mfb.size());
-                value_type::value_type fm;
-                std::string macro;
-
-                if (regexp_index(index_st, str)) {
-                    regexp_timing_comment_t::T p_and_t;
-                    regexp_timing_comment(p_and_t, str);
-
-                    pre_parse.emplace_back(index_st, value_type());
-                    current = &pre_parse.back().second;
-
-                    continue;
-                } else if (regexp_define(macro, str)) {
-                    auto it = macros.emplace(macro, value_type());
-                    if (!it.second)
-                        throw error(fmt::format("macro {} redefined", macro));
-                    current = &it.first->second;
-                } else if (regexp_use(macro, str)) {
-                    if (current == nullptr)
-                        throw error("dangling macro use");
-                    auto it = macros.find(macro);
-                    if (it == macros.end())
-                        throw error(fmt::format("macro {} unknown", macro));
-                    auto const & M = it->second;
-                    if (current == &M) {
-                        throw error(fmt::format("circular use of macro {} file", macro));
-                    }
-                    current->insert(current->end(), M.begin(), M.end());
-                } else if (regexp_fm(fm, str)) {
-                    if (current == nullptr)
-                        throw error("dangling methods");
-                    current->push_back(fm);
-                } else {
-                    throw error(fmt::format("cannot parse {}", str));
+    std::map<std::string, std::vector<std::string>> fragments;
+    std::function<chain_t(std::vector<std::string> const &, int, int)> expand;
+    expand = [&](std::vector<std::string> const & toks, int side, int depth) {
+        if (depth > 32)
+            throw error("fragments nested too deep (recursive?)");
+        chain_t res;
+        for (size_t i = 0 ; i < toks.size() ; ) {
+            std::string const & t = toks[i];
+            if (t.size() >= 2 && t.back() == ':' && std::all_of(t.begin(), t.end() - 1, [](char c) { return isdigit((unsigned char) c); })) {
+                side = int(number(t.substr(0, t.size() - 1)));
+                if (side >= int(mfb.size()))
+                    throw error(fmt::format("no side {}", side));
+                i++;
+            } else if (t == "STOP") {
+                auto it = std::find_if(res.rbegin(), res.rend(),
+                        [&](auto const & m) { return m.side == side; });
+                if (it == res.rend())
+                    throw error("STOP with no method before it");
+                it->stop_unsplit = true;
+                i++;
+            } else if (auto const lb = t.find('['); is_name(t.substr(0, lb)) && fragments.contains(t.substr(0, lb))) {
+                chain_t f = expand(fragments.at(t.substr(0, lb)), side, depth + 1);
+                if (lb != std::string::npos) {
+                    auto const colon = t.find(':', lb);
+                    if (colon == std::string::npos || t.back() != ']')
+                        throw error(fmt::format("bad slice {}", t));
+                    std::string const sa = t.substr(lb + 1, colon - lb - 1);
+                    std::string const se = t.substr(colon + 1, t.size() - colon - 2);
+                    size_t const a = sa.empty() ? 0 : number(sa);
+                    size_t const e = se.empty() ? f.size() : number(se);
+                    if (a > e || e > f.size())
+                        throw error(fmt::format("slice {} of a fragment of {} methods", t, f.size()));
+                    f = chain_t(f.begin() + a, f.begin() + e);
                 }
+                res.insert(res.end(), f.begin(), f.end());
+                i++;
+            } else {
+                facul_method::parameters_with_side m;
+                m.side = side;
+                m.parameter = ULONG_MAX;
+                std::string name = t;
+                if (auto const lp = t.find('('); lp != std::string::npos) {
+                    if (t.back() != ')')
+                        throw error(fmt::format("cannot parse {}", t));
+                    m.parameter = number(t.substr(lp + 1, t.size() - lp - 2));
+                    name = t.substr(0, lp);
+                }
+                if (!facul_method_by_name(name, m))
+                    throw error(fmt::format("{} is neither a method ({}, MPQS) nor a fragment",
+                                t, facul_method_family_names()));
+                i++;
+                if (m.method != MPQS_METHOD) {
+                    if (i + 2 > toks.size())
+                        throw error(fmt::format("{} needs B1 and B2", t));
+                    m.B1 = number(toks[i]);
+                    m.B2 = number(toks[i + 1]);
+                    i += 2;
+                }
+                res.push_back(m);
             }
         }
-    } catch(error const & e) {
-        throw cado::error(
-                        "Parse error on line {} of strategies file: {}",
-                        lnum, e.what());
-    }
+        return res;
+    };
 
-    std::map<key_type, value_type> parsed_file;
-
-    for(auto & c : pre_parse) {
-        key_type index_st = c.first;
-
-        /* std::ranges::equal use the std:less_equal for comparisons so what it is
-         * really doing is checking if index_st[i] <= mfb[i] for all i
-         */
-        if(!std::ranges::equal(index_st, mfb,
-                       std::less_equal<unsigned int>{}))
-            continue; /* it exists i such that index_st[i] > mfb[i] */
-        if (c.second.empty())
-            continue;
-
-        /* Note that we're now setting all parameters for the (r0,r1)
-         * pairs that are given in the file. This might, in effect, cause
-         * repeated checking of the same things over and over again.
-         */
-
+    facul_strategies::strategy_file parsed;
+    for (auto const & [lnum, head0, chain_words]: statements) {
         try {
-            parameter_sequence_tracker::fill_default_parameters(c.second);
-        } catch(error const & e) {
-            throw cado::error(
-                        "Parse error in strategies file while setting parameters for r={}: {}",
-                        index_st, e.what());
+            if (std::ranges::find(head0, "=") != head0.end()) {
+                if (head0.size() != 2 || head0[1] != "=" || !is_name(head0[0]))
+                    throw error(fmt::format("bad fragment definition {}", fmt::join(head0, " ")));
+                {
+                    facul_method::parameters dummy;
+                    if (facul_method_by_name(head0[0], dummy) || head0[0] == "STOP")
+                        throw error(fmt::format("{} is a method, not a fragment name", head0[0]));
+                }
+                if (!fragments.emplace(head0[0], chain_words).second)
+                    throw error(fmt::format("fragment {} redefined", head0[0]));
+                /* check it now, rather than at its first use */
+                expand(fragments.at(head0[0]), 0, 0);
+                continue;
+            }
+            std::string const hs = fmt::format("{}", fmt::join(head0, " "));
+            if (hs.empty() || hs.back() != ':')
+                throw error(fmt::format("neither a cell \"R0 R1:\" nor a fragment \"name =\": {}", hs));
+            auto const head = tokens(hs.substr(0, hs.size() - 1));
+            if (head.size() != mfb.size())
+                throw error(fmt::format("{} sizes for {} sides", head.size(), mfb.size()));
+            std::vector<std::pair<unsigned int, unsigned int>> ranges;
+            for (auto const & h: head) {
+                auto const dash = h.find('-');
+                unsigned int const a = number(h.substr(0, dash));
+                unsigned int const b = dash == std::string::npos ? a : number(h.substr(dash + 1));
+                if (b < a)
+                    throw error(fmt::format("empty range {}", h));
+                ranges.emplace_back(a, b);
+            }
+            chain_t const chain = expand(chain_words, 0, 0);
+            std::vector<unsigned int> k(ranges.size());
+            std::function<void(size_t)> fill = [&](size_t i) {
+                if (i == ranges.size()) {
+                    if (chain.empty())
+                        parsed.erase(k);
+                    else
+                        parsed[k] = chain;
+                    return;
+                }
+                for (k[i] = ranges[i].first ; k[i] <= std::min(ranges[i].second, mfb[i]) ; k[i]++)
+                    fill(i + 1);
+            };
+            fill(0);
+        } catch (error const & e) {
+            throw cado::error("Parse error on line {} of strategies file: {}", lnum, e.what());
+        } catch (std::logic_error const & e) {
+            throw cado::error("Parse error on line {} of strategies file: {}", lnum, e.what());
         }
-        parsed_file.insert(c);
     }
-
-    return parsed_file;
+    for (auto & [k, chain]: parsed) {
+        try {
+            parameter_sequence_tracker::fill_default_parameters(chain);
+        } catch (error const & e) {
+            throw cado::error("Parse error in strategies file while setting parameters for r={}: {}", k, e.what());
+        }
+    }
+    return parsed;
 }
 
-static void fprint_one_chain(FILE * file, std::vector<facul_method_side> const & v)
+static facul_strategies::strategy_file
+read_strategy_file(std::vector<unsigned int> const & mfb, FILE * file)
 {
-    parameter_sequence_tracker tracker;
-
-    /* TODO: refactor at least some of this closer to facul_method */
-    for(facul_method_side const & ms : v) {
-        int const side = ms.side;
-        facul_method const & fm = * ms.method;
-        switch(fm.method) {
-            case PM1_METHOD:
-                fprintf (file, " S%d: PM1,%d,%d\n", side,
-                        ((pm1_plan_t*) fm.plan)->B1,
-                        ((pm1_plan_t*) fm.plan)->stage2.B2);
-                break;
-            case PP1_27_METHOD:
-                fprintf (file, " S%d: PP1-27,%d,%d\n", side,
-                        ((pp1_plan_t*) fm.plan)->B1,
-                        ((pp1_plan_t*) fm.plan)->stage2.B2);
-                break;
-            case PP1_65_METHOD:
-                fprintf (file, " S%d: PP1-65,%d,%d\n", side,
-                        ((pp1_plan_t*) fm.plan)->B1,
-                        ((pp1_plan_t*) fm.plan)->stage2.B2);
-                break;
-            case EC_METHOD:
-                {
-                    auto const * e = (ecm_plan_t const *) fm.plan;
-                    if (tracker.follows_sequence(ms.side, e->parameterization, e->parameter)) {
-                        fprintf (file, " S%d: %s,%d,%d\n", side,
-                                parameterization_name(e->parameterization),
-                                e->B1,
-                                e->stage2.B2);
-                    } else {
-                        fprintf (file, " S%d: %s(%lu),%d,%d\n", side,
-                                parameterization_name(e->parameterization),
-                                e->parameter,
-                                e->B1,
-                                e->stage2.B2);
-                    }
-                }
-                break;
-            default:
-                ASSERT_ALWAYS(0);
-        }
-    }
+    std::string text;
+    fseek(file, 0, SEEK_SET);
+    for (char buf[4096] ; fgets(buf, sizeof(buf), file) != nullptr ; )
+        text += buf;
+    return parse_strategy_file(mfb, text);
 }
 
 template<class UnaryOp>
@@ -646,61 +731,62 @@ void facul_strategies::for_each_sizes_combination_inner(unsigned int i, std::vec
     if (i >= mfb.size()) {
         f(v);
     } else {
-        for(size_t j = 0; j < mfb[i]; ++j) {
+        for(size_t j = 0; j <= mfb[i]; ++j) {
             v[i] = j;
             for_each_sizes_combination_inner(i+1, v, f);
         }
     }
 }
 
-void facul_strategies::print(FILE * file) const/*{{{*/
+/* what a method of the book was made from */
+static facul_method::parameters_with_side parameters_of(facul_method_side const & ms)
+{
+    facul_method const & fm = *ms.method;
+    facul_method::parameters_with_side m;
+    switch (fm.method) {
+        case PM1_METHOD: {
+            auto const * p = (pm1_plan_t const *) fm.plan;
+            m = { ms.side, PM1_METHOD, (unsigned long) p->B1, (unsigned long) p->stage2.B2 };
+            break;
+        }
+        case PP1_27_METHOD:
+        case PP1_65_METHOD: {
+            auto const * p = (pp1_plan_t const *) fm.plan;
+            m = { ms.side, fm.method, (unsigned long) p->B1, (unsigned long) p->stage2.B2 };
+            break;
+        }
+        case EC_METHOD: {
+            auto const * e = (ecm_plan_t const *) fm.plan;
+            m = { ms.side, EC_METHOD, (unsigned long) e->B1, (unsigned long) e->stage2.B2,
+                  e->parameterization, e->parameter, 1 };
+            break;
+        }
+        case MPQS_METHOD:
+            m = { ms.side, MPQS_METHOD, 0UL, 0UL };
+            break;
+        default:
+            ASSERT_ALWAYS(0);
+    }
+    m.stop_unsplit = ms.stop_unsplit;
+    return m;
+}
+
+/* the book, as a strategy file */
+void facul_strategies::print(FILE * file) const
 {
     if (file == nullptr)
         return;
-    // print info lpb ...
-    fmt::print(file, "# (lpb = {}, as...={}, BBB = {::.0Lf})\n", lpb, BB, BBB);
-    fmt::print(file, "# mfb = {}\n", mfb);
-
-    // operator() always returns a reference to things that are either in
-    // the structure's precomputed_strategies, uniform_strategies, or
-    // even static placeholder things in the code. We can be confident
-    // that successive calls will return the same pointers.
-
-    std::map<std::vector<facul_method_side> const *, unsigned int> popularity;
-
-    for_each_sizes_combination(
-        [this, &popularity] (std::vector<unsigned int> & sizes) {
-            popularity[&(*this)(sizes)]++;
-        });
-
-    for_each_sizes_combination(
-        [this, &popularity, &file] (std::vector<unsigned int> & sizes) {
-            std::vector<facul_method_side> const & v = (*this)(sizes);
-            unsigned int const p = popularity[&v];
-            ASSERT_ALWAYS(p > 0);       // see above.
-            if (p >= 2 && v.size() >= 2) {
-                fmt::print(file, "define same_as_{}\n", fmt::join(sizes, "_"));
-                fprint_one_chain(file, v);
-            }
-        });
-
-    for_each_sizes_combination(
-        [this, &popularity, &file] (std::vector<unsigned int> & sizes) {
-            std::vector<facul_method_side> const & v = (*this)(sizes);
-            if (v.empty()) return;
-            for(size_t i = 0; i < sizes.size(); ++i) {
-                fmt::print(file, "r{}={}{}", i, sizes[i],
-                                             i+1 < sizes.size() ? ',' : '\n');
-            }
-            unsigned int const p = popularity[&v];
-            ASSERT_ALWAYS(p > 0);       // see above.
-            if (p >= 2 && v.size() >= 2) {
-                fmt::print(file, "  use same_as_{}\n", fmt::join(sizes, "_"));
-            } else {
-                fprint_one_chain(file, v);
-            }
-        });
-}/*}}}*/
+    fmt::print(file, "# lpb = {}, mfb = {}\n", lpb, mfb);
+    strategy_file S;
+    for_each_sizes_combination([&](std::vector<unsigned int> & sizes) {
+            auto const & v = (*this)(sizes);
+            for (auto const & ms: v)
+                S[sizes].push_back(parameters_of(ms));
+            });
+    std::ostringstream os;
+    write_file(os, S);
+    fputs(os.str().c_str(), file);
+}
 
 facul_strategies_base::facul_strategies_base (
         std::vector<unsigned long> const & lim,
@@ -731,6 +817,12 @@ void facul_strategies::precompute_method(facul_method::parameters const & mp, in
 }
 
 /* Create our strategy book from a file. */
+facul_strategies::strategy_file
+facul_strategies::read_file(std::vector<unsigned int> const & mfb, FILE * file)
+{
+    return read_strategy_file(mfb, file);
+}
+
 facul_strategies::facul_strategies(
         std::vector<unsigned long> const & lim,
         std::vector<unsigned int> const & lpb,
@@ -738,7 +830,7 @@ facul_strategies::facul_strategies(
         bool perfectly_sieved,
         FILE * file,
         const int verbose)
-    : facul_strategies(lim, lpb, mfb, perfectly_sieved, strategy_file_parser()(mfb, file), verbose)
+    : facul_strategies(lim, lpb, mfb, perfectly_sieved, read_strategy_file(mfb, file), verbose)
 {
 }
  
@@ -767,8 +859,10 @@ facul_strategies::facul_strategies(
         if (it != precomputed_strategies.end())
             continue;
         auto & chain = precomputed_strategies[chain_parameters];
-        for(auto const & ms: chain_parameters)
+        for(auto const & ms: chain_parameters) {
             chain.emplace_back(&precomputed_methods[ms], ms.side);
+            chain.back().stop_unsplit = ms.stop_unsplit;
+        }
         facul_method_side::fix_is_last(chain);
     }
 
@@ -824,6 +918,20 @@ std::vector<facul_method_side> const & facul_strategies::operator()(std::vector<
         else
             return placeholder;
     }
+}
+
+bool facul_strategies::accepts_sizes(std::vector<unsigned int> const & sizes) const
+{
+    if (!(*this)(sizes).empty())
+        return true;
+    /* as in facul_all(): without a perfectly sieved factor base, BB is
+     * zero, but a prime below B^2 is still smooth */
+    for (size_t i = 0; i < sizes.size(); ++i) {
+        double const bb = BB[i] ? BB[i] : double(B[i]) * double(B[i]);
+        if (sizes[i] > 1 && ldexp(1.0, int(sizes[i]) - 1) >= bb)
+            return false;
+    }
+    return true;
 }
 
 std::vector<facul_method_side> const * & facul_strategies::direct_access_get(std::vector<unsigned int> const & v)
@@ -1054,5 +1162,6 @@ facul_strategies::facul_strategies (
         std::vector<facul_method_side> & cur = uniform_strategy.back();
         for(auto const & mp: wi)
             cur.emplace_back(&precomputed_methods[mp], mp.side);
+        facul_method_side::fix_is_last(cur);
     }
 }

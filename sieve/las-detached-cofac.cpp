@@ -47,6 +47,7 @@ static relation detached_cofac_inner(worker_thread * worker,
 
     std::vector<int> cof_bitsize(nsides, 0);
     las.cofac_stats.call(cur.norm, cof_bitsize);
+    las.cofac_stats.dump(cur.a, cur.b, cur.norm);
 
     SIBLING_TIMER(timer, "cofactoring"); // aka factor_leftover_norms
     TIMER_CATEGORY(timer, cofactoring_mixed());

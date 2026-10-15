@@ -2,6 +2,8 @@
 #define CADO_FACUL_STRATEGIES_HPP
 
 #include <cstdio>      // for FILE
+#include <ostream>
+#include <string>
 #include <vector>
 #include <vector>
 #include <map>
@@ -11,6 +13,44 @@
 struct cxx_mpz;
 
 extern int nb_curves (const unsigned int lpb, const unsigned int mfb);
+
+/* The name a strategy file gives this method, and which the parser in
+ * facul_strategies.cpp reads back: PM1, PP1-27, PP1-65, ECM-B12,
+ * ECM-M12, ECM-M16, ECM-TM12, ECM-TM16. */
+std::string facul_method_name(facul_method::parameters const & p);
+
+/* Every family that has a name, with B1 and B2 left at zero: one entry
+ * per non-ECM method, then one per ECM parameterization that
+ * ec_parameterization_is_implemented() vouches for.
+ *
+ * That leaves MONTYTWED16 out, and so it is rejected by everything that
+ * reads a family name: it has a name, but nothing can build a curve for
+ * it, so naming it could only ever kill the process further down. The
+ * day it gains an implementation, saying so in that one function is
+ * enough to make it available here and everywhere downstream.
+ *
+ * MPQS is absent for a different reason: facul_method's constructor
+ * asserts on it, so it cannot be part of a strategy at all yet. */
+std::vector<facul_method::parameters> facul_method_families();
+
+/* The inverse of facul_method_name(): on a name that facul_method_families()
+ * covers, fills in the method and, for ECM, the parameterization, and
+ * returns true. B1, B2 and the parameter are left alone.
+ *
+ * It searches the family list by name rather than carrying a second copy
+ * of the mapping, so the two cannot disagree. */
+bool facul_method_by_name(std::string const & name,
+                          facul_method::parameters & res);
+
+/* The names above, comma-separated, for a usage message. */
+std::string facul_method_family_names();
+
+/* One method as a strategy file spells it, e.g. "PM1 315 2205", or
+ * "ECM-M12(3) 115 5775 STOP": an ECM curve parameter other than 0 is
+ * written out, 0 leaves it to the default sequence, as a bare name does
+ * when it is read. */
+std::ostream & operator<<(std::ostream & os,
+                          facul_method::parameters_with_side const & m);
 
 /* All prime factors in the input number must be > fb. A factor of the 
    input number is assumed to be prime if it is < fb^2.
@@ -127,6 +167,24 @@ public:
             int);
 
     void print(FILE *) const;
+
+    /* The chains of a strategy file (see parse_strategy_file() in the
+     * source for the syntax), with the ECM parameters that bare names
+     * stand for. */
+    static strategy_file read_file(std::vector<unsigned int> const & mfb, FILE *);
+
+    /* The writing half: fragments for the chains that recur, ranges of
+     * cells that share a chain. */
+    static void write_file(std::ostream &, strategy_file const &);
+
+    /* Whether this book has anything for a tuple of cofactors of these
+     * bit sizes: methods to try, or else sizes small enough that every
+     * cofactor is known to be prime. The default strategy accepts every
+     * tuple; a strategy file may leave sizes out. */
+    bool accepts_sizes(std::vector<unsigned int> const & sizes) const;
+
+    /* true if this book comes from a strategy file */
+    bool from_file() const { return !direct_access.empty(); }
 
     /* used (internally) in ctors and (externally) in tests */
     void precompute_method(facul_method::parameters const & mp, int verbose);

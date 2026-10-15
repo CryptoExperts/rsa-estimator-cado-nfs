@@ -47,8 +47,15 @@ if ! [ -f final_st ] ; then
     exit 1
 fi
 
-nl=`wc -l final_st | cut -d " " -f 1`
-if [ "$nl" == "382" ] ; then
+# the number of cells, ranges "a-b" expanded (the writer groups cells
+# into ranges and fragments, so the line count says little)
+nc=$(awk '/^[0-9]+(-[0-9]+)? [0-9]+(-[0-9]+)?:/ {
+        r1 = $2; sub(/:.*/, "", r1)
+        if (split($1, a, "-") == 1) a[2] = a[1]
+        if (split(r1, b, "-") == 1) b[2] = b[1]
+        n += (a[2] - a[1] + 1) * (b[2] - b[1] + 1)
+    } END { print n + 0 }' final_st)
+if [ "$nc" -eq 191 ] ; then
     rm -rf $t
     exit 0
 else

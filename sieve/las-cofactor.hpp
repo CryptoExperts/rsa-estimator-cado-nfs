@@ -22,6 +22,7 @@ class cofactorization_statistics {
      * How? For the moment we just bail out if more than two sides.
      */
     FILE * file;
+    FILE * dumpfile = nullptr;
     std::vector<std::vector<uint32_t>> cof_call;
     std::vector<std::vector<uint32_t>> cof_success;
     std::mutex lock;
@@ -29,6 +30,9 @@ public:
     cofactorization_statistics(cxx_param_list & pl);
     bool active() { return file != nullptr; }
     void call(int bits0, int bits1);
+    /* write one line "a b N0 N1 ..." per pair that enters cofactoring,
+     * for replaying the cofactorization step offline */
+    void dump(int64_t a, uint64_t b, std::vector<cxx_mpz> const & norm);
     void print();
     void call(std::vector<cxx_mpz> const & norm, std::vector<int> & cof_bitsize) {
         if (!active()) return;
