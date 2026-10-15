@@ -12,30 +12,40 @@ and what they gave on RSA-240, are in
 
 ## 1. The format
 
-    # comments anywhere; brackets and parentheses are optional,
-    # newlines are not significant
-    [r0=0, r1=96] : (p = 0.0, t = 0.0)
-    [S1: PM1, 1200, 16000 ] [S1: ECM-TM12, 200, 12000 ]
-    [S1: ECM-TM12, 500, 36000 ] [S1: STOP, 0, 0 ] [S1: MPQS, 0, 0 ]
+    # comments anywhere; newlines are not significant
+    d = {
+        PM1 315 2205
+        PP1-27 525 3255
+        ECM-TM12(2) 105 3255
+        ECM-TM12(1) 315 5355
+    }
+    94 64: { 0: d[:3] 1: d 0: d[3:] }
+    95-97 30-37: { 1: PM1 1200 16000 ECM-TM12 200 12000 STOP MPQS }
 
-- `[r0=, r1=]`: the bit lengths of the cofactors left after trial
-  division. `(p, t)` is informational.
-- `[S<side>: NAME, B1, B2]`, NAME one of `PM1`, `PP1-27`, `PP1-65`,
+- `name = { CHAIN }` defines a fragment. `R0 R1: { CHAIN }` gives the
+  chain of a cell: R is the bit length of a cofactor left after trial
+  division, or a range `a-b` of them. A later cell overrides an earlier
+  one, and an empty chain rejects the cell.
+- A method is `NAME B1 B2`, NAME one of `PM1`, `PP1-27`, `PP1-65`,
   `ECM-M12`, `ECM-M16`, `ECM-B12`, `ECM-TM12`, optionally with a curve
   parameter (`ECM-B12(11)`); a bare ECM name takes the next parameter of
-  the default sequence. `MPQS` ignores B1 and B2.
-- Methods run in the order of the file, the two sides interleaved as
-  written. A side gives up after its last method, and a side that gives
-  up loses the pair: the side most likely to fail should come first.
-- `[S1: STOP, 0, 0 ]` after a method: if side 1 has not split by then,
-  give up. The methods after it only finish the composites left after a
-  split.
+  the default sequence. `MPQS` takes no bounds.
+- `0:` and `1:` set the side of the methods that follow (0 at first).
+  `name` inserts a fragment, `name[a:b]` its methods a to b-1, as in
+  Python. Side switches inside a fragment stay inside it: a fragment
+  without one serves either side.
+- Methods run in the order written, the two sides interleaved. A side
+  gives up after its last method, and a side that gives up loses the
+  pair: the side most likely to fail should come first.
+- `STOP` after a method: if that side has not split by then, give up.
+  The methods after it only finish the composites left after a split.
 - A cell that is not in the file rejects the pair, unless neither side
   needs factoring. A file that leaves cells out also drops, right after
   the sieve, the survivors whose estimated sizes are not within 6 bits
   below / 4 bits above an accepted cell.
-- `define NAME ...` / `use NAME` are macros. Examples:
-  `tests/sieve/F9.st`, `tests/sieve/ecm/example1.st`.
+
+The tools write this syntax, with fragments for the chains that recur
+and ranges for the cells that share one.
 
 mfb0/mfb1 still bound the cells that can be reached, and lambda0/lambda1
 the number of survivors. `-adjust-strategy` is unrelated (it is about the
@@ -175,9 +185,7 @@ directory called `strat.<something random>/`
 
     RES=$(mktemp -d strat.XXXXXXXXX)
     # 1. calibration: every cell accepted, one cheap method per side
-    for r0 in $(seq 0 108) ; do for r1 in $(seq 0 111) ; do
-        echo "[r0=$r0, r1=$r1] [S0: PM1, 30, 100] [S1: PM1, 30, 100]"
-    done ; done > $RES/all.st
+    echo "0-108 0-111: { 0: PM1 30 100 1: PM1 30 100 }" > $RES/all.st
     $build_tree/sieve/las "${LAS[@]}" "${WIDE[@]}" -random-sample 64 -seed 1 \
         -file-cofact $RES/all.st   \
         -dump-cofactors $RES/cal.dump  \

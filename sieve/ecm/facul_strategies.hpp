@@ -45,28 +45,12 @@ bool facul_method_by_name(std::string const & name,
 /* The names above, comma-separated, for a usage message. */
 std::string facul_method_family_names();
 
-/* One method as a strategy file spells it, e.g. "[S0: PM1, 315, 2205 ] ".
- * An ECM curve parameter other than 0 is written out, "ECM-M12(3)"; 0
- * leaves it to the default sequence, as the parser does with a bare name.
- * This is the writing half of the format that strategy_file_parser
- * reads; the two are kept together so that they cannot drift apart. */
+/* One method as a strategy file spells it, e.g. "PM1 315 2205", or
+ * "ECM-M12(3) 115 5775 STOP": an ECM curve parameter other than 0 is
+ * written out, 0 leaves it to the default sequence, as a bare name does
+ * when it is read. */
 std::ostream & operator<<(std::ostream & os,
                           facul_method::parameters_with_side const & m);
-
-/* One entry of a strategy file: the cofactor sizes that select it, the
- * chain of methods to run on them, and what the generator predicted for
- * that chain.
- *
- * The chain is exactly what strategy_file maps each size tuple to, which
- * is what this format exists to carry. The two predictions are not part
- * of that map: the generator computes them, the file records them, and
- * the parser reads them and drops them, since the cofactorization itself
- * has no use for them. */
-void write_strategy_file_entry(
-        std::ostream & os,
-        std::vector<unsigned int> const & sizes,
-        std::vector<facul_method::parameters_with_side> const & chain,
-        double proba, double time);
 
 /* All prime factors in the input number must be > fb. A factor of the 
    input number is assumed to be prime if it is < fb^2.
@@ -184,9 +168,14 @@ public:
 
     void print(FILE *) const;
 
-    /* the reading half of write_strategy_file_entry(): the chains of a
-     * strategy file, with the ECM parameters that bare names stand for */
+    /* The chains of a strategy file (see parse_strategy_file() in the
+     * source for the syntax), with the ECM parameters that bare names
+     * stand for. */
     static strategy_file read_file(std::vector<unsigned int> const & mfb, FILE *);
+
+    /* The writing half: fragments for the chains that recur, ranges of
+     * cells that share a chain. */
+    static void write_file(std::ostream &, strategy_file const &);
 
     /* Whether this book has anything for a tuple of cofactors of these
      * bit sizes: methods to try, or else sizes small enough that every

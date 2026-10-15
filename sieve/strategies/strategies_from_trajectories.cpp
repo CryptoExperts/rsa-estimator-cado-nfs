@@ -423,6 +423,7 @@ static int main_(int argc, char const * argv[])
             throw cado::error("cannot write {}", outfile);
         os << fmt::format("# from {} by strategies_from_trajectories, s = {:.6g}\n", trajfile, s);
         std::ofstream cs;
+        facul_strategies::strategy_file S;
         if (!cellsfile.empty())
             cs.open(cellsfile);
         for (size_t i = 0 ; i < hulls.size() ; i++) {
@@ -451,9 +452,9 @@ static int main_(int argc, char const * argv[])
                 m.side = side;
                 chain.push_back(m);
             }
-            write_strategy_file_entry(os, { r.first, r.second }, chain,
-                    c.succ / n, c.cost / n);
+            S[{ r.first, r.second }] = chain;
         }
+        facul_strategies::write_file(os, S);
     }
 
     if (!predictfile.empty()) {

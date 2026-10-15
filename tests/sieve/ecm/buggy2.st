@@ -1,4 +1,3 @@
-# This is a buggy strategy file
-[S0:PP1-27, 150, 4000]
-r0=10,r1=20
-    [S0:PP1-27, 150, 4000]
+# This is a buggy strategy file: a chain that belongs to nothing
+{ PP1-27 150 4000 }
+10 20: { PP1-27 150 4000 }

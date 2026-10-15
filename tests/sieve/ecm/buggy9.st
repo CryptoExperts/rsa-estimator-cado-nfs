@@ -1,2 +1,2 @@
-r0=20,r0=19 # ri must not be repeated
-  S0: ECM-B12,200,2000
+# This is a buggy strategy file: an empty range
+20-19 10: { ECM-B12 200 2000 }

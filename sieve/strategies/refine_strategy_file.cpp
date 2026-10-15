@@ -350,15 +350,7 @@ static int main_(int argc, char const * argv[])
         os << fmt::format("# {} refined by refine_strategy_file{}{}\n", stfile,
                 reorder ? " -reorder" : "",
                 prune > 0 ? fmt::format(" -prune {} -C0 {}", prune, C0) : "");
-        for (auto const & [k, chain]: S) {
-            auto const s = stats.find(k);
-            double p = 0, t = 0;
-            if (s != stats.end() && s->second.calls) {
-                p = double(s->second.smooth) / double(s->second.calls);
-                t = s->second.time / double(s->second.calls);
-            }
-            write_strategy_file_entry(os, k, chain, p, t);
-        }
+        facul_strategies::write_file(os, S);
     }
 
     if (!cellsfile.empty()) {

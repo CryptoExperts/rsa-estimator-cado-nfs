@@ -103,6 +103,10 @@ cado_define_test(test_stage2_plan.cpp
 cado_define_test(test_strategy_file_roundtrip.cpp
     LIBRARIES tests facul utils)
 
+# The syntax that the writer uses: fragments, slices, ranges of cells.
+cado_define_test(test_strategy_file_syntax.cpp
+    LIBRARIES tests facul utils)
+
 cado_divert_test(test_strategy_file_parser buggy
     EXPECT_FAIL
     NO_DEFAULT_RUN)

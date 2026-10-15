@@ -1,27 +1,14 @@
-# This is an example strategy file for testing with more than two sides.
+# An example strategy file for testing with more than two sides.
 
-r0=10,r1=20,r2=25]
-    [S0:PM1,200,2000
+a = { ECM-B12 50 5000 }
+A = { PP1-65 150 4500 a a a }
 
-define 0a [S0:ECM-B12,50,5000]
-define 0b [S0:ECM-B12,50,5000]
-define 0c S0: ECM-B12, 50, 5000
-
-define 0A [S0:PP1-65,150,4500]  use 0a use 0a use 0a
-define 0B S0:PP1-65,150,4500    use 0a use 0b
-define 0C S0: PP1-65, 150, 4500 use 0c use 0b
-
-[r0=1, r1=45, r2=10] : (p = 1.000000, t = 13.149463)
-    use 0A
-[r0=1, r1=46 , r2=30 ] # comment at end of line
-    use 0B
-[r0=1, r1=47, r2=15  
-    use 0C
-[r0=2, r1=47, r2=25]
-        S0:ECM-B12,200,2000
-        S0:ECM-B12(12345),200,2000
-        S0:ECM-B12(6789),200,2000
-        S0:ECM-M12,200,2000
-        S0:ECM-M12(12345),200,2000
-        S0:ECM-M16,200,2000
-        S0:ECM-TM12(12345),200,2000
+10 20 25: { PM1 200 2000 }
+1 45 10: { A }
+1 46 30: { 2: A[:2] 1: a }
+2 47 25: {
+    ECM-B12 200 2000
+    ECM-B12(12345) 200 2000
+    1: ECM-M12 200 2000
+    2: ECM-M16 200 2000
+}

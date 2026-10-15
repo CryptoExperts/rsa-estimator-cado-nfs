@@ -239,13 +239,11 @@ best_strategies compute_best_strategy(strategy_matrix const & matrix_strat,
 void fprint_final_strategy(std::ostream & os, best_strategies const & res,
                            unsigned int len_abs, unsigned int len_ord)
 {
-    for (unsigned int r0 = 0; r0 < len_abs; r0++) {
-        for (unsigned int r1 = 0; r1 < len_ord; r1++) {
-            if (!res[r0][r1])
-                continue;
-            /* the whole format lives next to its parser, in sieve/ecm */
-            write_strategy_file_entry(os, {r0, r1}, res[r0][r1]->as_chain(),
-                                      res[r0][r1]->proba, res[r0][r1]->time);
-        }
-    }
+    /* the whole format lives next to its parser, in sieve/ecm */
+    facul_strategies::strategy_file S;
+    for (unsigned int r0 = 0; r0 < len_abs; r0++)
+        for (unsigned int r1 = 0; r1 < len_ord; r1++)
+            if (res[r0][r1])
+                S[{r0, r1}] = res[r0][r1]->as_chain();
+    facul_strategies::write_file(os, S);
 }

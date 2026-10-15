@@ -161,8 +161,7 @@ int main()
                              facul_method_name(f)));
 
     std::ostringstream os;
-    for (auto const & [sizes, chain]: wanted)
-        write_strategy_file_entry(os, sizes, chain, 0.5, 1.0);
+    facul_strategies::write_file(os, wanted);
     std::string const text = os.str();
 
     // coverity[secure_temp]

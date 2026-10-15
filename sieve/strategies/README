@@ -167,22 +167,8 @@ The time to obtain our cofactors is equal to: 373.77-236.7 = 137.07 s
 
 file format for our result 'final_st':
 -----------
-For each bit-size pair (r0,r1) which is called in CADO, you have for
-example:
-
-[r0=1, r1=61] : (p = 0.999446, t = 483.845263)
-[ S1: PM1, 950, 123500 ] [ S1: PP1-65, 975, 107250 ] [ S1: ECM-M16, 600,
-144000 ] [ S1: ECM-M12, 600, 168000 ] [ S1: ECM-M12, 600, 168000 ] [ S1:
-ECM-M12, 600, 168000 ] [ S0: ECM-B12, 0, 0 ]
-
-where: 
-
-(r0,r1) specifies the bit size of cofactors.
-
-p is the probability to find a relation with this strategy and t the average
-runtime.
-
-And each [S: m, b1, b2] is a factoring method given by the method m and
-these parameters b1 and b2, and S is the side where this factoring method is
-apply (S0 for r0 and S1 for r1).
+A strategy file, the format that las -file-cofact reads: see
+README.strategy-files.md, section 1. The probability and time of each
+strategy are not part of it; choose_cofactoring_strategies prints the
+totals.
 

@@ -1450,6 +1450,7 @@ tests/sieve/ecm/test_order_ecmm16_1_1000_2000.inp
 tests/sieve/ecm/test_stage2_plan.cpp
 tests/sieve/ecm/test_strategy_file_parser.cpp
 tests/sieve/ecm/test_strategy_file_roundtrip.cpp
+tests/sieve/ecm/test_strategy_file_syntax.cpp
 tests/sieve/ecm/test_testbench.sh
 tests/sieve/galois.poly
 tests/sieve/galois.roots.gz

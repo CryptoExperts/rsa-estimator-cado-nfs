@@ -33,11 +33,7 @@ params=(-lim0 2300000 -lim1 1200000 -lpb0 26 -lpb1 26 -mfb0 78 -mfb1 78)
 
 # Every cell, with one cheap method per side: las spends next to nothing
 # on the cofactorization, and its survivor filter keeps everything.
-for r0 in $(seq 0 78) ; do
-    for r1 in $(seq 0 78) ; do
-        echo "[r0=$r0, r1=$r1] [S0: PM1, 30, 100] [S1: PM1, 30, 100]"
-    done
-done > all.st
+echo "0-78 0-78: { 0: PM1 30 100 1: PM1 30 100 }" > all.st
 
 "$BINDIR/las" -poly "$SRCDIR/parameters/polynomials/F9.poly" -fb1 "$FB" \
     "${params[@]}" -lambda0 3.1 -lambda1 3.1 -I 12 -file-cofact all.st \
@@ -112,17 +108,18 @@ refine gen-r.st gen-rp.st -prune 0.2 -C0 0.2
 check_kept found gen-rp.st.smooth gen-rp.st.log
 
 # every cell, both sides with a head and a tail
-{
-    echo "define both [S0: PM1, 315, 2205] [S1: PM1, 315, 2205]"
-    echo "    [S0: ECM-TM12, 105, 3255] [S0: STOP, 0, 0]"
-    echo "    [S1: ECM-TM12, 105, 3255] [S0: ECM-M12, 115, 5775]"
-    echo "    [S1: ECM-M12, 115, 5775] [S1: MPQS, 0, 0] [S0: ECM-M12, 125, 6195]"
-    for r0 in $(seq 0 78) ; do
-        for r1 in $(seq 0 78) ; do
-            echo "[r0=$r0, r1=$r1] use both"
-        done
-    done
-} > hand.st
+cat > hand.st <<EOF
+both = {
+    0: PM1 315 2205
+    1: PM1 315 2205
+    0: ECM-TM12 105 3255 STOP
+    1: ECM-TM12 105 3255
+    0: ECM-M12 115 5775
+    1: ECM-M12 115 5775 MPQS
+    0: ECM-M12 125 6195
+}
+0-78 0-78: { both }
+EOF
 "$BINDIR/strategies/replay_cofactoring" -in pairs.dump "${params[@]}" \
     -file-cofact hand.st -smooth hand.smooth -t 2 > /dev/null
 [ -s hand.smooth ] || fail "hand.st finds nothing"

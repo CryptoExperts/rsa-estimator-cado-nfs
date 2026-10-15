@@ -15,7 +15,7 @@
 #include "ecm/facul_strategies.hpp"
 #include "macros.h"
 
-/* The STOP marker of strategy files: "[S1: STOP, 0, 0 ]" after a method
+/* The STOP marker of strategy files: "STOP" after a method
  * means that the pair is given up if that side has not split by then;
  * the methods after it only work on what is left after a split. And the
  * MPQS method, which splits whatever it is given.
@@ -60,7 +60,7 @@ static facul_status run(cxx_mpz const & N, std::string const & chain,
 {
     std::vector<cxx_mpz> const n { cxx_mpz(1), N };
     std::string const text = fmt::format(
-            "[r0={}, r1={}] : (p = 0.5, t = 1.0)\n{}\n",
+            "{} {}: {{ 1: {} }}\n",
             n[0].bits(), n[1].bits(), chain);
 
     // coverity[secure_temp]
@@ -94,9 +94,9 @@ int main()
     cxx_mpz const r = smooth_prime();
     std::vector<cxx_mpz> primes;
 
-    std::string const first = "[S1: PM1, 100, 1000 ] ";
-    std::string const stop = "[S1: STOP, 0, 0 ] ";
-    std::string const then = "[S1: PM1, 1000, 4000000 ] ";
+    std::string const first = "PM1 100 1000 ";
+    std::string const stop = "STOP ";
+    std::string const then = "PM1 1000 4000000 ";
 
     /* r*p: the first P-1 splits, STOP lets the pair through */
     cxx_mpz N = r * p;
@@ -122,7 +122,7 @@ int main()
     /* MPQS splits p*q, where no P-1 does; but not past a STOP */
     cxx_mpz const q = safe_prime(1UL << 28);    /* 30 bits */
     N = p * q;
-    std::string const mpqs = "[S1: MPQS, 0, 0 ] ";
+    std::string const mpqs = "MPQS ";
     check(run(N, first + mpqs, primes) == FACUL_SMOOTH && primes.size() == 2,
           fmt::format("{} = {} * {} should be split by MPQS", N, p, q));
     check(run(N, first + stop + mpqs, primes) == FACUL_NOT_SMOOTH,
