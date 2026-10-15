@@ -186,6 +186,9 @@ test_compute_roots(bool verbose)
     test_positive_roots<T>("x^4-2", verbose, tr, {T(1.1892071150027210667174999705604759153L)}, -5 - valgrind_penalty);
     test_all_roots<T>("x^5-2", verbose, tr, {T(1.1486983549970350067986269467779275894L)}, -5 - valgrind_penalty);
 
+    /* f' vanishes to order 2 at 0, where f decreases */
+    test_positive_roots<T>("7*x^4-6*x^3-7", verbose, tr, {T(1.3060317173414761526315265226578001177L)}, -5 - valgrind_penalty);
+
     test_all_roots<T>("(x-1)*(x-2)", verbose, tr, {1, 2}, -8 - valgrind_penalty);
     test_all_roots<T>("(x-1)*(x-2)*(x-3)", verbose, tr, {1, 2, 3}, -8 - valgrind_penalty);
     test_all_roots<T>("(x-1)*(x-2)*(x-3)*(x-4)", verbose, tr, {1, 2, 3, 4}, -8 - valgrind_penalty);

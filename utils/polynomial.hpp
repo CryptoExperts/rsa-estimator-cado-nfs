@@ -933,12 +933,15 @@ struct polynomial : public number_context<T>
              *    and then f(b)*f'(b+epsilon) > 0, so we can skip the
              *    next interval.
              */
-            /* if coeffs[1] == 0, we may replace by coeffs[2] */
-            /* if coeffs[0] == 0, we have a root at zero which doesn't
+            /* f'(epsilon) has the sign of c_k * epsilon^(k-1) for the
+             * first nonzero c_k with k > 0.
+             * if coeffs[0] == 0, we have a root at zero which doesn't
              * count as positive
              */
             using cado_math_aux::sgn;
-            int c01 = sgn(coeffs[0]) * sgn(coeffs[1] ? coeffs[1] : (sgn(bound) * coeffs[2]));
+            int k = 1;
+            for( ; !coeffs[k] ; k++) ;
+            int c01 = sgn(coeffs[0]) * sgn(coeffs[k]) * ((k & 1) ? 1 : sgn(bound));
             bool no_chance = c01 * sgn(bound) > 0 || coeffs[0] == 0;
             for(size_t i = 0 ; i < v.size() ; i++) {
                 U b = v[i];
