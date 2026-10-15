@@ -54,9 +54,13 @@ stdenvNoCC.mkDerivation {
   BWC_GFP_MATMUL_BACKENDS = BWC_GFP_MATMUL_BACKENDS;
   BWC_EXTRA_BACKENDS = BWC_EXTRA_BACKENDS;
 
-  preConfigure=''
+  preConfigure= ''
     patchShebangs --build ./scripts/list_modified_files.sh
   '';
+
+  # Some tests require a sysfs to work correctly, however it is not available
+  # in the sandbox. Testing can still work inside a nix-shell.
+  doCheck=false;
 
   buildInputs = [
     hwloc fmt gmp mpfr libmpc ecm
