@@ -1,3 +1,25 @@
-let
-    pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/7993f34ee47e28a3d607a525aadc6c94b73be728.tar.gz") {};
-in pkgs.callPackage ./internal.nix {}
+{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/7993f34ee47e28a3d607a525aadc6c94b73be728.tar.gz") {},
+  CFLAGS ? null,
+  CXXFLAGS ? null,
+  MPI ? null,
+  LDFLAGS ? null,
+  FLAGS_SIZE ? null,
+  BWC_GF2_ARITHMETIC_BACKENDS ? null,
+  BWC_GF2_MATMUL_BACKENDS ? null,
+  BWC_GFP_ARITHMETIC_BACKENDS ? null,
+  BWC_GFP_MATMUL_BACKENDS ? null,
+  BWC_EXTRA_BACKENDS ? null,
+  VALGRIND ? null,
+}:
+pkgs.callPackage ./internal.nix {
+  CFLAGS = CFLAGS;
+  CXXFLAGS = CXXFLAGS;
+  MPI = MPI;
+  LDFLAGS = LDFLAGS;
+  FLAGS_SIZE = FLAGS_SIZE;
+  BWC_GF2_ARITHMETIC_BACKENDS = BWC_GF2_ARITHMETIC_BACKENDS;
+  BWC_GF2_MATMUL_BACKENDS = BWC_GF2_MATMUL_BACKENDS;
+  BWC_GFP_ARITHMETIC_BACKENDS = BWC_GFP_ARITHMETIC_BACKENDS;
+  BWC_GFP_MATMUL_BACKENDS = BWC_GFP_MATMUL_BACKENDS;
+  BWC_EXTRA_BACKENDS = BWC_EXTRA_BACKENDS;
+}

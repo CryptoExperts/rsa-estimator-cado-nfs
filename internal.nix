@@ -12,6 +12,21 @@
   git,
   hwloc, fmt, gmp, mpfr, libmpc, ecm, 
   openssh, rsync,
+
+  CFLAGS ? null,
+  CXXFLAGS ? null,
+  MPI ? null,
+  LDFLAGS ? null,
+  FLAGS_SIZE ? null,
+  BWC_GF2_ARITHMETIC_BACKENDS ? null,
+  BWC_GF2_MATMUL_BACKENDS ? null,
+  BWC_GFP_ARITHMETIC_BACKENDS ? null,
+  BWC_GFP_MATMUL_BACKENDS ? null,
+  BWC_EXTRA_BACKENDS ? null,
+  VALGRIND ? null,
+
+  #CHECKS_EXPENSIVE
+  #TIMEOUT_SCALE
   ...}:
 
 stdenvNoCC.mkDerivation {
@@ -27,6 +42,17 @@ stdenvNoCC.mkDerivation {
     bc
     hostname
   ] ++ lib.optionals useNixCC [ cc ];
+
+  CFLAGS = CFLAGS;
+  CXXFLAGS = CXXFLAGS;
+  MPI = MPI;
+  LDFLAGS = LDFLAGS;
+  FLAGS_SIZE = FLAGS_SIZE;
+  BWC_GF2_ARITHMETIC_BACKENDS = BWC_GF2_ARITHMETIC_BACKENDS;
+  BWC_GF2_MATMUL_BACKENDS = BWC_GF2_MATMUL_BACKENDS;
+  BWC_GFP_ARITHMETIC_BACKENDS = BWC_GFP_ARITHMETIC_BACKENDS;
+  BWC_GFP_MATMUL_BACKENDS = BWC_GFP_MATMUL_BACKENDS;
+  BWC_EXTRA_BACKENDS = BWC_EXTRA_BACKENDS;
 
   preConfigure=''
     patchShebangs --build ./scripts/list_modified_files.sh
