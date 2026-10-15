@@ -5,6 +5,7 @@ import csv
 import subprocess
 import pathlib
 import os
+import sys
 from dataclasses import dataclass
 
 @dataclass
@@ -20,12 +21,19 @@ class datapoint:
     env: exec_environment
 
 def do_embedded_test(row):
-    t = subprocess.run(row["Command line"], shell=True, capture_output=True)
-    if(t.returncode != 0):
-        print("Error running benchmark; skipping.")
-        exit(1)
+    env_str = "" if ("Environment" not in row) else "env " + row["Environment"]
+    t = subprocess.run(env_str + row["Command line"],\
+        shell=True, capture_output=True, check=True)
     ls = t.stdout.split(b'\t')
-    return ls[1].decode()
+    return float(ls[1].decode())
+
+def do_external_test(row):
+    env_str = "" if ("Environment" not in row) else "env " + row["Environment"]
+
+    t = subprocess.run("time --format '%e' " + env_str + row["Command line"],\
+        shell=True, capture_output=True, check=True)
+
+    return float(t.stderr.decode().splitlines()[-1])
 
 def get_environment(parser):
     hostname = os.uname().nodename
@@ -40,6 +48,21 @@ def get_environment(parser):
                                 hostname)
 
 
+# For now, simple logging. But we definitely want a database
+def report_datapoint(d : datapoint, file):
+    print('@', d.env.hostname, d.env.benchcode_hash, d.env.code_hash, \
+        d.name, d.running_time, file=file)
+
+
+def run_test(test):
+    if(row["Type"] == "Embedded"):
+        res = do_embedded_test(row)
+    elif(row["Type"] == "External"):
+        res = do_external_test(row)
+    else:
+        raise TypeError("Unknown bench type")
+    return res
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         prog="run_benches.py",
@@ -47,26 +70,41 @@ if __name__ == "__main__":
     parser.add_argument('--currentrev', required=True)
     parser.add_argument('files', nargs='+')
     parser.add_argument('--originrev')
+    parser.add_argument('--output')
+    parser.add_argument('--strict', action="store_true")
+    parser.add_argument('--only', nargs='+') # run only some tests
 
     args = parser.parse_args()
-    print(args)
 
     exec_env = get_environment(args)
     basepath = os.getcwd()
 
-    for path in args.files:
-        p = pathlib.Path(path)
-        fname = p.name
-        dname = p.parent
-        with open(p, newline='') as bfile:
-            os.chdir(dname)
-            torun = csv.DictReader(bfile, delimiter=',', escapechar='\\')
-            for row in torun:
-                print("Running", row["Name"])
-                if(row["Type"] == "Embedded"):
-                    res = do_embedded_test(row)
-                else:
-                    print("Unknown bench type")
-                    exit(1)
-                print(row["Name"], datapoint(row["Name"], res, exec_env))
-            os.chdir(basepath)
+    runlist = args.only
+    print(runlist)
+
+    with (sys.stdout if (args.output is None) else open(args.output, mode='a', buffering=1))\
+    as ofile:
+        for path in args.files:
+            p = pathlib.Path(path)
+            fname = p.name
+            dname = p.parent
+            with open(p, newline='') as bfile:
+                os.chdir(dname)
+                torun = csv.DictReader(bfile, delimiter=',', escapechar='\\')
+                for row in torun:
+                    if (runlist is not None) and row["Name"] not in runlist:
+                        continue
+
+                    try:
+                        res = run_test(row)
+                        report_datapoint(
+                            datapoint(row["Name"], res, exec_env), ofile)
+                    except TypeError as e:
+                        print("Unhandled bench", row["Name"], "skipping", file=sys.stderr)
+                        if(args.strict):
+                            exit(1)
+                    except subprocess.SubprocessError as e:
+                        print("Error running", row["Name"], "skipping", file=sys.stderr)
+                        if(args.strict):
+                            exit(1)
+                os.chdir(basepath)
