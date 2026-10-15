@@ -11,7 +11,7 @@
   bc,
   git,
   hwloc, fmt, gmp, mpfr, libmpc, ecm, 
-  openssh, busybox, rsync,
+  openssh, rsync,
   ...}:
 
 stdenvNoCC.mkDerivation {
@@ -21,7 +21,6 @@ stdenvNoCC.mkDerivation {
   src = builtins.fetchGit ./.;
 
   nativeBuildInputs = [
-    coreutils
     cmake
     git
     perl
@@ -29,9 +28,13 @@ stdenvNoCC.mkDerivation {
     hostname
   ] ++ lib.optionals useNixCC [ cc ];
 
+  preConfigure=''
+    patchShebangs --build ./scripts/list_modified_files.sh
+  '';
+
   buildInputs = [
     hwloc fmt gmp mpfr libmpc ecm
-    openssh rsync
+    openssh rsync coreutils hostname
     (python3.withPackages (ps: [ ps.flask ps.requests ]))
   ] ++ lib.optionals (cc.isClang or false) [
     llvmPackages.openmp
