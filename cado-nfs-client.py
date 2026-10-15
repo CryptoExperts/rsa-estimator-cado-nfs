@@ -1341,8 +1341,23 @@ class InputDownloader(object):
                 os.chmod(m, mode | stat.S_IXUSR)
 
         if dlpath_tmp is not None:
-            # We can't atomically rename-unless-dst-does-not-exist-yet.
-            os.rename(dlpath_tmp, dlpath)
+            # Clients sharing a download dir may all fetch the same
+            # program at once. Renaming over it would replace a copy that
+            # another client is running, which on NFS kills it with
+            # SIGBUS. link() refuses with EEXIST instead; the loser keeps
+            # the copy that is there, and the caller checksums it.
+            try:
+                os.link(dlpath_tmp, dlpath)
+            except FileExistsError:
+                logging.info("%s appeared while we were downloading it,"
+                             " keeping that copy", dlpath)
+            except OSError as e:
+                # no hard links on this filesystem; accept the race
+                logging.debug("Cannot link %s (%s), renaming instead",
+                              dlpath, e)
+                os.rename(dlpath_tmp, dlpath)
+                return current_server
+            os.unlink(dlpath_tmp)
 
         return current_server
 
