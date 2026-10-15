@@ -56,6 +56,7 @@ static void declare_usage(cxx_param_list & pl)
     pl.declare_usage("out", "strategy file to write");
     pl.declare_usage("s", "use this many relations per cpu second instead of finding it");
     pl.declare_usage("grid", "chain lengths to try, comma-separated (default 1..14, then up to 43)");
+    pl.declare_usage("counts", "the pairs per cell, as las -stats-cofact writes them (\"r0 r1 calls successes\"), instead of the pairs of -traj; for trajectories of synthetic cofactors");
     pl.declare_usage("cells", "write \"r0 r1 K0 K1 pairs relations cost path\" for each accepted cell");
     pl.declare_usage("predict", "write the indices (0-based) of the pairs of -traj that the chosen strategies find");
 }
@@ -343,6 +344,8 @@ static int main_(int argc, char const * argv[])
     pl.parse("s", fixed_s);
     std::string gridstr = "1,2,3,4,5,6,7,8,9,10,11,12,13,14,16,18,20,22,24,26,28,30,33,36,40,43";
     pl.parse("grid", gridstr);
+    std::string countsfile;
+    pl.parse("counts", countsfile);
     std::string cellsfile;
     pl.parse("cells", cellsfile);
     std::string predictfile;
@@ -373,8 +376,19 @@ static int main_(int argc, char const * argv[])
     for (auto const r0: seen[0])
         for (auto const r1: seen[1])
             cells[{r0, r1}] = 0;
-    for (auto const & t: traj)
-        cells[{t.r[0], t.r[1]}]++;
+    if (countsfile.empty()) {
+        for (auto const & t: traj)
+            cells[{t.r[0], t.r[1]}]++;
+    } else {
+        std::ifstream is(countsfile);
+        if (!is)
+            throw cado::error("cannot read {}", countsfile);
+        unsigned int r0, r1;
+        unsigned long calls, successes;
+        while (is >> r0 >> r1 >> calls >> successes)
+            if (calls && seen[0].contains(r0) && seen[1].contains(r1))
+                cells[{r0, r1}] += double(calls);
+    }
 
     std::vector<std::pair<std::pair<unsigned int, unsigned int>, std::vector<candidate>>> hulls;
     for (auto const & kv: cells) {

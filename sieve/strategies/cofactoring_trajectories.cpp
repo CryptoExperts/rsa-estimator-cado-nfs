@@ -21,6 +21,9 @@
 #include "facul.hpp"
 #include "facul_method.hpp"
 #include "facul_strategies.hpp"
+#include "factorization_patterns.hpp"
+#include "gmp_aux.h"
+#include "random_distributions.hpp"
 #include "macros.h"
 #include "modset.hpp"
 #include "params.hpp"
@@ -51,6 +54,8 @@
 static void declare_usage(cxx_param_list & pl)
 {
     pl.declare_usage("in", "file of pairs, one \"a b N0 N1\" per line");
+    pl.declare_usage("synthetic", "instead of -in: this many random cofactors per side and size, drawn from the factorization patterns that list_factorization_patterns gives (the other side being 1)");
+    pl.declare_usage("seed", "seed for -synthetic (default 0)");
     pl.declare_usage("out", "output file");
     pl.declare_usage("times", "output file for mean method times");
     pl.declare_usage("lim0", "factor base bound on side 0");
@@ -172,6 +177,82 @@ void print_side(std::ostream & os, side_trajectory const & T)
         os << " " << t;
 }
 
+/* Cofactors as las hands them over, for each side and size: random
+ * products of primes above lim, along the factorization patterns of that
+ * size, each drawn with the weight that list_factorization_patterns
+ * estimates (las drops the cofactors that are prime, so the patterns
+ * have two factors or more); and one cofactor per size up to lpb, which
+ * needs nothing. The other side of each pair is 1. Each (side, size) has
+ * its own random state, so that the result does not depend on the
+ * number of threads. */
+std::vector<std::vector<cxx_mpz>> synthetic_pairs(unsigned long const * lim,
+        unsigned int const * lpb, unsigned int const * mfb,
+        unsigned long n, unsigned long seed, unsigned int nthreads)
+{
+    struct task { int s; unsigned int r; std::vector<std::vector<cxx_mpz>> out; };
+    std::vector<task> tasks;
+    for (int s = 0 ; s < 2 ; s++)
+        for (unsigned int r = lpb[s] + 1 ; r <= mfb[s] ; r++)
+            tasks.push_back({ s, r, {} });
+    auto worker = [&](unsigned int t) {
+        for (size_t i = t ; i < tasks.size() ; i += nthreads) {
+            auto & T = tasks[i];
+            auto const P = list_factorization_patterns(T.r, lim[T.s]);
+            if (P.empty())
+                continue;
+            std::vector<double> pmf;
+            double total = 0;
+            for (auto const & p: P)
+                total += p.count;
+            for (auto const & p: P)
+                pmf.push_back(p.count / total);
+            cxx_gmp_randstate state;
+            gmp_randseed_ui(state, seed * 1000003UL + T.s * 1009UL + T.r);
+            auto prime = [&](unsigned int b) {
+                cxx_mpz p;
+                for (;;) {
+                    mpz_urandomb(p, state, b - 1);
+                    mpz_setbit(p, b - 1);
+                    mpz_nextprime(p, p);
+                    if (mpz_sizeinbase(p, 2) == b && mpz_cmp_ui(p, lim[T.s]) > 0)
+                        return p;
+                }
+            };
+            while (T.out.size() < n) {
+                auto const & pat = P[random_categorical(state, pmf)];
+                for (int tries = 0 ; tries < 50 ; tries++) {
+                    cxx_mpz N = 1;
+                    for (auto const b: pat)
+                        mpz_mul(N, N, prime(b));
+                    if (N.bits() == T.r) {
+                        std::vector<cxx_mpz> pair(2, cxx_mpz(1));
+                        pair[T.s] = N;
+                        T.out.push_back(std::move(pair));
+                        break;
+                    }
+                }
+            }
+        }
+    };
+    std::vector<std::thread> threads;
+    for (unsigned int t = 0 ; t < nthreads ; t++)
+        threads.emplace_back(worker, t);
+    for (auto & th: threads)
+        th.join();
+    std::vector<std::vector<cxx_mpz>> res;
+    for (int s = 0 ; s < 2 ; s++) {
+        for (unsigned int r = 2 ; r <= lpb[s] ; r++) {
+            std::vector<cxx_mpz> pair(2, cxx_mpz(1));
+            mpz_setbit(pair[s], r - 1);
+            res.push_back(std::move(pair));
+        }
+    }
+    for (auto & T: tasks)
+        for (auto & pair: T.out)
+            res.push_back(std::move(pair));
+    return res;
+}
+
 } /* namespace */
 
 static int main_(int argc, char const * argv[]);
@@ -187,7 +268,14 @@ static int main_(int argc, char const * argv[])
     declare_usage(pl);
     pl.process_command_line_and_extra_parameter_files(argc, argv);
 
-    auto const infile = pl.parse_mandatory<std::string>("in");
+    std::string infile;
+    pl.parse("in", infile);
+    unsigned long nsynth = 0;
+    pl.parse("synthetic", nsynth);
+    unsigned long seed = 0;
+    pl.parse("seed", seed);
+    if (infile.empty() == (nsynth == 0))
+        pl.fail("give either -in or -synthetic");
     auto const outfile = pl.parse_mandatory<std::string>("out");
     auto const timesfile = pl.parse_mandatory<std::string>("times");
     unsigned long const lim[2] = {
@@ -210,7 +298,9 @@ static int main_(int argc, char const * argv[])
         chain.emplace_back(mp);
 
     std::vector<std::vector<cxx_mpz>> pairs;
-    {
+    if (nsynth)
+        pairs = synthetic_pairs(lim, lpb, mfb, nsynth, seed, nthreads);
+    else {
         std::ifstream is(infile);
         if (!is)
             throw cado::error("cannot read {}", infile);

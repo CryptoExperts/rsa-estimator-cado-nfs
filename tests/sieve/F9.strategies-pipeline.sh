@@ -37,7 +37,8 @@ echo "0-78 0-78: { 0: PM1 30 100 1: PM1 30 100 }" > all.st
 
 "$BINDIR/las" -poly "$SRCDIR/parameters/polynomials/F9.poly" -fb1 "$FB" \
     "${params[@]}" -lambda0 3.1 -lambda1 3.1 -I 12 -file-cofact all.st \
-    -q0 1200000 -q1 1200030 -t 2 -dump-cofactors all.dump -out las.out
+    -q0 1200000 -q1 1200030 -t 2 -dump-cofactors all.dump \
+    -stats-cofact counts.txt -out las.out
 
 # One special-q gives some 35000 pairs, most of them of 61 to 78 bits,
 # which a 32-bit build factors on the slow generic arithmetic: one in
@@ -132,3 +133,18 @@ grep -q "STOP" hand-r.st && grep -q "MPQS" hand-r.st || \
 # factoring are left
 refine hand-r.st hand-rp.st -prune 1e-6 -C0 0.1
 check_kept hand.smooth hand-rp.st.smooth hand-rp.st.log
+
+# Synthetic cofactors instead of a dump: the same trajectories whatever
+# the number of threads (the times aside), and a strategy file built from
+# them with the cell counts of las, which must read back and run.
+for t in 1 2 ; do
+    "$BINDIR/strategies/cofactoring_trajectories" -synthetic 100 -seed 1 \
+        -out syn.$t.txt -times syn.times "${params[@]}" -ncurves 10 -t $t
+done
+cmp <(sed 's/ [0-9]\{4,\}//g' syn.1.txt) <(sed 's/ [0-9]\{4,\}//g' syn.2.txt) || \
+    fail "synthetic trajectories depend on the number of threads"
+"$BINDIR/strategies/strategies_from_trajectories" -traj syn.1.txt \
+    -times syn.times -counts counts.txt -C0 2 -out syn.st
+"$BINDIR/strategies/replay_cofactoring" -in pairs.dump "${params[@]}" \
+    -file-cofact syn.st -t 2 > syn.replay
+grep -q "smooth: [1-9]" syn.replay || fail "the synthetic strategy finds nothing"

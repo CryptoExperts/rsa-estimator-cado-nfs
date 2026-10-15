@@ -38,7 +38,7 @@ target_link_libraries(choose_cofactoring_strategies PRIVATE ${LIB_EXEC})
 add_executable(replay_cofactoring replay_cofactoring.cpp)
 target_link_libraries(replay_cofactoring PRIVATE ${LIB_EXEC})
 
-add_executable(cofactoring_trajectories cofactoring_trajectories.cpp)
+add_executable(cofactoring_trajectories cofactoring_trajectories.cpp ${SRC_PATTERNS})
 target_link_libraries(cofactoring_trajectories PRIVATE ${LIB_EXEC})
 
 add_executable(strategies_from_trajectories strategies_from_trajectories.cpp)
