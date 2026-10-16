@@ -88,6 +88,9 @@ case "$JOB_NAME" in
     *"ninja build"*)
         export ninja_build=1
         ;;
+    *"nix-build"*)
+        export nix_build=1
+        ;;
 esac
 
 case "$JOB_NAME" in

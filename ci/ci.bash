@@ -37,6 +37,12 @@ step_configure() {
     # if [ "$specific_checks" = "bwc.sagemath" ] ; then
     #     export FORCE_BWC_EXTERNAL_CHECKS_OUTPUT_ON_FD3=1
     # fi
+
+    # nix-build builds the sandbox, configures, and builds in one step
+    if [ "$nix_build" ]; then
+        return
+    fi
+
     if [ "$specific_checks" = "including_mpi" ] ; then
         export MPI=1
         # sigh. when we run in containers, running as root isn't much of
@@ -80,6 +86,21 @@ build_steps="build1 build2"
 build_step_name_build1="Building"
 
 step_build1() {
+    if [ "$nix_build" ] ; then
+        (cd $source_tree;
+        nix-build shell.nix --argstr CFLAGS "$CFLAGS" \
+                  --argstr CXXFLAGS "$CXXFLAGS"\
+                  --argstr MPI "$MPI"\
+                  --argstr LDFLAGS "$LDFLAGS"\
+                  --argstr FLAGS_SIZE "$FLAGS_SIZE"\
+                  --argstr BWC_GF2_ARITHMETIC_BACKENDS "$BWC_GF2_ARITHMETIC_BACKENDS"\
+                  --argstr BWC_GF2_MATMUL_BACKENDS "$BWC_GF2_MATMUL_BACKENDS"\
+                  --argstr BWC_GFP_ARITHMETIC_BACKENDS "$BWC_GFP_ARITHMETIC_BACKENDS"\
+                  --argstr BWC_GFP_MATMUL_BACKENDS "$BWC_GFP_MATMUL_BACKENDS"\
+                  --argstr BWC_EXTRA_BACKENDS "$BWC_EXTRA_BACKENDS")
+        return
+    fi
+
     target=all
     if [ "$specific_checks" = "bwc.sagemath" ] ; then
         target=all_sagemath_test_dependencies
@@ -94,6 +115,10 @@ step_build1() {
 
 build_step_name_build2="Building test dependencies"
 step_build2() {
+    if [ "$nix_build" ]; then
+        return
+    fi
+
     target=all_test_dependencies
     if [ "$specific_checks" = "bwc.sagemath" ] ; then
         # already covered in build1 anyway
