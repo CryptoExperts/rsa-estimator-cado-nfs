@@ -85,19 +85,20 @@ step_configure() {
 build_steps="build1 build2"
 build_step_name_build1="Building"
 
+
 step_build1() {
     if [ "$nix_build" ] ; then
         (cd $source_tree;
-        nix-build shell.nix --argstr CFLAGS "$CFLAGS" \
-                  --argstr CXXFLAGS "$CXXFLAGS"\
-                  --argstr MPI "$MPI"\
-                  --argstr LDFLAGS "$LDFLAGS"\
-                  --argstr FLAGS_SIZE "$FLAGS_SIZE"\
-                  --argstr BWC_GF2_ARITHMETIC_BACKENDS "$BWC_GF2_ARITHMETIC_BACKENDS"\
-                  --argstr BWC_GF2_MATMUL_BACKENDS "$BWC_GF2_MATMUL_BACKENDS"\
-                  --argstr BWC_GFP_ARITHMETIC_BACKENDS "$BWC_GFP_ARITHMETIC_BACKENDS"\
-                  --argstr BWC_GFP_MATMUL_BACKENDS "$BWC_GFP_MATMUL_BACKENDS"\
-                  --argstr BWC_EXTRA_BACKENDS "$BWC_EXTRA_BACKENDS")
+        nix-build shell.nix ${CFLAGS+ --argstr CFLAGS "$CFLAGS"} \
+                  ${CXXFLAGS+ --argstr CXXFLAGS "$CXXFLAGS"}\
+                  ${MPI+ --argstr MPI "$MPI"}\
+                  ${LDFLAGS+ --argstr LDFLAGS "$LDFLAGS"}\
+                  ${FLAGS_SIZE+ --argstr FLAGS_SIZE "$FLAGS_SIZE"}\
+                  ${BWC_GF2_ARITHMETIC_BACKENDS+ --argstr BWC_GF2_ARITHMETIC_BACKENDS "$BWC_GF2_ARITHMETIC_BACKENDS"}\
+                  ${BWC_GF2_MATMUL_BACKENDS+ --argstr BWC_GF2_MATMUL_BACKENDS "$BWC_GF2_MATMUL_BACKENDS"}\
+                  ${BWC_GFP_ARITHMETIC_BACKENDS+ --argstr BWC_GFP_ARITHMETIC_BACKENDS "$BWC_GFP_ARITHMETIC_BACKENDS"}\
+                  ${BWC_GFP_MATMUL_BACKENDS+ --argstr BWC_GFP_MATMUL_BACKENDS "$BWC_GFP_MATMUL_BACKENDS"}\
+                  ${BWC_EXTRA_BACKENDS+ --argstr BWC_EXTRA_BACKENDS "$BWC_EXTRA_BACKENDS"})
         return
     fi
 
