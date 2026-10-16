@@ -573,7 +573,7 @@ coverity on debian12 system with gcc:
       allow_failure: false
     - if: $CI_COMMIT_MESSAGE =~ /only coverage/
       when: never
-    - if: $CI_COMMIT_BRANCH && ($CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "coverity")
+    - if: $CI_COMMIT_BRANCH && $CI_PROJECT_PATH == "cado-nfs/cado-nfs" && ($CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "coverity")
       when: always
     - when: never
   stage: early
