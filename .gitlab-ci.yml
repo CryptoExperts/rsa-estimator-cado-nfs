@@ -311,7 +311,7 @@ checks with clangdev:
 # Exercising a fully pure build has to be separate from checks,
 # because those need to probe the machine under test. This will catch
 # missing dependencies.
-build with nix-build:
+build on nixos with nix-build:
   <<: *common-template
   image: nixos/nix:latest
   stage: early
