@@ -94,11 +94,13 @@ if __name__ == "__main__":
                 for row in torun:
                     if (runlist is not None) and row["Name"] not in runlist:
                         continue
+                    print("Running benchmark", row["Name"], "...", file=sys.stderr)
 
                     try:
                         res = run_test(row)
                         report_datapoint(
                             datapoint(row["Name"], res, exec_env), ofile)
+                        print("Ran benchmark", row["Name"], file=sys.stderr)
                     except TypeError as e:
                         print("Unhandled bench", row["Name"], "skipping", file=sys.stderr)
                         if(args.strict):

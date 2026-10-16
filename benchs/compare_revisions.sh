@@ -49,7 +49,7 @@ collect_measurements $masterrev $builddir_master
 outlying_tests="$("$repo"/benchs/analyze_results.py $originrev $masterrev $results)"
 
 retries=0
-while [ -n "$outlying_tests" -a $retries -lt 10 ]; do
+while [ -n "$outlying_tests" ] && [ $retries -lt 10 ]; do
     echo "Redoing outlying results" $outlying_tests
     collect_measurements $originrev $builddir_head   "$outlying_tests"
     collect_measurements $masterrev $builddir_master "$outlying_tests"
@@ -57,7 +57,7 @@ while [ -n "$outlying_tests" -a $retries -lt 10 ]; do
     retries=$(( $retries + 1 ))
 done
 
-"$repo"/benchs/compare.py $originrev $masterrev $results --summarize
+"$repo"/benchs/analyze_results.py $originrev $masterrev $results --summarize
 ret=$?
 git worktree remove --force "$repocopy"
 

@@ -16,7 +16,7 @@ if __name__ == "__main__":
     parser.add_argument('--strict', action="store_true",\
         help="fail if a test in the tester revision has no older equivalent")
     parser.add_argument('--summarize', action="store_true",\
-        ="only print significant differences")
+        help="only print significant differences")
 
     significant_tests = []
     regression=False
