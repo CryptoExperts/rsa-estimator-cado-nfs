@@ -7,8 +7,10 @@
 #include <cstdlib>
 
 #include <vector>
+#include <algorithm>
 
 #include <gmp.h>
+#include "gmp_aux.h"
 
 #include "arith/modredc_15ul.h"
 #include "arith/modredc_2ul2.h"
@@ -28,10 +30,10 @@
 #include "fmt/base.h"
 #include "timing.h"
 
-static double EPSILON_DBL = LDBL_EPSILON;
+static const double EPSILON_DBL = LDBL_EPSILON;
 
 // convert type: from strategy to facul_strategy_oneside.
-facul_strategy_oneside convert_strategy_to_facul_strategy(cofactoring_strategy const & t,
+static facul_strategy_oneside convert_strategy_to_facul_strategy(cofactoring_strategy const & t,
                                                           gmp_randstate_ptr state)
 {
     facul_strategy_oneside cofactoring_strategy;
@@ -95,7 +97,7 @@ static factorization_pattern pick_decomp_uniform(factorization_pattern_list cons
 
   duplicated in sieve/strategies/test_strategy_cado.cpp ?? XXX
  */
-weighted_success bench_proba_time_st(gmp_randstate_t state,
+static weighted_success bench_proba_time_st(gmp_randstate_t state,
                                      facul_strategy_oneside const & cofactoring_strategy,
                                      factorization_pattern_list const & init_tab, int r,
                                      int lpb)
@@ -150,7 +152,7 @@ weighted_success bench_proba_time_st(gmp_randstate_t state,
     return { nb_success, time, nb_test_max };
 }
 
-int get_nb_word(int r)
+static int get_nb_word(int r)
 {
     return (int) cofactoring_method::time_index((unsigned int) r);
 }
@@ -160,7 +162,8 @@ int get_nb_word(int r)
  * length. In fact, i remove the unnecessary computation to reduce the
  * cost of this binary.
  */
-void bench_time_mini(gmp_randstate_t state, cofactoring_method_list & fm, int r)
+[[maybe_unused]] 
+static void bench_time_mini(gmp_randstate_t state, cofactoring_method_list & fm, int r)
 {
     // precompute 4 arrays for our bench_time!
     //{{
@@ -173,14 +176,14 @@ void bench_time_mini(gmp_randstate_t state, cofactoring_method_list & fm, int r)
         len_n = MODREDC2UL2_MAXBITS;
     else
         len_n = MODREDC2UL2_MAXBITS + 30;
-    int nb_test = 100000;
+    const int nb_test = 100000;
     std::vector<cxx_mpz> N;
     N.reserve(nb_test);
     for (int i = 0; i < nb_test; i++) {
         N.push_back(generate_prime_factor(state, len_n));
     }
     //}}
-    int ind = get_nb_word(r);
+    const int ind = get_nb_word(r);
     for (auto & elem : fm) {
         auto const & p = elem.params;
         if (p.B1 != 0 || p.B2 != 0) {
@@ -205,12 +208,12 @@ static void bench_proba_mini(gmp_randstate_t state, cofactoring_method_list & fm
                              unsigned int const * val_p, unsigned int len_val_p,
                              unsigned int len_p_min)
 {
-    unsigned int p_max = 100;
+    const unsigned int p_max = 100;
     std::vector<double> proba(p_max, 0);
 
     //{{Will contain the precomputes of composite integer!
     std::vector<std::vector<cxx_mpz>> N(len_val_p);
-    unsigned int nb_test_max = 10000;
+    const unsigned int nb_test_max = 10000;
 
     //}}
 
@@ -224,18 +227,17 @@ static void bench_proba_mini(gmp_randstate_t state, cofactoring_method_list & fm
 
         unsigned int max_index = 0;
         for (unsigned int j = 0; j < len_val_p; j++) {
-            unsigned int ind_proba = val_p[j] - len_p_min;
+            const unsigned int ind_proba = val_p[j] - len_p_min;
             if (B1 == 0 && B2 == 0) {
                 proba[ind_proba] = 0;
             } else {
-                unsigned int len_p = len_p_min + ind_proba;
-                unsigned int len_n = 60 + len_p;
+                const unsigned int len_p = len_p_min + ind_proba;
+                const unsigned int len_n = 60 + len_p;
                 proba[ind_proba] =
                     bench_proba_fm(curves, state, len_p, len_n, N[j],
                                    nb_test_max);
             }
-            if (ind_proba > max_index)
-                max_index = ind_proba;
+            max_index = std::max(max_index, ind_proba);
         }
         elem.len_p_min = len_p_min;
         elem.proba.assign(proba.begin(), proba.begin() + max_index + 1);
@@ -249,8 +251,7 @@ static void bench_proba_mini(gmp_randstate_t state, cofactoring_method_list & fm
 // coverity[root_function]
 int main()
 {
-    gmp_randstate_t state;
-    gmp_randinit_default(state);
+    cxx_gmp_randstate state;
 
     unsigned int const fbb = 15; // 25;
     unsigned int const lpb = 19; // 29;
