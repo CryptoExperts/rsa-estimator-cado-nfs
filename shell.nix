@@ -8,8 +8,7 @@
   BWC_GF2_MATMUL_BACKENDS ? null,
   BWC_GFP_ARITHMETIC_BACKENDS ? null,
   BWC_GFP_MATMUL_BACKENDS ? null,
-  BWC_EXTRA_BACKENDS ? null,
-  VALGRIND ? null,
+  BWC_EXTRA_BACKENDS ? null
 }:
 pkgs.callPackage ./internal.nix {
   CFLAGS = CFLAGS;
