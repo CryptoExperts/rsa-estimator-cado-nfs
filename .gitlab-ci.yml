@@ -311,9 +311,9 @@ checks with clangdev:
 # Exercising a fully pure build has to be separate from checks,
 # because those need to probe the machine under test. This will catch
 # missing dependencies.
-build on nixos with nix-build:
+build on debian-testing system with nix-build:
   <<: *common-template
-  image: nixos/nix:latest
+  image: debian:testing
   stage: early
   before_script:
     - ci/ci/00-prepare-docker.sh
