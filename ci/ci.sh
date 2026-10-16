@@ -27,7 +27,7 @@ case "$JOB_NAME" in
         valgrind=1
         export VALGRIND=1
         export USE_ONLY_ASSEMBLY_INSTRUCTIONS_THAT_VALGRIND_KNOWS_ABOUT=1
-        export TIMEOUT_SCALE=10
+        export TIMEOUT_SCALE=20
         case "$JOB_NAME" in
             *32-bit*)
                 echo "valgrind testing is practically hopeless under 32-bit"
