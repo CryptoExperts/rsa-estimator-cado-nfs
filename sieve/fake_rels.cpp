@@ -819,8 +819,6 @@ static int main_(int argc, char const * argv[])
     if (virt) {
         if (compsq)
             pl.fail("Error: -virtual does not support composite special-q");
-        if (dl)
-            pl.fail("Error: -virtual does not support -dl");
         vn = std::make_unique<virtual_numbering>(std::array<int, 2> { lpb[0], lpb[1] });
     } else {
         const char * renumberfile = pl.lookup_old("renumber");
