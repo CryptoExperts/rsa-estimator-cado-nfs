@@ -85,9 +85,11 @@ elif [ -f "${up_path}/local.sh" ] ; then
     . "${up_path}/local.sh"
 fi
 
-if ! [[ "$MPI" =~ ^(0|NO|no|OFF|off|)$ ]] && ! [[ "$build_tree" =~ \.mpi ]] ; then
-    build_tree="$build_tree".mpi
-fi
+# (not a regexp with an empty alternative: BSD libcs reject them)
+case "$MPI" in
+    ""|0|NO|no|OFF|off) ;;
+    *) if ! [[ "$build_tree" =~ \.mpi ]] ; then build_tree="$build_tree".mpi ; fi ;;
+esac
 
 if [ "$force_build_tree" ] ; then
         build_tree="$force_build_tree"
