@@ -50,15 +50,17 @@ step_configure() {
         export OMPI_ALLOW_RUN_AS_ROOT=1
         export OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
     fi
-    if is_ubuntu ; then
-        . /etc/lsb-release
-        # force newer compiler on ubuntu 24
-        # case "$DISTRIB_RELEASE" in
-        #     24*)
-        #         export CC=gcc-14
-        #         export CXX=g++-14
-        # esac
-    fi
+    # /etc/lsb-release is no longer in ubuntu, and we're not using its
+    # variables anyway.
+    # if is_ubuntu ; then
+    #     # . /etc/lsb-release
+    #     # force newer compiler on ubuntu 24
+    #     # case "$DISTRIB_RELEASE" in
+    #     #     24*)
+    #     #         export CC=gcc-14
+    #     #         export CXX=g++-14
+    #     # esac
+    # fi
     if [ "$using_cmake_directly" ] ; then
         # Without this, plain cmake builds at -O0, and the tests run much
         # slower than in the other jobs, which get -O2 from
