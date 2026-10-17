@@ -1676,11 +1676,11 @@ static int las_main (int argc0, char const * argv0[])/*{{{*/
         }
 
         std::vector<std::thread> subjobs;
-        /* In theory we would be able to do multiple descents in parallel, of
-         * course, but how we should proceed with the todo list, our brace
-         * mechanism, and the descent tree thing is altogether not obvious
+        /* In the descent case, all subjobs share the descent forest (see
+         * special_q_task_collection_tree), so that several descents, and
+         * several special-q's within a descent, proceed in parallel.
          */
-        const int nsubjobs = /* dlp_descent ? 1 : */ las.number_of_subjobs_total();
+        const int nsubjobs = las.number_of_subjobs_total();
         subjobs.reserve(nsubjobs);
         for(int subjob = 0 ; subjob < nsubjobs ; ++subjob) {
             /* when references are passed through variadic template arguments
