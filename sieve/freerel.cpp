@@ -265,7 +265,8 @@ static int main_(int argc, char const * argv[])
 
 
     /* produce an error when index_t is too small to represent all ideals */
-    if ((SIZEOF_INDEX < 8) && renumber_table.size() >> (8 * SIZEOF_INDEX)) {
+    if ((SIZEOF_INDEX < 8) &&
+            uint64_t(renumber_table.size()) >> (8 * SIZEOF_INDEX)) {
         throw cado::error("Error, please increase SIZEOF_INDEX"
                 " (see local.sh.example)");
     }
