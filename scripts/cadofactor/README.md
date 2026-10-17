@@ -66,33 +66,23 @@ modules it needs (e.g., `scripts/cadofactor/workunit.py`), whence giving
 the path to the source tree as `scriptpath` should be fine.
 
 
-For complex set-ups, it is preferable to write a parameter file. Some
-examples are in
-[`scripts/cadofactor/parameters`](parameters),
-[`scripts/cadofactor/parameters.oar`](parameters.oar),
-[`scripts/cadofactor/parameters.rsa512.oar`](parameters.rsa512.oar).
+For complex set-ups, it is preferable to write a parameter file. An
+example is in [`scripts/cadofactor/parameters`](parameters).
 The [`parameters/factor/params.c90`](../../parameters/factor/params.c90) file
 contains extensive comments describing the most common parameters.
 
-The `.oar` parameter files are meant for `cado-nfs.py` scripts that run
-*inside* an OAR submission on clusters that use OAR as the job scheduler,
-such as Grid5000, as they read the list of slave hostnames from the OAR
-node file.
-
-For example,
+Inside an OAR submission (on clusters that use OAR as the job scheduler,
+such as Grid5000), `cado-nfs.py` can read the list of slave hostnames
+from the OAR node file. For example,
 
 ```
 oarsub -I
-./cado-nfs.py parameters.oar
+./cado-nfs.py 90377629292003121684002147101760858109247336549001090677693 slaves.hostnames=@$OAR_NODE_FILE slaves.nrclients=8 slaves.ssh.execbin=oarsh
 ```
 
 factors the usual c59 test number using the nodes reserved via OAR, in
-this case one node.  The
-[`scripts/cadofactor/parameters.oar`](parameters.oar),
-file contains the line `slaves.catrel.nrclients = 8` which tells the
-script to launch 8 clients on each unique host name (=node); the
-parameter `threads=2` causes all the programs to use two threads,
-resulting in 16 threads per node.
+this case one node, with 8 clients on each unique host name (=node).
+See [`README.OAR`](README.OAR) for more.
 
 If a factorization is interrupted, it is usually possible to resume it where
 it left off, simply by running `cado-nfs.py` again with the same command

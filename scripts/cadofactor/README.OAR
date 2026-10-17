@@ -28,7 +28,9 @@ Using oarsh can be effected by
 
 slaves.ssh.execbin = oarsh
 
-A working example of parameters for OAR is in parameters.oar.
+For example, inside an OAR job:
+
+./cado-nfs.py <N> slaves.hostnames=@$OAR_NODE_FILE slaves.nrclients=8 slaves.ssh.execbin=oarsh
 
 As oarsub expects the command to run as a single parameter, a wrapper script
 needs to be used for starting cado-nfs.py with the required parameters;
