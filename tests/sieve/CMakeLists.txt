@@ -1,6 +1,3 @@
-# CMake 2.8.4 and newer has a WORKING_DIRECTORY property, but we may want
-# to stay compatible with older versions
-
 # Build makefb and las before running check
 include_directories(.)
 include_directories(${PROJECT_SOURCE_DIR}/utils)

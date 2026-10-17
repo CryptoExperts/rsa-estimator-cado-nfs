@@ -19,7 +19,6 @@
 
 /* still missing files:
  *      X
- *      K
  * missing code:
  *      pattern_*
  */

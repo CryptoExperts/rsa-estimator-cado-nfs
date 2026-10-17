@@ -114,7 +114,7 @@ function(cado_define_test)
     #                        [ARGUMENTS x y z]
     #                        [NO_DEFAULT_RUN])
     # 
-    # we define the "implicit" parameters as those occuring before any
+    # we define the "implicit" parameters as those occurring before any
     # tag of the form [SOURCES|LIBRARIES|...|...] (e.g foo.c bar.c in the
     # second example above).
     #

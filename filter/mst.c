@@ -8,10 +8,6 @@
 #include "mst.h"
 #include "macros.h"
 
-//////////////////////////////////////////////////////////////////////
-// heap data structure to store the remaining edges to be considered
-// in Prim's algorithm
-
 // #define DEBUG 1
 
 /* naive implementation of Prim's algorithm:

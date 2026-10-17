@@ -27,7 +27,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 
 /**********************************************************************/
 /* Common asserting/debugging defines */
-/* See README.macro_usage */
+/* See dev_docs/README.macro_usage */
 
 #include <assert.h>
 #include <stdio.h>
@@ -148,7 +148,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 
 /*********************************************************************/
 /* Helper macros */
-/* See README.macro_usage */
+/* See dev_docs/README.macro_usage */
 
 #ifndef ABS
 #define ABS(x) ((x) >= 0 ? (x) : -(x))
@@ -166,7 +166,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 #ifndef iceildiv
 /* C99 defines division as truncating, i.e. rounding to 0. To get ceil in all
    cases, we have to distinguish by sign of arguments. Note that (afaik) the
-   sign and truncation direction of the quotient with any negative operads was
+   sign and truncation direction of the quotient with any negative operands was
    undefined in C89. */
 /* iceildiv requires *unsigned* operands in spite of the name suggesting
    (signed) integer type. For negative operands, the result is wrong. We

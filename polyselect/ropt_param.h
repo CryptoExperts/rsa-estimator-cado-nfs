@@ -93,7 +93,7 @@ extern "C" {
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
 extern size_t L1_cachesize;
 
-/* set once in ropt_io.c and unchanged then */
+/* set once in ropt_io.cpp and unchanged then */
 extern size_t size_tune_sievearray;
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 

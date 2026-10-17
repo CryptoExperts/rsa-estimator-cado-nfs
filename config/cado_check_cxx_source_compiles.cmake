@@ -78,9 +78,6 @@ Check if given C++ source compiles and links into an executable.
 
 #]=======================================================================]
 
-# we want this to work with oldish cmake, so no include_guard
-# include_guard(GLOBAL)
-
 macro(CADO_CHECK_CXX_SOURCE_COMPILES SOURCE VAR)
   if(NOT DEFINED "${VAR}")
     set(_FAIL_REGEX)

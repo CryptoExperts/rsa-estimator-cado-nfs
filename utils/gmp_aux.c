@@ -512,8 +512,8 @@ ulong_nextcomposite (unsigned long q, unsigned long pmin)
   return q;
 }
 
-/* Put in r the smallest legitimate value that it at least s + diff (note
-   that if s+diff is already legitimate, then r = s+diff will result.
+/* Put in r the smallest legitimate value that is at least s + diff (note
+   that if s+diff is already legitimate, then r = s+diff will result).
 
    Here, legitimate means prime or squarefree composite, with the constraint
    that all the prime factors must be in [pmin, pmax[ .
@@ -620,7 +620,7 @@ int nbits (uintmax_t p)
 
 /* q <- n/d rounded to nearest, assuming d <> 0
    r <- n - q*d
-   Output: -d/2 <= r < d/2
+   Output: |r| <= |d|/2
 */
 void
 mpz_ndiv_qr (mpz_ptr q, mpz_ptr r, mpz_srcptr n, mpz_srcptr d)
@@ -679,7 +679,7 @@ mpz_ndiv_q_ui (mpz_ptr q, mpz_srcptr n, unsigned long int d)
   mpz_clear (r);
 }
 
-/* a <- b cmod c with -c/2 <= a < c/2 */
+/* a <- b cmod c with -c/2 < a <= c/2 */
 void
 mpz_ndiv_r (mpz_ptr a, mpz_srcptr b, mpz_srcptr c)
 {
@@ -787,7 +787,7 @@ void memfill_random(void *p, size_t s, gmp_randstate_t rstate)
     for( ; s ; pc++, s--) *pc = gmp_urandomb_ui(rstate, CHAR_BIT);
 }
 
-/* Adapted from mpz_ln2 in utils/usp.c */
+/* Adapted from mpz_ln2 in utils/usp.cpp */
 double mpz_log(mpz_srcptr a)
 {
     size_t l = mpz_sizeinbase (a, 2);

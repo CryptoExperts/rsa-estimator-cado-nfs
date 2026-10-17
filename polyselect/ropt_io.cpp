@@ -1,6 +1,6 @@
 /**
- * @file ropt_io.c
- * Ease input and output effort for ropt_main.c.
+ * @file ropt_io.cpp
+ * Ease input and output effort for ropt_main.cpp.
  */
 
 

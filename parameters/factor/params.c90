@@ -159,7 +159,7 @@ tasks.maxtimedout = 100
 # (r,a) means rational or algebraic side
 tasks.lim0 = 404327
 tasks.lim1 = 811066
-# The number of rational (resp. # algebraic) primes is roughly lim0/log(lim0)
+# The number of rational (resp. algebraic) primes is roughly lim0/log(lim0)
 # (resp. lim1/log(lim1))
 tasks.lpb0 = 23
 tasks.lpb1 = 23
@@ -208,7 +208,7 @@ tasks.polyselect.adrange = 5000		# size of individual tasks
     # Polynomial selection is split into several individual tasks. The
     # complete range from admin to admax has to be covered for the polynomial
     # selection to complete. The number of individual tasks is
-    # (polsel_admax-polsel_admin)/polsel_adrange. Each such task is issued as
+    # (admax-admin)/adrange. Each such task is issued as
     # a workunit to a slave for computation.
 
 tasks.polyselect.nq = 256
@@ -309,20 +309,21 @@ tasks.sieve.qrange = 10000		# The size of an elementary sieving task
     # individual tasks.
 
 tasks.sieve.adjust_strategy = 0         # Sieving strategy
-    # The sieving strategy can be 0 (default), 1, or 2 ; this controls
+    # The sieving strategy can be 0 (default), 1, 2, or 3 ; this controls
     # the shape of the sieving area in the (i,j) plane (which
     # incorporates a change of basis that depends on the special-q).
     # adjust_strategy = 0 : constant width and adaptive height.
     # adjust_strategy = 1 : same, but adapt height differently. Rarely pays off
     # adjust_strategy = 2 : adaptive width and height, constant area.
+    # adjust_strategy = 3 : combine 2 and then 0.
     # Values 1 or 2 require more work than 0, but usually give more relations.
 
 #tasks.sieve.rels_wanted = 1
     # This is the minimum number of raw (non-unique) relations needed
     # for the filtering step. Setting it to 1 will start the filtering
-    # step at the very beginning. If the excess is less than keep after
-    # the filtering, a new value of rels_wanted is deduced from the
-    # value of keep - excess and the current rate of unique relations.
+    # step at the very beginning. If the excess is insufficient after
+    # the filtering, more relations are requested (see
+    # tasks.filter.add_ratio below).
     # If rels_wanted is not defined, it will be automatically computed
     # from lpb0 and lpb1. Warning: if you change lpb0/lpb1, be careful
     # to adjust rels_wanted if it is hard-coded.
@@ -345,7 +346,7 @@ tasks.filter.purge.keep = 160		# minimal excess wanted after purge
 tasks.filter.add_ratio = 0.1
     # Number of additional required relations before next filtering step
     # expressed as a ratio of the number of unique relations already collected
-    # Default value is 0.1 (i.e. number of additional relation is equal to 10% of number of unique relations)
+    # Default value is 0.01 (i.e. number of additional relations is equal to 1% of number of unique relations)
 tasks.filter.target_density = 170       # stop merging when the average density
 				        # per row attains target_density
 tasks.filter.required_excess=0.0        # Controls extra sieving:
@@ -500,9 +501,9 @@ server.port = 8001
 # system.
 
 # scriptpath must point to the directory in which the cado-nfs-client.py script
-# can be found on the client machines (wuclient.py is also needed,
-# although if it is found in $(sourcedir)/scripts/cadofactor, it is fine,
-# too). I.e., with scriptpath as set in this example and if, for example,
+# can be found on the client machines (it also needs the python modules
+# in $(sourcedir)/scripts/cadofactor, e.g. workunit.py). I.e., with
+# scriptpath as set in this example and if, for example,
 # "sourcedir = /tmp/cado-nfs", then clients will
 # be started through:
 # "ssh [hostname] /tmp/cado-nfs/cado-nfs-client.py [client parameters]"
@@ -544,11 +545,11 @@ server.port = 8001
 # slaves.basepath = /tmp/wuclient
 # slaves.home.hostnames = localhost
 # slaves.home.nrclients = 1
-# slaves.home.scriptpath = $(sourcedir)/scripts/cadofactor
+# slaves.home.scriptpath = $(sourcedir)
 # slaves.work.desktop.hostnames = workstation1, workstation2
-# slaves.work.desktop.scriptpath = /path/to/scripts/cadofactor
+# slaves.work.desktop.scriptpath = /path/to/cado-nfs
 # slaves.work.cluster.hostnames = clusternode1, clusternode2, clusternode3
-# slaves.work.cluster.scriptpath = /other/path/to/scripts/cadofactor
+# slaves.work.cluster.scriptpath = /other/path/to/cado-nfs
 ## Use 4 slaves on all "work" slaves, both "desktop" and "cluster"
 # slaves.work.nrclients = 4
 

@@ -31,11 +31,12 @@ typedef struct {
                           else 0 for a deleted column */
                        /* 8 bits is sufficient as we only want precise weight
                           for column of low weight. If the weight exceeds
-                          255, we saturate at 255 */
+                          255, we saturate at 255. Weights above
+                          MERGE_LEVEL_MAX are not updated by merges. */
   uint64_t skip;       /* number of buried/skipped columns of smaller index */
   uint64_t weight;     /* number of non-zero coefficients in the active part */
   uint64_t tot_weight; /* Initial total number of non-zero coefficients */
-  int cwmax;           /* bound on weight of j to enter the SWAR structure */
+  int cwmax;           /* bound on weight of j to enter R (see below) */
   index_t Rn;          /* number of rows in R (potential merges) */
   index_t *Rp, *Ri;    /* (part of) transposed matrix in CSR format:
                           Rp has size Rn + 1, and Ri has size nnz where nnz

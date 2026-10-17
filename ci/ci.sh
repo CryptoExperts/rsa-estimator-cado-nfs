@@ -169,13 +169,13 @@ project_package_selection() {
             pip_packages="$pip_packages flask"
         fi
         alpine_packages="$alpine_packages     py3-flask py3-requests"
-        # py312-sqlite3 is in the python stdlib, but trimmed on on fbsd
+        # py312-sqlite3 is in the python stdlib, but trimmed on fbsd
         freebsd_packages="$freebsd_packages   py312-sqlite3 py312-flask py312-requests"
         freebsd_packages="$freebsd_packages   pkgconf" # added PZ
     fi
 
     if [ "$needs_optional_ecm" ] ; then
-        # ecm is heasy when we have a distro package, which is the case
+        # ecm is easy when we have a distro package, which is the case
         # with debian/ubuntu/fedora. We also want to make sure that we
         # have it even with alpine linux, which requires some
         # recompiling.  (see the function after_package_install() down

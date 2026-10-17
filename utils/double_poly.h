@@ -46,7 +46,7 @@ typedef struct double_poly_s * double_poly_ptr;
 typedef const struct double_poly_s * double_poly_srcptr;
 #endif
 
-/* double_poly.c */
+/* double_poly.cpp */
 void double_poly_init (double_poly_ptr, int deg);
 void double_poly_realloc (double_poly_ptr, unsigned int nc);
 void double_poly_clear (double_poly_ptr);

@@ -13,13 +13,13 @@ $ ./cado-nfs.py -dlp -ell 101538509534246169632617439 target=9280060983295944933
 In principle, just typing
   ./cado-nfs.py -dlp -ell <ell> target=<target> <p>
 should compute the discrete logarithm of <target> modulo <ell> in
-GF(<p>). Right now, there are parameters only for primes p of around 30,
-60, 100 or 155 digits (to be checked in parameters/dlp subdirectory). If no
-target is given, then the output is a file containing the virtual
-logarithms of all the factor base elements.
+GF(<p>). Right now, there are parameters only for primes p of around 30
+to 100 (in steps of 5), or 155 digits (to be checked in parameters/dlp
+subdirectory). If no target is given, then the output is a file
+containing the virtual logarithms of all the factor base elements.
 
 More flexibility is possible. An example of parameter file is given in
-parameters/dlp/param.p60. Compared to parameter files for integer
+parameters/dlp/params.p60. Compared to parameter files for integer
 factorization, the main difference is that the lines related
 to characters and sqrt disappear and that there is an additional block of
 parameters related to individual logarithms.
@@ -28,7 +28,7 @@ After the computation is finished, it is possible to run again the
 cado-nfs.py script, with a different target: only the last step will be
 run. For ensuring that the precomputed data is really used, copy-paste
 the command-line indicated in the output of the first computation that
-contains "If you want to compute a new target…", and set the new target at the
+contains "If you want to compute one or several new target(s)", and set the new target at the
 end.
 
 Important note: the logarithms are given in an arbitrary (unknown) base.
@@ -50,10 +50,10 @@ and to give the additional parameters:
   tasks.polyselect.bound = 5
   tasks.polyselect.modm = 5
 
-Here, polynomial.degree is the degree of the polynomial with small
+Here, tasks.polyselect.degree is the degree of the polynomial with small
 coefficients. The other one will have degree one less. Therefore, on this
-example, this is a selection for degrees (3,2). The polynomial.bound
-and the polynomial.modm parameters are passed directly to dlpolyselect.
+example, this is a selection for degrees (3,2). The tasks.polyselect.bound
+and the tasks.polyselect.modm parameters are passed directly to dlpolyselect.
 The search is parallelized with the client/server mechanism as for the
 classical polynomial selection. Each task does one value "modr" between 0
 and modm-1 (again, this is dlpolyselect terminology). The number of tried
@@ -112,13 +112,13 @@ in GF(p^k). The only difference is that the two polynomials must have a
 common irreducible factor of degree k over GF(p). Polynomial selection
 for this case is not yet included, so you must build them by yourself,
 based on constructions available in the literature, and import it as
-indicated in scripts/cadofactor/README. Also the individual
+indicated in scripts/cadofactor/README.md. Also the individual
 logarithm has to be implemented for that case.
 
-For DLP in GF(p^2), things are sligthly more integrated:
+For DLP in GF(p^2), things are slightly more integrated:
   ./cado-nfs.py <p> -dlp -ell <ell> -gfpext 2
 should work for p = 7 mod 8, provided that a parameter file is available
-for the size of p (at the time of writing this doc, only p of 20 decimal
+for the size of p (at the time of writing this doc, only p of 20 or 30 decimal
 digits is supported).
 
 **** Creating your own parameter files

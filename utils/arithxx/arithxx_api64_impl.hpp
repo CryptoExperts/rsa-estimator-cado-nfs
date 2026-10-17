@@ -3,4 +3,4 @@
 
 /* nothing here! */
 
-#endif	/* UTILS_ARITHXX_API64_IMPL_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_API64_IMPL_HPP */

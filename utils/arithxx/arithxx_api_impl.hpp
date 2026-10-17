@@ -754,4 +754,4 @@ arithxx_details::api<layer>::gcd(Integer & r, const Residue & A) const
 }
 
 
-#endif	/* UTILS_ARITHXX_API_IMPL_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_API_IMPL_HPP */

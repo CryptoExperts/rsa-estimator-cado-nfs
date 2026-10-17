@@ -1,6 +1,6 @@
 /**
- * @file ropt_stage1.c
- * Called by ropt.c to find congruence classes.
+ * @file ropt_stage1.cpp
+ * Called by ropt.cpp to find congruence classes.
  */
 
 
@@ -487,7 +487,7 @@ return_combined_sublattice ( ropt_poly const & poly,
 
 
 /**
- * Call return_all_sublattice() to return good sublattices.
+ * Call return_combined_sublattice() to return good sublattices.
  * Choose the "s1param->nbest_sl" best ones among them if there
  * are more quantities than it. The "best" property is ranked
  * by the size of u.

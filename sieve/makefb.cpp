@@ -113,7 +113,7 @@ mp_poly_eval_diff (mpz_t r, mpz_t *poly, int deg, mpz_t a)
     }
 }
 
-// Same function as above, with a slightly different interface.
+// Lift a simple root r of f mod p to a root mod p^kmax.
 unsigned long
 lift_root_unramified(mpz_t *f, int d, unsigned long r,
         unsigned long p,int kmax) {

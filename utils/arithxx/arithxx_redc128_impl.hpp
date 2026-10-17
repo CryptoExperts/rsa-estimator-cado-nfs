@@ -215,4 +215,4 @@ arithxx_details::redc128<layer>::batchinv_redc(std::span<uint64_t const> a, Inte
     return r;
 }
 
-#endif	/* UTILS_ARITHXX_REDC128_IMPL_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_REDC128_IMPL_HPP */

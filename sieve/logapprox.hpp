@@ -57,12 +57,8 @@ class piecewise_linear_approximator {
     piecewise_linear_function::precursor fill_gap(T i0, T i1) const;
     public:
     piecewise_linear_approximator(polynomial<T> const & f, T scale);
-    /* exceptions will only be thrown if the three conditions below hold:
-     *  - (super)::report_precision_issues_on_double
-     *  - T == double
-     *  - allow_exceptions
-     * otherwise the presence of precision issues is only reported in the
-     * has_precision_issue flag of the result.
+    /* the presence of precision issues is reported in the
+     * has_precision_issues flag of the result.
      */
     piecewise_linear_function logapprox(T i0, T i1) const;
 };

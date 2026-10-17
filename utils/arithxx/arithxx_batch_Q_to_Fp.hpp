@@ -25,4 +25,4 @@ struct batch_Q_to_Fp_context {
 }
 
 
-#endif	/* UTILS_ARITHXX_BATCH_Q_TO_FP_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_BATCH_Q_TO_FP_HPP */

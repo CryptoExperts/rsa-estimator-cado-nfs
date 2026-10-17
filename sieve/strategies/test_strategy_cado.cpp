@@ -2,8 +2,8 @@
 /*
   This binary allows to test our procedure choosing optimal
   strategies. In fact, using the cofactoring_strategy of CADO, we can use it to
-  approximate the "theorical" number of relations found per second found
-  with certains parameters. Then, comparing the "theorical" value with the
+  approximate the "theoretical" number of relations found per second found
+  with certains parameters. Then, comparing the "theoretical" value with the
   real value, we could detect if a problem exists in our procedure.
 */
 
@@ -187,8 +187,8 @@ compute_time_strategy_ileav(std::array<factorization_pattern_list, 2> const & in
     //{{
     /*
       We add 0.5 to the length of one word, because for our times the
-      lenght is inclusive. For example, if MODREDCUL_MAXBITS = 64
-      bits, a cofactor is in one word if is lenght is less OR equal to
+      length is inclusive. For example, if MODREDCUL_MAXBITS = 64
+      bits, a cofactor is in one word if its length is less OR equal to
       64 bits. So, if you don't add 0.5 to MODREDCUL_MAXBITS, you
       lost the equal and thus insert an error in your maths.
     */
@@ -902,12 +902,12 @@ bench_proba_time_st_both(gmp_randstate_t state, cofactoring_strategy * t,
 
 static void declare_usage(cxx_param_list & pl)
 {
-    pl.declare_usage_header("This binary allows to test the cofactoring_strategy of cado,"
-                            "and especially compute the theorical number of "
+    pl.declare_usage_header("This binary allows to test the cofactoring_strategy of cado, "
+                            "and especially compute the theoretical number of "
                             "relations found per second by this cofactoring_strategy.\n");
 
     pl.declare_usage("lim0",
-                          "set rationnal factor base bound to lim0\n");
+                          "set rational factor base bound to lim0\n");
     pl.declare_usage("lim1",
                           "set algebraic factor base bound to lim1\n");
     pl.declare_usage("lpb0",
@@ -925,7 +925,7 @@ static void declare_usage(cxx_param_list & pl)
         "the pathname of our file which contains the distribution\n"
         "\t\t of our pairs of cofactors.");
     pl.declare_usage("t",
-        "specify the time (seconds) to optain cofactors in the file\n"
+        "specify the time (seconds) to obtain cofactors in the file\n"
         "\t\t given by the option 'dist'.");
     pl.declare_usage("out",
                           "the output file which contain our strategies\n");

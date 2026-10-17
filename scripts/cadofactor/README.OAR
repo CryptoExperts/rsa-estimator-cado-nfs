@@ -28,7 +28,9 @@ Using oarsh can be effected by
 
 slaves.ssh.execbin = oarsh
 
-A working example of parameters for OAR is in parameters.oar.
+For example, inside an OAR job:
+
+./cado-nfs.py <N> slaves.hostnames=@$OAR_NODE_FILE slaves.nrclients=8 slaves.ssh.execbin=oarsh
 
 As oarsub expects the command to run as a single parameter, a wrapper script
 needs to be used for starting cado-nfs.py with the required parameters;
@@ -45,7 +47,7 @@ If cadofactor runs on a machine outside the OAR-managed cluster, only the
 slaves need to be started via OAR. They need the URL of the server, and if
 the server uses SSL (which is the default), the server's certificate
 fingerprint. A simple example shell script to launch slaves is in
-start_clients.sh.
+scripts/oar_start_clients.sh.
 
 
 

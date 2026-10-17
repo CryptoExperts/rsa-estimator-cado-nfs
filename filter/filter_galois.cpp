@@ -193,9 +193,9 @@ struct filter_galois_process {
         renumber_tab.read_from_file(renumberfilename, is_for_dl);
 
         if (action().get_order() > 2) {
-            std::cerr << "Error, Galois action of order > 2 are not supported "
+            std::cerr << "Error, Galois actions of order > 2 are not supported "
                          "yet. The missing piece of code is the one that takes "
-                         "care of computing the new valuation of the the "
+                         "care of computing the new valuation of the "
                          "rewritten ideals.\n";
             exit(EXIT_FAILURE);
         }

@@ -117,15 +117,13 @@ struct cxx_cado_poly : public std::vector<cxx_mpz_poly>
     }
 
     // Compute m as the common root of f and g mod N.
-    // N is taken as a third argument; it can be a strict factor of the N
+    // N is taken as an argument; it can be a strict factor of the N
     // stored in the polynomial.
-    // If this fails, then in most of the cases we have found a factor of N
-    // that is given instead of m.
-    // The return value tells whether it worked (and then m is the common
-    // root) or it failed (and then m is a factor of N).
+    // Failures are fatal (assertion or exception); the return value is
+    // always 1.
     int getm(cxx_mpz & m, cxx_mpz const & N) const;
 
-    /* Return the rational side or -1 if two algebraic side */
+    /* Return the rational side or -1 if only algebraic sides */
     int get_ratside () const;
 
     std::string as_string(std::string const & prefix = {}) const;

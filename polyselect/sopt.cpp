@@ -1,6 +1,6 @@
 /*
-  Size-optimize all polynomial in a file.
-  File must contains polynomials in CADO format and polynomials must be
+  Size-optimize all polynomials in a file.
+  File must contain polynomials in CADO format and polynomials must be
   separated by a newline.
 */
 
@@ -22,7 +22,7 @@
 static void
 declare_usage(cxx_param_list & pl)
 {
-  pl.declare_usage("inputpolys", "size-optimized the polynomials "
+  pl.declare_usage("inputpolys", "size-optimize the polynomials "
                                           "given in this file");
   {
       char * str;

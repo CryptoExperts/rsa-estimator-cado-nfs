@@ -11,7 +11,7 @@
 
 /* This provides fine-grain control over which messages we want. In order
  * to add a new flag, you must define its name as a preprocessor integer
- * macro here, and define a corresponding text string in verbose.c
+ * macro here, and define a corresponding text string in verbose.cpp
  */
 
 #define CADO_VERBOSE_PRINT_CMDLINE                      0U
@@ -73,7 +73,7 @@ int verbose_output_init(size_t nr_channels);
 int verbose_output_clear();
 
 /* Add an output FILE handle to a channel with the given verbosity.
-   Returns 1 on success, and 0 on error. */
+   Returns 0. */
 int verbose_output_add(size_t channel, FILE * out, int verbose);
 
 /* Print formatted output (using libc's printf() formatting) to all outputs

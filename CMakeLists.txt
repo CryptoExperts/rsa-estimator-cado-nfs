@@ -18,7 +18,7 @@ endif()
 endmacro()
 
 # Syntax is (user-friendly name) (cmake name)
-# Make sure everything is exported from scripts/call_cmake.sh
+# Make sure everything is exported from scripts/build_environment.sh
 get_override(PREFIX               CMAKE_INSTALL_PREFIX)
 get_override(CFLAGS               CMAKE_C_FLAGS)
 get_override(CXXFLAGS             CMAKE_CXX_FLAGS)
@@ -470,7 +470,7 @@ get_override(GF2X_CONFIGURE_FLAGS GF2X_CONFIGURE_FLAGS)
 ######################################################################
 # Try to detect whether pthreads and/or MPI are available.
 # As a result:
-# - pthreads are mandatory, but we also check the avaibility of the
+# - pthreads are mandatory, but we also check the availability of the
 #   function pthread_barrier_wait, which is optional.
 # - If mpi is available:
 #   * WITH_MPI is defined to 1 as a cmake variable.

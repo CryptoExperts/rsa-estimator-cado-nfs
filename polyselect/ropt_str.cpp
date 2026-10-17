@@ -1,5 +1,5 @@
 /**
- * @file ropt_str.c
+ * @file ropt_str.cpp
  * Basic structs used in ropt.
  */
 

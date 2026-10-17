@@ -293,7 +293,7 @@ cxx_mpq_mat numbertheory_internals::p_maximal_order(cxx_mpq_mat const & B, cxx_m
     }
 }// }}}
 
-//{{{ mpz_mat_minpoly_mod_ui
+//{{{ mpz_mat_minpoly_mod_mpz
 static cxx_mpz_poly mpz_mat_minpoly_mod_mpz(cxx_mpz_mat M, cxx_mpz const& p)
 {
     ASSERT_ALWAYS(M->m == M->n);

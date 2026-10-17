@@ -1,4 +1,4 @@
-/* usp.c - isolation of real roots of a polynomial using Descartes' rule
+/* usp.cpp - isolation of real roots of a polynomial using Descartes' rule
 
 Copyright (C) 1998, 2002, 2010 Paul Zimmermann
 

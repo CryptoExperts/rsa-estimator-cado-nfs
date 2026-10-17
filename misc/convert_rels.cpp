@@ -1235,7 +1235,7 @@ declare_usage (cxx_param_list & pl)
   pl.declare_usage("if", "input format, one of cado, fk, cwi, cwi2, ggnfs,"
                          " renumbered (default ggnfs); cwi has rational side"
                          " first, cwi2 algebraic first");
-  pl.declare_usage("of", "output format, one of cado, fk, cwi, cwi2, ggnfs"
+  pl.declare_usage("of", "output format, one of cado, fk, cwi, cwi2"
                          " (default cado)");
   pl.declare_usage("fb", "factor base (needed for ggnfs input)");
   pl.declare_usage("deg", "algebraic degree (for fk output)");

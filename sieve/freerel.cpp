@@ -79,7 +79,7 @@ freerel_data_t::freerel_data_t(cxx_param_list & pl, cxx_cado_poly const & cpoly,
 {
     pl.parse("pmin", pmin);
     pl.parse("pmax", pmax);
-    /* if pmax is not equal to 0 (i.e., was not given on the command line),
+    /* if pmax is equal to 0 (i.e., was not given on the command line),
      * set pmax to the largest integer that is less than or equal to
      * two of the large prime bounds.
      */

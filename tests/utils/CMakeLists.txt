@@ -143,7 +143,7 @@ cado_define_test(test_cachesize
     $<TARGET_FILE:cachesize>
     TARGET_DEPENDENCIES cachesize
     # only make sure that the code reaches the end. This code is
-    # certainly not robust enough to have a requirement on its output.I
+    # certainly not robust enough to have a requirement on its output. I
     # wish the situation were a bit better.
     SHA1_ON_REGEXP_LINES "^#define L1_CACHE_SIZE [0-9]*$"
     EXPECT_SHA1 835f61ab6ba177ef4091c3231b0f30eaaad021b4

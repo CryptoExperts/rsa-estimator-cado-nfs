@@ -36,7 +36,7 @@ cado_apply_pch(las_core_a)
 # necessary, ideally. Everything extra is burden that we needlessly
 # embark in dupsup.
 
-# las_core_b0 is slighlty intermediary.
+# las_core_b0 is slightly intermediary.
 add_library(las_core_b0 OBJECT
         las-siever-config.cpp
         las-norms.cpp
@@ -47,7 +47,7 @@ add_library(las_core_b0 OBJECT
 cado_apply_pch(las_core_b0)
 
 
-# note that las_code_b does not always pull las_core_b0.
+# note that las_core_b does not always pull las_core_b0.
 add_library(las_core_b OBJECT
         las-info.cpp
         las-special-q-task-collection.cpp

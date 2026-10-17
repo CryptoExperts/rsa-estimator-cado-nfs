@@ -67,7 +67,7 @@ done
 # This is related to the random matrix which gets automatically created
 # if no matrix was given on the cmdline.
 : ${random_matrix_size=1000}
-# there is no random_matrix_coeffs_per_row ; see random_matrix.c
+# there is no random_matrix_coeffs_per_row ; see random_matrix.cpp
 : ${random_matrix_maxcoeff=10}
 : ${random_matrix_minkernel=10}
 : ${mats=$HOME/Local/mats}

@@ -69,14 +69,14 @@ cxx_cado_poly::cxx_cado_poly(cxx_cado_poly::plist const &, cxx_param_list & pl)
         }
     }
 
-    /* Parse value of N. Two keys possible: n or None. Return 0 if not found. */
+    /* Parse value of N. Keys n, N, or an empty key. Fail if not found. */
     if (!pl.parse("n", n) && !pl.parse("N", n) && !pl.parse("", n))
-        pl.fail("Error, no value for N in cado_poly_set_plist\n");
+        pl.fail("Error, no value for N in polynomial description\n");
 
     for (int side = 0; side < nsides(); side++)
         if ((*this)[side]->deg < 0)
             pl.fail("Error, polynomial on side {} has degree < 0 in "
-                    "cado_poly_set_plist", side);
+                    "polynomial description", side);
 
     for (int side = 0; side < nsides(); side++) {
         auto & g = (*this)[side];
@@ -98,7 +98,7 @@ cxx_cado_poly::cxx_cado_poly(cxx_cado_poly::plist const &, cxx_param_list & pl)
 
     /* check that N divides the resultant*/
     if (!check_mapping(n))
-        throw std::runtime_error("Error, polynomial file is inconsisent (no common mapping to target ring)\n");
+        throw std::runtime_error("Error, polynomial file is inconsistent (no common mapping to target ring)\n");
 }
 
 // returns 0 on failure, 1 on success.
@@ -165,7 +165,7 @@ int cxx_cado_poly::read(const char *filename)
         file = fopen(filename, "r");
         if (file == NULL)
         {
-          ::fprintf(stderr, "Error, in cado_poly_read: could not open %s\n", filename);
+          ::fprintf(stderr, "Error, in cxx_cado_poly::read: could not open %s\n", filename);
           return 0;
         }
         r = read(file);
@@ -183,7 +183,7 @@ int cxx_cado_poly::read(const char *filename)
  * The question of how to generalize this check to multiple polynomials
  * is not entirely clear.
  *
- * If there is a rational side (only one, see cado_poly_get_ratside),
+ * If there is a rational side (only one, see get_ratside),
  * having a resultant with the rational polynomial that is a multiple of
  * N is actually a transitive relation, so that it suffices to check the
  * condition with the rational side only.
@@ -278,8 +278,7 @@ int cxx_cado_poly::check_mapping_internal(cxx_mpz_poly * G, cxx_mpz const & N) c
 }
 
 
-/* If NULL is passed for m, then, just check that N divides the resultant.
- * Assume there at least two polynomials.
+/* Assume there are at least two polynomials.
  */
 int cxx_cado_poly::getm(cxx_mpz & m, cxx_mpz const & N) const
 {
@@ -303,7 +302,7 @@ int cxx_cado_poly::getm(cxx_mpz & m, cxx_mpz const & N) const
     // This inversion should always work.
     // If not, it means that N has a small factor (not sure we want
     // to be robust against that...). This should have been reported,
-    // at least as a warning, by cado_poly_check_mapping.
+    // at least as a warning, by check_mapping.
     // Or maybe the polynomial selection was really bogus!
     ASSERT_ALWAYS(ret2);
     mpz_mul(inv, inv, mpz_poly_coeff_const(G, 0));

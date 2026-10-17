@@ -466,7 +466,7 @@ std::vector<uint64_t> mpz_poly_roots<uint64_t>(cxx_mpz_poly const & f, uint64_t 
 unsigned int
 mpz_poly_roots_uint64 (uint64_t * r, mpz_poly_srcptr F, uint64_t p, gmp_randstate_ptr rstate)
 {
-    /* This is glue around poly_roots_ulong, nothing more. When uint64
+    /* This is glue around mpz_poly_roots_ulong, nothing more. When uint64
        is larger than ulong, we call the mpz version as a fallback */
 
     unsigned int n;

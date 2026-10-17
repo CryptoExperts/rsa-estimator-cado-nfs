@@ -62,7 +62,7 @@ void bw_common_decl_usage(cxx_param_list & pl)/*{{{*/
     pl.declare_usage("keep_checkpoints_younger_than", "assuming keep_rolling_checkpoints is on, keep some checkpoints nevertheless if recent enough");
     pl.declare_usage("checkpoint_precious", "assuming keep_rolling_checkpoints is on, never delete checkpoints of index which is a multiple of that number");
     pl.declare_usage("yes_i_insist", "do what I say, even it seems stupid or dangerous");
-    pl.declare_usage("check_stops", "for secure, create check files for all these values of the interval. This enables checking more checkpoint files against eachother, once offline checking is functional.");
+    pl.declare_usage("check_stops", "for secure, create check files for all these values of the interval. This enables checking more checkpoint files against each other (see bwccheck).");
     pl.declare_usage("full_report", "for krylov, report the lower-level matmul timings for _all_ jobs/threads");
     /* }}} */
 
@@ -70,7 +70,7 @@ void bw_common_decl_usage(cxx_param_list & pl)/*{{{*/
     pl.declare_usage("ys",
             "indicates which sequence(s) should be worked on. Syntax is <n0>..<n1> for working with vectors of indices i with n0<=i<n1, with of course 0<=n0<n1<=n.");
     pl.declare_usage("solutions",
-            "indicates which solution(s) should be worked on. Syntax is <n0>..<n1> for working with solutions of indices i with n0<=i<n1, with of course 0<=n0<n1<=n.");
+            "indicates which solution(s) should be worked on. Syntax is <n0>-<n1> for working with solutions of indices i with n0<=i<n1, with of course 0<=n0<n1<=n.");
     /* }}} */
 
     verbose_decl_usage(pl);

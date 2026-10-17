@@ -206,7 +206,7 @@
 
 #cmakedefine HAVE_LIBSTDCXX_BUG_114153
 
-/* see also select_mpi.h for c++ templates meant to help in determining mpi type tags */
+/* see also utils/mpi_proxies.hpp for c++ templates meant to help in determining mpi type tags */
 
 /* vim:set ft=c: */
 #endif  /* CADO_CONFIG_H */

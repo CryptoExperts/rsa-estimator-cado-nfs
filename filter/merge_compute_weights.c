@@ -24,12 +24,9 @@
  * mat->rem_ncols
  * mat->tot_weight
  *
- * In the general case, column weights in mat->wt need only be computed
- * up to cwmax + 1 since we only need to know whether the weights are <=
- * cwmax or not).
- *
- * However, this is not true for the shrink case, where a full count is
- * needed in order to accurately compute the density.
+ * Column weights in mat->wt need only be computed up to cwmax + 1 since
+ * we only need to know whether the weights are <= cwmax or not. In
+ * fact, they are counted in full, saturating at 255.
  *
  */
 

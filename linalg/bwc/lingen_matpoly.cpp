@@ -18,7 +18,7 @@
 matpoly<false>::memory_pool_type matpoly<false>::memory;
 
 /* with the exception of matpoly_realloc, all functions here are exactly
- * identical to those in lingen-polymat.c */
+ * identical to those in lingen_polymat.cpp */
 /* {{{ init/zero/clear interface for matpoly */
 matpoly<false>::matpoly(arith_hard * ab, unsigned int m, unsigned int n, size_t len) : ab(ab), m(m), n(n), alloc(len) {
     /* As a special case, we allow a pre-init state with m==n==len==0 */

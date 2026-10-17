@@ -73,7 +73,7 @@ static int main_ (int argc, char const *argv[])
   if ((filename = pl.lookup_old("poly")) == NULL)
       pl.fail("Error: parameter -poly is mandatory\n");
   if (!cpoly.read(filename))
-      pl.fail("Error reading polynomial file %s\n", filename);
+      pl.fail("Error reading polynomial file {}\n", filename);
 
   const char * infilename;
   if ((infilename = pl.lookup_old("in")) == NULL)

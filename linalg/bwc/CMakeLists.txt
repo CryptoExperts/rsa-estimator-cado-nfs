@@ -33,7 +33,7 @@ set(BWC_GFP_ARITHMETIC_BACKENDS p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p
 set(bmb basicp zone)
 set(BWC_GFP_MATMUL_BACKENDS ${bmb}
     CACHE STRING
-    "which low-level matrix multiplication backends to use for GF(2) linear algebra")
+    "which low-level matrix multiplication backends to use for GF(p) linear algebra")
 
 # In the fflas branch, this is used to plug in fflas.
 set(BWC_EXTRA_BACKENDS "" CACHE STRING "list of pairs (arithmetic,matmul) backends for linear algebra")
@@ -306,7 +306,6 @@ endif()
 
 ### link dependencies
 
-# we will probably need to link bwc_base with bwc_mpfq
 target_link_libraries(bwc_base PUBLIC utils ${pthread_libs} bwc_arith)
 
 # matmul_common is a dependency of all the impl-specific libs. When doing
@@ -364,7 +363,7 @@ macro(CONFIGURE_MATMUL_LIB v i)
         endif()
 
         add_library(matmul_${v}_${i} ${CADO_SHARED} ${sources})
-        target_link_libraries(matmul_${v}_${i} PUBLIC matmul_common)#  bwc_mpfq)
+        target_link_libraries(matmul_${v}_${i} PUBLIC matmul_common)
         mark_targets_as_mpi(matmul_${v}_${i})
         cado_apply_pch(matmul_${v}_${i})
         set_property(TARGET matmul_${v}_${i}
@@ -471,7 +470,7 @@ else()
     include_directories(${GF2X_INCDIR})
     link_directories(${GF2X_LIBDIR})
 endif()
-# This **MUST** match the #define in gf2x/Makefile.am
+# This **MUST** match the #define in gf2x/fft/gf2x-cantor-fft.h
 set_property(SOURCE lingen_qcode_binary.cpp
     APPEND PROPERTY COMPILE_DEFINITIONS GF2X_CANTOR_BASE_FIELD_SIZE=128)
 
@@ -497,7 +496,7 @@ set_property(TARGET flint-fft-debug
 # cado_apply_pch(flint-fft)
 # cado_apply_pch(flint-fft-debug)
 
-# These files are not dependent on the mpfq layer, therefore it's ok to
+# These files are not dependent on the arithmetic layer, therefore it's ok to
 # put all of them in a common convenience library.
 add_library(lingen_common_support 
     OBJECT
@@ -559,8 +558,6 @@ foreach(v ${internal_arithmetic_backends_gfp} b64)
             )
 
         list(APPEND lingen_${v}_support_sources
-            ## mpfq/mpfq_${v}.c
-            ## mpfq/mpfq_${v}.cpp
             # I don't have the courage to ditch lingen_polymat entirely
             # right now, because it's a bit tied inside
             # lingen_tune_cutoffs.cpp (which I seldom use, if ever). But

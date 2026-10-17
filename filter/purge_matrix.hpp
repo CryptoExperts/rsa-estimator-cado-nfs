@@ -47,7 +47,7 @@ struct purge_matrix : simple_minded_chunk_allocator<index_t> {
     bool is_active(size_t i) const { return rows[i] != nullptr; }
 
     /* Insert row i into the matrix, containing the primes in the given
-     * list that are within the column index range [col0, col1).
+     * list (columns that reach OVERWEIGHT are not stored).
      *
      * remaining_rows increases by one
      * remaining_columns increases if needed.

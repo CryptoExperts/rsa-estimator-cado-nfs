@@ -93,4 +93,4 @@ struct arithxx_details::redc128
     std::vector<Integer> batchinv_redc(std::span<uint64_t const> a, Integer const & c) const;
     friend struct arithxx_details::batch_Q_to_Fp_context<layer>;
 };
-#endif	/* UTILS_ARITHXX_REDC128_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_REDC128_HPP */

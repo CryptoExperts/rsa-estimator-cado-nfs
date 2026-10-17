@@ -73,8 +73,8 @@ void bucket_array_t<LEVEL, HINT>::reset_pointers()
         r.clear();
 }
 
-/* Allocate enough memory to be able to store _n_bucket buckets, each of at
-   least min_bucket_size entries. If enough (or more) memory was already
+/* Allocate enough memory to be able to store new_n_bucket buckets, each
+   sized according to fill_ratio. If enough (or more) memory was already
    allocated, does not shrink the allocation. */
 template <int LEVEL, hint_type HINT>
 void bucket_array_t<LEVEL, HINT>::allocate_memory(
@@ -105,7 +105,7 @@ void bucket_array_t<LEVEL, HINT>::allocate_memory(
      * right by a few bits (logI - LOG_BUCKET_REGIONS[LEVEL]).
      * Bucket regions for which this line ordinate is even will receive
      * updates for 50% of the locations only, in contrast to 100% when the
-     * ordinate is even.
+     * ordinate is odd.
      *
      * All of this is only true if parity_skip is set. Under sublattices,
      * the fill does not skip anything, and all locations receive
@@ -530,7 +530,7 @@ void downsort(fb_factorbase::slicing const & fbs MAYBE_UNUSED,
     BA_out.add_slice_index(0);
 
     /* Time recording for this function is done by the caller
-     * (downsort_wrapper)
+     * (downsort_object::ds() in las-downsort.cpp)
      */
     /* Rather similar to purging, except it doesn't purge */
     int logB = LOG_BUCKET_REGIONS[INPUT_LEVEL - 1];
@@ -635,7 +635,7 @@ void downsort(fb_factorbase::slicing const & fbs,
     BA_out.add_slice_index(0);
 
     /* Time recording for this function is done by the caller
-     * (downsort_wrapper)
+     * (downsort_object::ds() in las-downsort.cpp)
      */
 
     int logB = LOG_BUCKET_REGIONS[INPUT_LEVEL - 1];

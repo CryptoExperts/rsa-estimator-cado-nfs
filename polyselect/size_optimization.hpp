@@ -5,7 +5,7 @@
 
 #include "mpz_poly.h"
 
-/* Default maximal number of steps in size_optimize_local_descent */
+/* Default maximal number of steps in sopt_local_descent */
 #define SOPT_DEFAULT_MAX_STEPS 300
 
 /* Default value for sopt_effort */

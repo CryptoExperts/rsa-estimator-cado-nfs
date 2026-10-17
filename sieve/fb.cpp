@@ -568,9 +568,8 @@ void fb_entry_x_roots<Nr_roots>::fprint(FILE * out) const
    and the prime (power) q. We assume that poly[0] and poly[1] are coprime.
    Non-projective roots a/b such that poly[1] * a + poly[0] * b == 0 (mod q)
    with gcd(poly[1], q) = 1 are stored as a/b mod q.
-   If do_projective != 0, also stores projective roots with gcd(q, f_1) > 1,
-   but stores the reciprocal root.
-   Returns true if the roots was projective, and false otherwise. */
+   Projective roots with gcd(q, poly[1]) > 1 are stored as the reciprocal
+   root, with the proj flag set in the returned fb_root_p1. */
 
 static fb_root_p1 fb_linear_root(cxx_mpz_poly const & poly, fbprime_t const q)
 {
@@ -1315,7 +1314,7 @@ fb_factorbase::slicing::slicing(fb_factorbase const & fb,
      * That used to be done in fb_part::_count_entries
      *
      * Now this is all done in the "foreach" below, which does a lot of
-     * stuff using the helper_functor_dispatch_weight_parts structure above.
+     * stuff using the determine_stats_and_toplevel lambda.
      */
 
     verbose_fmt_print(0, 2, "# Creating new slicing on side {} for {}\n",
@@ -1658,20 +1657,11 @@ static size_t read_strip_comment(std::string & line)
     return line.size();
 }
 
-/* Read a factor base file, splitting it into pieces.
-
-   Primes and prime powers up to smalllim go into fb_small. If smalllim is 0,
-   all primes go into fb_small, and nothing is written to fb_pieces.
-
-   If smalllim is not 0, then nr_pieces separate factor bases are made for
-   primes/powers > smalllim; factor base entries from the file are written to
-   these pieces in round-robin manner.
-
-   Pointers to the allocated memory of the factor bases are written to fb_small
-   and, if smalllim > 0, to fb_pieces[0, ..., nr_pieces-1].
+/* Read a factor base file. Entries with q > lim, as well as prime powers
+   with q > powlim, are discarded.
 
    Returns 1 if everything worked, and 0 if not (i.e., if the file could not be
-   opened, or memory allocation failed)
+   opened)
 */
 
 int fb_factorbase::read(char const * const filename)

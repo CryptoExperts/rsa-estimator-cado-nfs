@@ -163,8 +163,6 @@ static int both_equal_to_1(std::array<cxx_mpz, 2> const & norm)
  *  i = 3: the factorization of a norm is not complete
  *  i = 4: a factor is above a lpb
  *  i = 5: (only with fix_it != 0) non-prime factors were successfully factored
-/bin/bash: q: command not found
- *  i = 6: less than 2 sides are used
  */
 template <typename relation_type>
 static unsigned long process_one_relation(relation_type & rel)

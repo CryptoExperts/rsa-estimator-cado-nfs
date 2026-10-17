@@ -79,7 +79,7 @@ bytecode_encoder_remove_one (bytecode_encoder_ptr e)
 /***************************** double base chains *****************************/
 /******************************************************************************/
 
-/* If not NULL, endptr will contain the adress of a pointer to the last parsed
+/* If not NULL, endptr will contain the address of a pointer to the last parsed
  * byte (if return value is zero) or the byte on which an error occurs (if
  * return value is nonzero)
  */
@@ -152,7 +152,7 @@ bytecode_dbchain_check_internal (bytecode_const bc, bytecode_const *endptr,
   return ret;
 }
 
-/* If not NULL, endptr will contain the adress of a pointer to the last parsed
+/* If not NULL, endptr will contain the address of a pointer to the last parsed
  * byte.
  */
 double
@@ -217,7 +217,7 @@ bytecode_dbchain_cost (bytecode_const bc, bytecode_const *endptr,
 /******************************* precomputation *******************************/
 /******************************************************************************/
 
-/* If not NULL, endptr will contain the adress of a pointer to the last parsed
+/* If not NULL, endptr will contain the address of a pointer to the last parsed
  * byte (if return value is zero) or the byte on which an error occurs (if
  * return value is nonzero)
  */
@@ -290,7 +290,7 @@ bytecode_precomp_check_internal (bytecode_const bc, bytecode_const *endptr,
   return ret;
 }
 
-/* If not NULL, endptr will contain the adress of a pointer to the last parsed
+/* If not NULL, endptr will contain the address of a pointer to the last parsed
  * byte.
  */
 double
@@ -815,7 +815,7 @@ bytecode_prac_encode (bytecode *bc, unsigned int B1, unsigned int pow2_nb,
 
 #define mpz_dadd(r, A, B, C) do { mpz_add (r, A, B); } while (0)
 
-/* If not NULL, endptr will contain the adress of a pointer to the last parsed
+/* If not NULL, endptr will contain the address of a pointer to the last parsed
  * byte (if return value is zero) or the byte on which an error occurs (if
  * return value is nonzero)
  */
@@ -1037,7 +1037,7 @@ bytecode_prac_check (bytecode_const bc, mpz_srcptr E, int verbose)
   return ret;
 }
 
-/* If not NULL, endptr will contain the adress of a pointer to the last parsed
+/* If not NULL, endptr will contain the address of a pointer to the last parsed
  * byte.
  */
 double
@@ -1108,7 +1108,7 @@ bytecode_prac_cost (bytecode_const bc, bytecode_const *endptr,
 /********************************** MISHMASH **********************************/
 /******************************************************************************/
 
-/* If not NULL, endptr will contain the adress of a pointer to the last parsed
+/* If not NULL, endptr will contain the address of a pointer to the last parsed
  * byte.
  */
 double
@@ -1267,7 +1267,7 @@ bytecode_mishmash_encode (bytecode *bc, unsigned int B1, unsigned int pow2_nb,
   bytecode_encoder_clear (encoder);
 }
 
-/* If not NULL, endptr will contain the adress of a pointer to the last parsed
+/* If not NULL, endptr will contain the address of a pointer to the last parsed
  * byte (if return value is zero) or the byte on which an error occurs (if
  * return value is nonzero)
  */

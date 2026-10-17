@@ -36,7 +36,7 @@ struct cofac_candidate {
 };
 
 /*
- * These functions add to to the double& extra_time argument the
+ * These functions add to the double& extra_time argument the
  * cpu time (RUSAGE_THREAD, seconds_thread()) spent in openmp helper
  * threads, NOT counting the time spent in the main thread.
  */

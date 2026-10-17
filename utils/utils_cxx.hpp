@@ -59,7 +59,7 @@ public:
  */
 
 /* Generic tool to cause an arbitrary closure to be called at destructor
- * time. See detached_cofac for a use case.
+ * time. See las.cpp for a use case.
  */
 template<typename T> struct call_dtor_s {
     T x;

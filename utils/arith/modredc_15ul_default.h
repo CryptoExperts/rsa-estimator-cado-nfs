@@ -43,7 +43,7 @@
 #define MOD_PRINT_INT(x) x, MOD_SIZE
 #define MOD_PRINT_MODULUS(x) x[0].m, MOD_SIZE
 
-/* This function is used in mod_2ul_common.h with different 
+/* This function is used in modredc_2ul_common.c with different 
    implementations for 15ul and 2ul2. Maybe there's a prettier way */
 #undef mod_divn
 #define mod_divn modredc15ul_divn

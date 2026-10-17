@@ -153,7 +153,7 @@ static void declare_usage(cxx_param_list & pl)/*{{{*/
     pl.declare_usage("file-cofact", "provide file with strategies for the cofactorization step");
     pl.declare_usage("prepend-relation-time", "prefix all relation produced with time offset since beginning of special-q processing");
     pl.declare_usage("sync", "synchronize all threads at each special-q");
-    pl.declare_usage("sync-thread-pool", "synchronize the thread pool (implies -t 1 !!)");
+    pl.declare_usage("sync-thread-pool", "synchronize the thread pool (requires -t 1 !!)");
     where_am_I::decl_usage(pl);
     if (dlp_descent) {
         pl.declare_usage("recursive-descent", "descend primes recursively");
@@ -1181,7 +1181,7 @@ static void las_subjob(las_info & las, int subjob, report_and_timer & global_rt)
         nfs_work ws(las, ALGO{});
 
         /* {{{ Doc on todo list handling
-         * The function las_todo_feed behaves in different
+         * todo_list_base::feed_and_pop() behaves in different
          * ways depending on whether we're in q-range mode or in q-list mode.
          *
          * q-range mode: the special-q's to be handled are specified as a
@@ -1676,11 +1676,11 @@ static int las_main (int argc0, char const * argv0[])/*{{{*/
         }
 
         std::vector<std::thread> subjobs;
-        /* In theory we would be able to to multiple descents in parallel, of
-         * course, but how we should proceed with the todo list, our brace
-         * mechanism, and the descent tree thing is altogether not obvious
+        /* In the descent case, all subjobs share the descent forest (see
+         * special_q_task_collection_tree), so that several descents, and
+         * several special-q's within a descent, proceed in parallel.
          */
-        const int nsubjobs = /* dlp_descent ? 1 : */ las.number_of_subjobs_total();
+        const int nsubjobs = las.number_of_subjobs_total();
         subjobs.reserve(nsubjobs);
         for(int subjob = 0 ; subjob < nsubjobs ; ++subjob) {
             /* when references are passed through variadic template arguments

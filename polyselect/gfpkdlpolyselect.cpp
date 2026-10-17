@@ -1,5 +1,5 @@
 /**
- * \file cado-nfs/polyselect/gfpkdlpolyselect.c
+ * \file cado-nfs/polyselect/gfpkdlpolyselect.cpp
  *
  * \date 08/08/2014
  * \author Aurore Guillevic
@@ -731,7 +731,11 @@ bool get_g_CONJ(mpz_poly g[], mpz_poly phi, ppf_t params_g, int f_id,
  *
  * \param[in] p multiprecision integer, prime
  * \param[in] n integer greater than 1 ( n = 2 at the moment)
- * \param[in] label tring to label the output .poly file
+ * \param[in] ell unused
+ * \param[in] mnfs number of polynomials g to compute
+ * \param[in] out_filename name of the output .poly file (stdout if NULL)
+ *
+ * \return 1 if polynomials were found, 0 otherwise
  *
  */
 

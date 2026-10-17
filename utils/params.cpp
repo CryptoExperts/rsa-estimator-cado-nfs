@@ -104,9 +104,9 @@ void cxx_param_list::add_key(
     ::add_key(*this, key, value, o);
 }
 
-/* If step_on_empty_line is non-zero, then this function reads the file until a
- * line containing only space caracters (check with isspace) is found. It allows
- * to read a file contaning more than one polynomial.
+/* If stop_on_empty_line is true, then this function reads the file until a
+ * line containing only space characters (check with isspace) is found. It allows
+ * to read a file containing more than one polynomial.
  * Otherwise the function reads the whole file.
  */
 int cxx_param_list::read(std::istream & is, bool stop_on_empty_line)

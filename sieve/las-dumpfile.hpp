@@ -4,7 +4,7 @@
 #include <cstdio>  // for size_t, FILE, NULL
 struct special_q;
 
-/* If -dumpregion is given, dump sieve region to a file to be able to
+/* If -dumpfile is given, dump sieve region to a file to be able to
    compare new sieving code with a known good reference. Beware of
    resulting large files. */
 class dumpfile_t {
