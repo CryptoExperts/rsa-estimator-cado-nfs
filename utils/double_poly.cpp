@@ -734,32 +734,6 @@ void double_poly_cleandeg(double_poly_ptr f, int deg)
 }
 
 /*
- * Compare two polynomials. Returns -1, 0, or 1 depending on whether a<b,
- * a==b, or a>b.
- *
- * Assume that the polynomials are both normalized.
- */
-int double_poly_cmp(double_poly_srcptr a, double_poly_srcptr b)
-{
-    ASSERT_ALWAYS(0);
-#ifndef NDEBUG
-    if (a->deg > -1) {
-        ASSERT(a->coeff[a->deg] != 0);
-    }
-    if (b->deg > -1) {
-        ASSERT(b->coeff[b->deg] != 0);
-    }
-#endif // NDEBUG
-
-    int r = (a->deg > b->deg) - (b->deg > a->deg);
-    for(int d = a->deg; !r && d >= 0 ; d--) {
-        double const s = a->coeff[d] - b->coeff[d];
-        r = (s >= 0) - (s <= 0);
-    }
-    return r;
-}
-
-/*
  * f = mul * g.
  */
 void double_poly_mul_double(double_poly_ptr f, double_poly_srcptr g,

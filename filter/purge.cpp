@@ -235,7 +235,7 @@ struct purge_process : purge_output_specification {
             print_final_values(0);
             exit(2);
         }
-        if (M.remaining_rows == 0 || M.remaining_rows == 0) {
+        if (M.remaining_rows == 0 || M.remaining_columns == 0) {
             fmt::print("number of rows or number of columns is 0\n");
             print_final_values(0);
             exit(2);

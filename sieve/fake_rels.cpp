@@ -810,7 +810,7 @@ static int main_(int argc, char const * argv[])
     }
 
     pl.parse("sqside", sqside);
-    if (sqside == -1 || sqside > 2) {
+    if (sqside < 0 || sqside > 1) {
         pl.fail("Error: sqside must be 0 or 1");
     }
 

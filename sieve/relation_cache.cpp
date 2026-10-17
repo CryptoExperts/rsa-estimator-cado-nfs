@@ -64,7 +64,7 @@ std::string relation_cache::find_filepath(cxx_mpz const & q0) const/*{{{*/
         mpz_fdiv_q_ui(q, q, splits[i]);
     }
     if (mpz_cmp_ui(q, 0) != 0) {
-        throw cado::error("# q is too large for relation cache", q0);
+        throw cado::error("# q={} is too large for relation cache", q0);
     }
 
     std::string d = path() + subdir_name(split_q);

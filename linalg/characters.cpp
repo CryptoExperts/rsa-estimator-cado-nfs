@@ -724,12 +724,12 @@ static int main_(int argc, char const * argv[])
     if (pl.parse("nchar", nchars) == 0)
         pl.fail("Error: parameter -nchar is mandatory\n");
 
+    pl.parse("only-sign-chars", only_sign_chars);
+
     if (only_sign_chars && nchars != cpoly.nsides()) {
         pl.fail("Error: with -only-sign-chars, -nchars should be equal to the number of sides ({}), got {}",
                 cpoly.nsides(), nchars);
     }
-
-    pl.parse("only_sign_chars", only_sign_chars);
 
     /* parse the optional -nratchars option */
     pl.parse("nratchars", nratchars);

@@ -5,7 +5,6 @@
 #include <stdio.h>
 
 #ifdef __cplusplus
-#include <vector>
 #include <string>
 #include <utility>
 #include <memory>
@@ -17,18 +16,6 @@
 #endif
 
 #include "macros.h"
-
-#ifdef __cplusplus
-/* Return a unix commands list with antebuffer. Example:
- * antebuffer X file_relation1
- * antebuffer X file_relation2.gz file_relation3.gz | gzip -dc -
- * antebuffer X file_relation4.bz2 file_relation5.bz2 | bzip2 -dc -
-
- * antebuffer is the path set by set_antebuffer_path, and X is an integer
- * denoting the size of the antebuffer (24 means 2^24 bytes).
- */
-std::vector<std::string> prepare_grouped_command_lines(std::vector<std::string> const & list_of_files);
-#endif
 
 #ifdef __cplusplus
 extern "C" {

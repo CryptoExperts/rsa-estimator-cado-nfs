@@ -218,7 +218,7 @@ $LAS -poly $poly -I $I -fb0 XXXX.roots0 -fb1 XXXX.roots1 -lim0 $lim0 -lim1 $lim1
 
 line=`grep "Total cpu time" XXXX.out`
 t0=`echo $line | cut -d " " -f 5 | cut -d s -f 1`
-t1=`echo $line | cut -d " " -f 19 | cut -d ")" -f 1`
+t1=`echo $line | sed -e 's/.* factor \([0-9.]*\) .*/\1/'`
 t=`echo $t0-$t1 | bc -l`
 
 echo "######## Final strategy"

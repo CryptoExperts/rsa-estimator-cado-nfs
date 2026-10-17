@@ -177,7 +177,7 @@ public:
     cxx_mpz sqrt() const {
         cxx_mpz s;
         mpz_sqrt(s, x);
-        return x;
+        return s;
     }
 };
 

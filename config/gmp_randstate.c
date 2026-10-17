@@ -1,11 +1,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
-#ifdef HAVE_MPIR
-#include <mpir.h>
-#else
 #include <gmp.h>
-#endif
 
 /* 
  * If this program fails, it means that gmp's default random number

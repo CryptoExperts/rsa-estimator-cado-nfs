@@ -46,8 +46,8 @@ void compressRow (index_t *row, index_t *buf, int n);
 // This is an array of relation-sets.
 // One relation-set is an array of pairs (relation,multiplicity).
 //
-// Note: the reason why it's here is because the addRows function is
-// shared by merge and replay, and needs to know about it.
+// Note: the reason why it's here is because addRowsUpdateIndex needs
+// to know about it.
 
 typedef struct {
     /* we assume the number of rows at the end of purge is < 2^32 */
@@ -77,17 +77,10 @@ extern int parse_hisfile_line (index_signed_t *ind, const char *t, index_t *j);
 extern void addRowsUpdateIndex(typerow_t **rows, index_data_t index_data_t,
         index_t i1, index_t i2, index_t j);
 
-CADO_INLINE void addRows(typerow_t **rows, index_t i1, index_t i2, index_t j);
-
 typerow_t* mallocRow (uint32_t nb);
 typerow_t* reallocRow (typerow_t* row, uint32_t nb);
 #ifdef __cplusplus
 }
 #endif
-
-// The following version without index updating, is for merge.
-CADO_INLINE void addRows(typerow_t **rows, index_t i1, index_t i2, index_t j) {
-    addRowsUpdateIndex(rows, NULL, i1, i2, j);
-}
 
 #endif  /* CADO_SPARSE_H */

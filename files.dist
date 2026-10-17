@@ -93,7 +93,6 @@ config/mmx.c
 config/mpc.cmake
 config/mpfr.cmake
 config/mpi.cmake
-config/mpir.cmake
 config/musl.cmake
 config/musl.sh
 config/neon.c
@@ -946,7 +945,6 @@ scripts/resubmit-tools.sh
 scripts/run-clang-tidy.py
 scripts/scan-headers.py
 scripts/setup-venv.sh
-scripts/split.py
 scripts/version.sh
 shell-nocc.nix
 shell.nix

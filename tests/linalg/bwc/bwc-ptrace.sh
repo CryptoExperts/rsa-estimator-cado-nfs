@@ -318,7 +318,7 @@ create_auxiliary_weight_files() {
             if [ "$rwfile" -nt "$matrix" ] && [ "$cwfile" -nt "$matrix" ] ; then
                 echo "Taking existing $rwfile, $cwfile as accompanying $matrix"
             else
-                $bindir/mf_scan2  $withcoeffs --mfile $matrix --freq
+                $bindir/mf_scan2 $withcoeffs --mfile $matrix
             fi
             ;;
     esac

@@ -27,7 +27,6 @@ misc/contains_zerochar.c
 misc/convert_poly.c
 misc/convert_rels.cpp
 misc/descent-init.c
-misc/filter_sieved_pairs.c
 misc/phi.c
 misc/psi.c
 misc/svsm.c
@@ -108,7 +107,6 @@ scripts/make_graphs
 scripts/make_size_opt.sh
 scripts/opal-test/README
 scripts/opal-test/las_decl_template.py
-scripts/opal-test/las_declaration.py
 scripts/opal-test/las_optimize.py
 scripts/opal-test/las_run.py
 scripts/opal-test/optimize.sh
@@ -117,10 +115,8 @@ scripts/opal-test/report.py
 scripts/parse_found.py
 scripts/plot_params.sh
 scripts/plot_sieve_region.py
-scripts/polsel_effort
 scripts/polsel_params.sage
 scripts/poly_stats.py
-scripts/rsa704.test
 scripts/typecast.py
 sieve/ecm/CMakeLists-nodist.txt
 sieve/ecm/cofac_utils.sage

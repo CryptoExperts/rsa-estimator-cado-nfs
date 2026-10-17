@@ -672,7 +672,10 @@ polygen_JL2 (mpz_t n,
             /* compute the linear combination of the rows
              * \sum_{i=0}^{i=dg} a[i] * row[i]
              */
-            mpz_poly_set_zero(u);
+            /* mpz_poly_set_zero does not clear the coefficients, which
+             * we accumulate into */
+            for(unsigned int j = 0 ; j <= dg ; j++)
+                mpz_set_ui(mpz_poly_coeff(u, j), 0);
             for(unsigned int i = 0 ; i <= dg ; i++) {
                 for(unsigned int j = 0 ; j <= dg ; j++) {
                     mpz_addmul_si(mpz_poly_coeff(u, j),

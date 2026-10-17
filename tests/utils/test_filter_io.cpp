@@ -228,12 +228,14 @@ test_parse_sm()
     using Valid = typename decltype(T)::Valid;
     using parse_error = cado::filter_io::parse_error;
 
-    T.test<Valid>      ("e,2a::12a\n", '\n');
-    T.test<Valid>      ("e,2a::12A,11\n", '\n');
+    T.test<Valid>      ("e,2a::129\n", '\n');
+    T.test<Valid>      ("e,2a::129,11\n", '\n');
     T.test<Valid>      ("e,2a::\n", '\n'); /* parsed as having no SM */
     T.test<Valid>      ("e,2a::0\n", '\n');
-    T.test<Valid>      ("e,2a::123456789abcdef123456789ABCDEF\n", '\n');
+    T.test<Valid>      ("e,2a::123456789123456789123456789123456789\n", '\n');
     T.test<Valid>      ("e,2a::01234\n", '\n'); /* not parsed as octal */
+    /* SMs are written in decimal by sm_append */
+    T.test<parse_error>("e,2a::12a\n", '\n');
     /* not valid, according to the spec, but is parsed as 'e,2a::0,0\n' */
     //T.test<parse_error>("e,2a::,\n", '\n');
     /* not valid, according to the spec, but is parsed as 'e,2a::0,0\n' */

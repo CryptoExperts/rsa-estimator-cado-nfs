@@ -1860,12 +1860,15 @@ struct polynomial : public number_context<T>
              *                    = b*(lb*q + s) + (lb*r - b*s)
              */
 
-            if (q)
-                /* replace q by lb*q + s */
-                (*q)[j] += lb * r.lc();
-            
-            /* replace r by lb*r - b*s == lc(b)*r - lc(r)*b*x^(deg(r)-deg(b)) */
             auto const lr = r.lc();
+
+            if (q) {
+                /* replace q by lb*q + s */
+                *q *= lb;
+                (*q)[j] += lr;
+            }
+
+            /* replace r by lb*r - b*s == lc(b)*r - lc(r)*b*x^(deg(r)-deg(b)) */
             r.chop();
             r *= lb;
             for(int i = 0 ; i < n ; i++)

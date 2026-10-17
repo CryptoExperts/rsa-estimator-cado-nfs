@@ -629,7 +629,7 @@ test-containers:
   needs: [ "containers" ]
   tags:
     - docker
-  image: registry.gitlab.inria.fr/cado-nfs/cado-nfs/factoring-full
+  image: $CI_REGISTRY_IMAGE/factoring-full
   rules:
     - if: $CI_COMMIT_MESSAGE =~ /skip some ci/
       when: manual

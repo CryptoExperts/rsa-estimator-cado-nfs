@@ -29,7 +29,6 @@ static void declare_usage(cxx_param_list & pl)
     pl.declare_usage("direction", "direction of the product, left for v*M, right for M*v [default=left for p=2, right otherwise]");
     pl.declare_usage("withcoeffs", "whether we have coefficients in the matrix (i.e. not only 1's). Defaults to 1 (true) for p>2");
     pl.declare_usage("impl", "name of the implementation backend. Defaults to bucket for p==2, basicp for p>2");
-    pl.declare_usage("groupsize", "number of vectors to consider together (defaults to 64 for p==2, 1 for p>2)");
     pl.declare_usage("tmpdir", "directory where matrix cache file is saved (defaults to /tmp)\n");
 }
 

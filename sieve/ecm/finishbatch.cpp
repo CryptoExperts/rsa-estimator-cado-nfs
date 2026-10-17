@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstdint>
 
+#include <algorithm>
 #include <list>
 #include <sstream>
 #include <utility>
@@ -37,7 +38,6 @@ static void declare_usage(cxx_param_list & pl)
     batch_side_config::declare_usage(pl);
     pl.declare_usage("doecm", "finish with ECM [default = no]");
     pl.declare_usage("dont_recomp_norm", "given integers are the norms themselves (w/ sq) [default = no]");
-    pl.declare_usage("ncurves", "number of curves to be used in ECM [default = 50]");
 
     verbose_decl_usage(pl);
 }
@@ -58,7 +58,6 @@ static int main_ (int argc, char const *argv[])
   unsigned long nb_threads = 1;
   int doecm = 0;
   int no_recomp_norm = 0;
-  int const ncurves = 50;
 
   declare_usage(pl);
 
@@ -96,6 +95,16 @@ static int main_ (int argc, char const *argv[])
   auto lpb = siever_side_config::collect_lpb(sides);
   auto batchlpb = batch_side_config::collect_batchlpb(bsides);
   auto batchmfb = batch_side_config::collect_batchmfb(bsides);
+
+  /* same logic as in las */
+  int ncurves = 0;
+  for (int side = 0; side < nsides; ++side) {
+      ncurves = std::max(ncurves, sides[side].ncurves);
+      if (sides[side].lpb == bsides[side].batchlpb)
+          ncurves = std::max(ncurves, 30);
+  }
+  if (ncurves <= 0)
+      ncurves = 50;
 
   for (int side = 0; side < 2; ++side) {
       batchP.push_back(0);
