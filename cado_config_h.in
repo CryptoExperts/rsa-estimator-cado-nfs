@@ -23,9 +23,6 @@
 
 #define GMP_INCDIR    "@GMP_INCDIR@"
 #define GMP_LIBDIR    "@GMP_LIBDIR@"
-#define MPIR_INCDIR    "@MPIR_INCDIR@"
-#define MPIR_LIBDIR    "@MPIR_LIBDIR@"
-#cmakedefine    HAVE_MPIR
 
 // #cmakedefine HAVE_KNOWN_GMP_RANDOM_BEHAVIOUR
 

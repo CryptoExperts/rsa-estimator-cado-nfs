@@ -5,10 +5,10 @@
 #include <istream>    // std::istream // IWYU pragma: keep
 #include <ostream>    // std::ostream // IWYU pragma: keep
 
-// used to be protected by: !defined(HAVE_GMPXX) && !defined(HAVE_MPIRXX)
+// used to be protected by: !defined(HAVE_GMPXX)
 
 /* Provide the C++ I/O functions by ourselves, so that we don't *rely* on
- * (gmp|mpir)xx
+ * gmpxx
  *
  * We make no effort to do this very accurately, though.
  */

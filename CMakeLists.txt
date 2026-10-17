@@ -299,20 +299,11 @@ message(STATUS "CXXFLAGS=${CMAKE_CXX_FLAGS} (synthetized)")
 #####################################################################
 # Set dependencies for external software.
 
-set(some_mpir_variable "$ENV{MPIR}$ENV{MPIR_INCDIR}$ENV{MPIR_LIBDIR}")
-if(some_mpir_variable)
-# locates gmp. Obeys the env variables GMP GMP_LIBDIR GMP_INCDIR
-include(config/mpir.cmake)
-string(JOIN " " GF2X_C_FLAGS ${CMAKE_C_FLAGS} "-I${MPIR_INCDIR}" "-I${CADO_NFS_SOURCE_DIR}")
-string(JOIN " " GF2X_CXX_FLAGS ${CMAKE_CXX_FLAGS} "-I${MPIR_INCDIR}" "-I${CADO_NFS_SOURCE_DIR}")
-string(JOIN " " GF2X_LDFLAGS ${CMAKE_SHARED_LINKER_FLAGS} "-Wl,-rpath,${MPIR_LIBDIR}" "-L${MPIR_LIBDIR}")
-else()
 # locates gmp. Obeys the env variables GMP GMP_LIBDIR GMP_INCDIR
 include(config/gmp.cmake)
 string(JOIN " " GF2X_C_FLAGS ${CMAKE_C_FLAGS} "-I${GMP_INCDIR}" "-I${CADO_NFS_SOURCE_DIR}")
 string(JOIN " " GF2X_CXX_FLAGS ${CMAKE_CXX_FLAGS} "-I${GMP_INCDIR}" "-I${CADO_NFS_SOURCE_DIR}")
 string(JOIN " " GF2X_LDFLAGS ${CMAKE_SHARED_LINKER_FLAGS} "-Wl,-rpath,${GMP_LIBDIR}" "-L${GMP_LIBDIR}")
-endif()
 
 #####
 include(CheckTypeSize)

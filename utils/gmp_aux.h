@@ -197,8 +197,6 @@ void mpn_copyd(mp_limb_t *rp, const mp_limb_t * up, mp_size_t n);
 int mpn_zero_p(const mp_limb_t *rp, mp_size_t n);
 #endif
 
-#ifndef HAVE_MPIR
-
 /* Yes, it's a bit ugly of course. */
 CADO_INLINE void mpn_rrandom (mp_limb_t *rp, gmp_randstate_t rstate, mp_size_t N)
 {
@@ -218,8 +216,6 @@ CADO_INLINE void mpn_randomb (mp_limb_t *rp, gmp_randstate_t rstate, mp_size_t N
     dummy->_mp_size = N;
     mpz_urandomb(dummy, rstate, (mp_bitcnt_t) N * GMP_LIMB_BITS);
 }
-
-#endif
 
 void memfill_random(void *p, size_t s, gmp_randstate_t rstate);
 

@@ -583,11 +583,7 @@ static void bignum_banner()
 {
 #pragma omp critical
     {
-#ifdef __MPIR_VERSION
-        fmt::print (stderr, "Using MPIR {}\n", mpir_version);
-#else
         fmt::print (stderr, "Using GMP {}\n", gmp_version);
-#endif
         fflush (stderr);
     }
 }
