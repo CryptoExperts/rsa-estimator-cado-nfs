@@ -24,7 +24,7 @@ non-comment line is the format number.
  - 20220411 ("flat"): the table follows the header as text, one "p vr"
    pair per line, in decimal.
 
- - 20250919 ("binary", the default since then): the header is the one
+ - 20260919 ("binary", the default since then): the header is the one
    above, followed by one last line giving the offset of the table in
    the file, the size in bytes of one of the two values of an entry (4
    or 8, depending on SIZEOF_P_R_VALUES on the machine that wrote the
@@ -37,6 +37,9 @@ non-comment line is the format number.
    A file in this format that is not compressed, and whose entries
    have the width this binary was compiled for, is mmapped rather than
    read. Otherwise it is read and converted.
+
+   Files written between 2026-09-19 and 2026-10-17 carry the number
+   20250919 instead. It is accepted as a synonym.
 
 
 2. Given an ideal (p,r) on side s, how do I find its index in the table ?

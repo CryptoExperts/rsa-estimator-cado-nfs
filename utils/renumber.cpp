@@ -691,7 +691,9 @@ void renumber_t::read_header(std::istream& is)
     getline(is, s);
     std::istringstream iss(s);
     int f = 0;
-    if (iss >> f && (f == format_flat || f == format_binary)) {
+    if (iss >> f && f == format_binary_misdated)
+        f = format_binary;
+    if (iss && (f == format_flat || f == format_binary)) {
         format = f;
     } else {
         throw cado::error(
