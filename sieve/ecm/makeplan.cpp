@@ -13,7 +13,7 @@
 #include "macros.h"
 
 /* By default we compress the bytecode chain.
- * You can set it to 0 to disabled it.
+ * You can set it to 0 to disable it.
  */
 #define BYTECODE_COMPRESS 1
 

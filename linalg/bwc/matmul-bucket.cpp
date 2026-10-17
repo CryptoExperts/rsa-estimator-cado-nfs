@@ -288,7 +288,7 @@ using namespace std;
 #define MM_MAGIC_VERSION       0x1015UL
 #define MM_MAGIC (MM_MAGIC_FAMILY << 16 | MM_MAGIC_VERSION)
 
-/* see matmul-basic.c */
+/* see matmul-basic.cpp */
 #define MM_DIR0_PREFERS_TRANSP_MULT   1
 
 template<typename T>

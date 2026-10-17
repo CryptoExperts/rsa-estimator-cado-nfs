@@ -422,7 +422,7 @@ dispatch_valgrind_files() {
     # SEGV is something to worry about, but there are cases where we
     # terminate with SIGTERM / SIGINT / SIGHUP and this is just normal
     # business (e.g., cado-nfs-client.py can do that). It is possible
-    # that vlagrind report leaks in such cases, but we're not super
+    # that valgrind report leaks in such cases, but we're not super
     # interested in them
     # SIGABRT is also what we get when an expect-fail test aborts on an
     # exception. Likewise, there is little to worry about _in the

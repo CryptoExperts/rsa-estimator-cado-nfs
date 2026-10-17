@@ -94,10 +94,10 @@ class DictDbDirectAccess(MutableMapping):
     def __init__(self, db, name):
         ''' Attaches to a DB table and reads values stored therein.
 
-        db can be a string giving the file name for the DB (same as for
-        sqlite3.connect()), or an open DB connection. The latter is allowed
-        primarily for making the doctest work, so we can reuse the same
-        memory-backed DB connection, but it may be useful in other contexts.
+        db can be a DBFactory object, or an open DB connection. The latter
+        is allowed primarily for making the doctest work, so we can reuse
+        the same memory-backed DB connection, but it may be useful in other
+        contexts.
         '''
 
         if isinstance(db, DBFactory):

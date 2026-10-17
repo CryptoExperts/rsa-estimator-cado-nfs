@@ -43,13 +43,13 @@ intlog2(const uint64_t x)
 /* A look-up table for Psi(x, y) with small x and y.
    It serves two purposes: speeding up the recursive computation of Psi(x, y),
    and testing that Psi(x, y) is correct for small x, y.
-   The LUT is computed by factoring each x to determine its larges prime factor.
+   The LUT is computed by factoring each x to determine its largest prime factor.
    Each entry of the LUT so obtained is compared to the value produced by the
-   Psi(x, y) function (which for this purposed is computed without referencing
+   Psi(x, y) function (which for this purpose is computed without referencing
    the LUT) */
 
-/* To use LUT_X > 256 or LUT_Y > 256, the data type of a table entry must
-   be changed to short in order to avoid overflow  */
+/* To use LUT_X > 65536, the data type of a table entry must
+   be changed to a wider type in order to avoid overflow  */
 #define LUT_X 256
 #define LUT_Y 128
 static const int use_LUT = 1; /* enable or disable LUT for speed comparison */
@@ -284,7 +284,7 @@ int main(int argc, char * argv[])  // not 'char const' because of strtok
 
   if (argc < 4){
     printf("Usage: psi [-k 0,1,2,5] [-print] x y z\n");
-    printf("Computes Psi_k(x, y, z), the number of intgers in [1, x] with exactly k prime\n"
+    printf("Computes Psi_k(x, y, z), the number of integers in [1, x] with exactly k prime\n"
            "factors in ]y, z], and all others in [1, y]\n");
     printf("Default for k is 0,1; i.e., integers with at most one large prime.\n");
     printf("The -k parameter takes a comma-separated list of k-values to process.\n");

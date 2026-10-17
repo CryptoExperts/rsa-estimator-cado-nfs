@@ -25,7 +25,8 @@
 #include "cado_main.hpp"
 #include "utils_cxx.hpp"
 
-/* This program takes (from stdin) an indexed relation (typically as
+/* This program takes (from the -relations file, or from stdin if
+ * -relations -) indexed relations (typically as
  * found in the .purged.gz file, or in the .dup1/ subdirectories after
  * dup2) and spells out the correspondence between indices and ideals in
  * sagemath format. The renumber table is needed, but it can be computed
@@ -50,8 +51,8 @@
  *
  * ./cado-nfs.py --workdir $PWD/work/ 90377629292003121684002147101760858109247336549001090677693
  * make explain_indexed_relation
- * $bindir/misc/explain_indexed_relation -poly work/c60.poly -renumber work/c60.renumber.gz < $(zcat work/c60.purged.gz | sort -R | head -n 1000) > check.sage
- * docker run --rm -t -v $PWD:/host sagemath/sagemath sage /host/check3.sage
+ * $bindir/misc/explain_indexed_relation -poly work/c60.poly -renumber work/c60.renumber.gz -relations <(zcat work/c60.purged.gz | sort -R | head -n 1000) > check.sage
+ * docker run --rm -t -v $PWD:/host sagemath/sagemath sage /host/check.sage
  */
 
 static void declare_usage(cxx_param_list & pl)

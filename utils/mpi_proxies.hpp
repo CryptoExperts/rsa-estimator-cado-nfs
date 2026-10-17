@@ -58,7 +58,7 @@ template<> struct type_tag<int64_t> { static MPI_Datatype value() { return INT64
 #endif
 /* we might want to add more aliases, but pay attention to the fact that
  * we must have unambiguous resolution of the template structs. See also
- * config/check_types.cmake and cado_config.h.in
+ * config/check_types.cmake and cado_config_h.in
  */
 
 /*

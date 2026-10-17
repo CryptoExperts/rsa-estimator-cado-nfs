@@ -62,4 +62,4 @@ std::vector<uint64_t> arithxx_details::batch_Q_to_Fp_context<layer>::operator()(
 }
 
 
-#endif	/* UTILS_ARITHXX_BATCH_Q_TO_FP_IMPL_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_BATCH_Q_TO_FP_IMPL_HPP */

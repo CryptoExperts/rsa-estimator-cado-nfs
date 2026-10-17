@@ -111,7 +111,7 @@ class nfs_work {
     uint32_t J = 0;
 
     /* This is used only in batch mode. The list of cofactorization
-     * candidates will be transfered to the main list when we're done
+     * candidates will be transferred to the main list when we're done
      * with this special-q */
     lock_guarded_container<std::list<cofac_candidate>> cofac_candidates;
 
@@ -241,7 +241,7 @@ class nfs_work {
     struct thread_data {
         struct side_data {
             /* The real array where we apply the sieve.
-             * This has size BUCKET_REGION_0 and should be close to L1
+             * This has size BUCKET_REGION and should be close to L1
              * cache size. */
             unsigned char *bucket_region = nullptr;
         };
@@ -254,7 +254,7 @@ class nfs_work {
 
         /* A note on SS versus sides[side].bucket_region.
          *
-         * All of this in only used in process_bucket_region. However, as
+         * All of this is only used in process_bucket_region. However, as
          * these are pretty hammered areas, we prefer to have them
          * allocated once and for all.
          *

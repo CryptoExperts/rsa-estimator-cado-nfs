@@ -1413,8 +1413,6 @@ static void matmul_top_read_submatrix(matmul_top_data & mmt, int midx, cxx_param
     pl.parse("sequential_cache_build", sqb);
 
     std::unique_ptr<matrix_u32> m;
-    /* see remark in raw_matrix_u32.h about data ownership for type
-     * matrix_u32 */
 
     if (!cache_loaded) {
         // the mm layer is informed of the higher priority computations

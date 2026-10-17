@@ -39,9 +39,8 @@ extern unsigned long cancel_cols[CANCEL_MAX];
    (in fact, it is a biased value to avoid negative values, one should subtract
     BIAS from cbound to get the actual value). It starts at 0, and once all
     the 2-merges have been performed (which all give a negative fill-in, thus
-    they will all be allowed), we increase cbound by CBOUND_INCR at each step
-    of the algorithm (where CBOUND_INCR differs for integer factorization and
-    discrete logarithm).
+    they will all be allowed), we increase cbound by cbound_incr at each step
+    of the algorithm (see CBOUND_INCR_DEFAULT and the -incr option).
  * j0 means that we assume that columns of index < j0 cannot have
    weight <= cwmax. It depends on cwmax (decreases when cwmax increases).
    At the first call to compute_weights(), the values j0(cwmax=2) up to
@@ -49,7 +48,7 @@ extern unsigned long cancel_cols[CANCEL_MAX];
    column usually does not decrease, the values of j0 should remain correct
    during the algorithm, but not optimal).
    In several places we use the fact that the rows are sorted by increasing
-   columns: if we start from the end, we can stop at soon as j < j0.
+   columns: if we start from the end, we can stop as soon as j < j0.
 */
 
 #define COMPUTE_W  0 /* compute_weights */

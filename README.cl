@@ -20,7 +20,7 @@ group corresponds to the class group of the order (not necessarily maximal) with
 the given discriminant.
 
 But the discriminant cannot have a square factor below the large prime bound.
-It is check by the cado-nfs.py script and the computation aborts in this
+It is checked by the cado-nfs.py script and the computation aborts in this
 case.
 
 $ ./cado-nfs.py -qs -cl -51690857612769343560844414967703313862777343615087425622841
@@ -32,7 +32,7 @@ Error:Check Discriminant: 	-5169085761276934356084441496770331386277734361508742
 Rationale: cado-nfs factors ideals into prime ideals of the maximal order. If
 for an odd prime p, p^2 divides the discriminant, what we really want is the
 factorization as prime ideals of the order of conductor p. If p does not belong
-to the factor base, it does not matter because every ideals that could
+to the factor base, it does not matter because every ideal that could
 appear in a factorization are coprime to p and in this case the factorization in
 the maximal order and in the order of conductor p are equivalent. But if ideals
 above p appear in the factor base, the fact that the computed factorizations are

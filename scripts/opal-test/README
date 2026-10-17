@@ -36,7 +36,8 @@ bash <<'EOF'
 EOF
 
 - run "make" to build the "makefb" and "las" commands which are necessary
-  to run opal/nomad
+  to run opal/nomad, and set the CADO_BUILD environment variable to the
+  build directory (makefb and las are taken from $CADO_BUILD/sieve)
 - copy a polynomial file to the current directory, say c60.poly
 - copy a parameter file to the current directory, say params.c60
 - run ./optimize.sh params.c60 c60.poly
@@ -50,41 +51,13 @@ EOF
 
 (more details at the beginning of the file optimize.sh)
 
-[the following documentation is out-of-date]
+The parameters optimized are I, qmin, lim0, lim1, bkthresh1, lpb0, lpb1,
+mfb0, mfb1, ncurves0 and ncurves1. Their search intervals are derived from
+the values in the parameter file, and written by optimize.sh into a
+temporary copy of las_declaration.py (generated from
+las_decl_template.py). The raw solution found by nomad is in
+nomad-solution.nnn.txt in the temporary working directory printed by
+optimize.sh.
 
-Copy the polynomial file from a c59 factorization to
-  scripts/opal-test/c59.polyselect2.poly
-Edit las_run.py so that build_dir variable points to your CADO build
-directory. A (very slow) automatic optimization of the 
-{a,r}{lambda,lim,pba} and I parameters can then be started with
-  python las_optimize.py
-
-The optimal parameters are written in a file nomad-solution.xxx.txt,
-in the order they are defined in las_declaration.py, for example:
-
-0.900000000000000 # lambda1
-1.100000500679016 # lambda0
-1000000           # lim1
-1000000           # lim0
-19                # lpb1
-19                # lpb0
-23                # mfb1
-21                # mfb0
-11                # I
-
-For larger numbers, you should also update the hard-coded parameters in
-las_declaration.py, especially if one of the optimized parameters equals
-one of its bounds defined in that file.
-
-Optimizing parameters for a SNFS computation
-============================================
-
-The current optimization code assumes we use special-q's on the algebraic side.
-With special-q's on the rational side, some changes have to be made:
-
-1) report.py, line 15: change 'algebraic' into 'rational'
-
-2) las_run.py, line 77: change q0 = las_params["lim1"] into
-                               q0 = las_params["lim0"]
-
-3) some other changes might be needed...
+The special-q side is taken from the "sqside" entry of the parameter file,
+if present; otherwise las chooses its default.

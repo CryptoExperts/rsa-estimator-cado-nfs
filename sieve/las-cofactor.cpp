@@ -63,12 +63,6 @@ void cofactorization_statistics::call(int bits0, int bits1)
     }
     ASSERT_ALWAYS((size_t) bits0 < s0);
     ASSERT_ALWAYS((size_t) bits1 < s1);
-    /* no need to use a mutex here: either we use one thread only
-       to compute the cofactorization data and if several threads
-       the order is irrelevant. The only problem that can happen
-       is when two threads increase the value at the same time,
-       and it is increased by 1 instead of 2, but this should
-       happen rarely. */
     cof_call[bits0][bits1]++;
 }
 

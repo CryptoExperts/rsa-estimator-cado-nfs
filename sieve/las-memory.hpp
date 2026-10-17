@@ -34,7 +34,7 @@ class las_memory_accessor {
      * priority order:
      *
      *  - if support is available, via mmap(...,MAP_HUGETLB). If it
-     *  succeeds, we get a memory are in multiples of 2G, and call that
+     *  succeeds, we get a memory area in multiples of 2M, and call that
      *  an "mmapped region".
      *
      *  - if support is available, via malloc_aligned() +

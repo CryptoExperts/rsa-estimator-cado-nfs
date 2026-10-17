@@ -157,8 +157,8 @@ extern int mpz_set_from_expression(mpz_ptr f, const char * value);
 #ifdef __cplusplus
 extern "C" {
 #endif
-/* Put in r the smallest legitimate value that it at least s + diff (note
-   that if s+diff is already legitimate, then r = s+diff will result.
+/* Put in r the smallest legitimate value that is at least s + diff (note
+   that if s+diff is already legitimate, then r = s+diff will result).
 
    Here, legitimate means prime or squarefree composite, with the constraint
    that all the prime factors must be in [pmin, pmax[ .

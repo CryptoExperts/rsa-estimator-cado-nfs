@@ -116,7 +116,7 @@ static double timer[4] = {0.0, };
 double Bf = 0.0, Bg = 0.0, Area = 0.0;
 double bestE = 0.0; /* best Murphy-E so far */
 int opt_flag = 0; /* 0: optimize "simple" E
-                     1: optimize Muprhy E */
+                     1: optimize Murphy E */
 
 #define TIMER_ROOTS 0
 #define TIMER_IRRED 1
@@ -759,7 +759,7 @@ declare_usage (cxx_param_list & pl)
     pl.declare_usage("N", "input number (mandatory)");
     pl.declare_usage("df", "degree of polynomial f (mandatory)");
     pl.declare_usage("dg", "degree of polynomial g (mandatory)");
-    pl.declare_usage("bound", "bound for absolute value of coefficients of f (mandatory)");
+    pl.declare_usage("bound", "bound for absolute value of coefficients of f (default 4)");
     pl.declare_usage("modr", "process only polynomials of index modr mod modm");
     pl.declare_usage("modm", "process only polynomials of index modr mod modm");
     pl.declare_usage("t", "number of threads to use");

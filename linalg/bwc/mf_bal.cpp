@@ -236,9 +236,9 @@ static void read_mfile_header(balancing & bal, std::string const & mfile, int wi
 void mf_bal_decl_usage(cxx_param_list & pl)
 {
    pl.declare_usage("mfile", "matrix file (can also be given freeform)");
-   pl.declare_usage("rwfile", "row weight file (defaults to <mfile>.rw)");
-   pl.declare_usage("cwfile", "col weight file (defaults to <mfile>.cw)");
-   pl.declare_usage("out", "output file name (defaults to stdout)");
+   pl.declare_usage("rwfile", "row weight file (defaults to foo.rw.bin for mfile=foo.bin)");
+   pl.declare_usage("cwfile", "col weight file (defaults to foo.cw.bin for mfile=foo.bin)");
+   pl.declare_usage("out", "output file name, or directory (defaults to a file named after mfile, in the same directory)");
    pl.declare_usage("quiet", "be quiet");
    pl.declare_usage("rectangular", "accept rectangular matrices (for block Lanczos)");
    pl.declare_usage("withcoeffs", "expect a matrix with explicit coefficients (not just 1s)");

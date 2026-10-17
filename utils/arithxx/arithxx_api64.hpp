@@ -35,4 +35,4 @@ struct api_bysize<layer, Integer64>
 };
 } /* namespace arithxx_details */
 
-#endif	/* UTILS_ARITHXX_API64_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_API64_HPP */

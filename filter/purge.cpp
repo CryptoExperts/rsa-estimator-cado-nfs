@@ -32,7 +32,7 @@
 
 /*
  * Important remark:
- *   A relation corresponds to a row of the matrix and a ideal corresponds to
+ *   A relation corresponds to a row of the matrix and an ideal corresponds to
  *   a column of the matrix.
  *
  * This program works in two passes over the relation files:
@@ -40,7 +40,7 @@
  *   than purge_matrix::OVERWEIGHT and keeps a count of the weight of each
  *   column in column_weights.
  *   Then, a first step of singleton removal is performed followed by 'nsteps'
- *   steps of singleton removal and clique removal, in order to obtained the
+ *   steps of singleton removal and clique removal, in order to obtain the
  *   final excess 'keep'.
  * - the second pass goes through the relations again, and dumps the remaining
  *   ones in the format needed by 'merge'.
@@ -125,7 +125,7 @@ struct purge_process : purge_output_specification {
         nsteps;
     parameter_with_default<
         double, "required_excess",
-        R"(% of excess required at the end of the 1st singleton removal step)",
+        R"(minimal ratio excess/ncols required at the end of the 1st singleton removal step)",
         CADO_STRINGIZE(DEFAULT_PURGE_REQUIRED_EXCESS)>
         required_excess;
     parameter_with_default<int, "t", "number of threads",

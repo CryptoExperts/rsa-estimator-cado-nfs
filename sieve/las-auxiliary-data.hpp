@@ -59,15 +59,15 @@ class sieve_checksum {
 
 /* This structure is here to gather mostly timing and bookkeeping
  * information for all threads that work on a given special-q, and more
- * precisely one one "attempt", meaning one that does not change the
+ * precisely on one "attempt", meaning one that does not change the
  * bkmult. If bkmult changes, we get a new structure, because we want to
  * collect timings differently.
- * There's one important exception: the already_printed_for_q data member
- * is a reference to an object that is persistent across all attempts for
+ * There's one important exception: the rel_hash_p data member
+ * points to an object that is persistent across all attempts for
  * a given q.
  *
  * This structure lives through a shared_ptr, and so does the
- * already_printed_for_q member we're pointing to. This makes it possible
+ * relation hash that rel_hash_p points to. This makes it possible
  * for objects to persist in memory while another special-q is being
  * processed.
  */

@@ -297,7 +297,7 @@ submod_u32(const uint32_t a, const uint32_t b, const uint32_t m)
 // Compute 2^32/a mod b for b odd,
 // and 1/a mod b for b even, by binary xgcd.
 // a must be less than b.
-// return result on succes (new a value), UINT32_MAX on failure
+// return result on success (new a value), UINT32_MAX on failure
 
 inline uint32_t // NO_INLINE
 invmod_redc_32(uint32_t a, const uint32_t orig_b, const uint32_t invb)

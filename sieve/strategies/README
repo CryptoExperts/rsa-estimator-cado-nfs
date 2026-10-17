@@ -29,7 +29,7 @@ Firstly, survey_cofactoring_methods allows to choose the optimal parameters
 ECM-B12) to find a prime number in [2^(lb-1), 2^ub]. Potentially, there are
 infintely many couples of parameters. So, you can specify the region that
 you want to test with several options:
-   - b1min, b1_max, b1step
+   - b1min, b1max, b1step
    - cmin, cmax, cstep (where c equal to B2/B1).
 
 Now, you have got your optimal parameters for each type of factoring
@@ -113,7 +113,7 @@ the bit sizes of the studied pair of cofactors (r0,r1).
 Note that: Without options '-merge' or '-oneside' the binary
 'build_cofactoring_strategies' computes the matrix of strategies without
 precompution. For more information, see the function generate_matrix() in
-generate_strategies.c.
+build_strategies.cpp.
 
 output file format :
 ------------------
@@ -155,7 +155,7 @@ To optain 'cofactors.stats' and '137.07', one uses las with the option
 For example, if one runs las with:
 ./makefb -poly rsa155.poly -lim 16777216 -maxbits 13 -out rsa155.roots
 ./las -I 14 -poly rsa155.poly -q0 30000100 -q1 30000500 -lim0 16777216
--lim1 16777216 -lpb0 29 -lpb1 29 -mfb0 90 -mfb1 90 -mt 1 -stats-cofact
+-lim1 16777216 -lpb0 29 -lpb1 29 -mfb0 90 -mfb1 90 -t 1 -stats-cofact
 cofactors.stats -fb1 rsa155.roots
 
 one obtains:

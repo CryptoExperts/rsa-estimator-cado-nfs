@@ -64,7 +64,7 @@ void las_info::configure(cxx_param_list & pl)
     pl.declare_usage("dup-qmin-composite", "with -allow-compsq: lower limit of the composite special-q (default: dup-qmin)");
     pl.configure_switch("-dup");
 
-    pl.declare_usage("nr-workspaces", "Number of bucket arrays per reservation array (default: one per thread, plus two)");
+    pl.declare_usage("nr-workspaces", "Number of bucket arrays per reservation array (default: one per thread, plus two; only one with a single thread)");
 
     pl.declare_usage("smallset-purge", "use experimental 'smallset' code in purge_buckets");
     pl.configure_switch("-smallset-purge");

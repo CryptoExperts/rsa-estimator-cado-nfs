@@ -17,7 +17,8 @@ extern "C" {
 
 /* This is the entry point for the root finding routines.
  *
- * It relies on either the mod_ul inline assembly layer
+ * It relies on either the mod_ul layer (for p < 2^ULONG_BITS) or on
+ * mpz arithmetic.
  */
 
 
@@ -35,7 +36,7 @@ unsigned int mpz_poly_roots_mpz (mpz_t *r, mpz_poly_srcptr f, mpz_srcptr p, gmp_
 #ifdef __cplusplus
 /* Some of the prototypes are available only from C++ */
 
-/* instatiations are defined in rootfinder.cpp */
+/* instantiations are defined in rootfinder.cpp */
 template<typename T>
 std::vector<T> mpz_poly_roots(cxx_mpz_poly const & f, T const & q, gmp_randstate_ptr rstate);
 

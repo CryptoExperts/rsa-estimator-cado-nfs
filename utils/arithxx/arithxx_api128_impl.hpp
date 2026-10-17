@@ -177,4 +177,4 @@ bool arithxx_details::api_bysize<layer, Integer128>::inv(Residue & r, Residue co
     return true;
 }
 
-#endif	/* UTILS_ARITHXX_API128_IMPL_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_API128_IMPL_HPP */

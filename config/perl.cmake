@@ -15,7 +15,7 @@ execute_process(COMMAND "${PERL_EXECUTABLE}" "-e" "print \$^V;"
 string(REGEX REPLACE "^v" "" PERL_VERSION "${PERL_OUT}")
 message(STATUS "Perl version is ${PERL_VERSION}")
 
-# Minumum acceptable perl version. Well, to be honest we have so minimal
+# Minimum acceptable perl version. Well, to be honest we have so minimal
 # requirements that probably any perl5 will do.
 set(PERL_MINIMUM_ACCEPTED 5.10)
 

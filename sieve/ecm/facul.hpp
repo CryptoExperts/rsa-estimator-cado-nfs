@@ -7,7 +7,7 @@
 #include "cxx_mpz.hpp"
 
 /* we should have FACUL_NOT_SMOOTH < 0, FACUL_MAYBE = 0,
-   and FACUL_SMOOTH, FACUL_AUX >= 1 */
+   and FACUL_SMOOTH >= 1 */
 
 enum facul_status {
     FACUL_NOT_SMOOTH = -1,

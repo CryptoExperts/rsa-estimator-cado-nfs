@@ -78,7 +78,7 @@ typedef struct mpz_poly_s mpz_poly[1];
  *
  * The chosen solution is as follows.
  *
- * - the functions declared here, and use as plain (e.g.) mpz_poly_mul
+ * - the functions declared here, and used as plain (e.g.) mpz_poly_mul
  *   resolve to something that does **NOT** use openmp.
  *
  * - to use openmp, include mpz_poly_parallel.hpp instead, and call the
@@ -89,7 +89,7 @@ typedef struct mpz_poly_s mpz_poly[1];
  *   // need for that ever appears)
  *   inf.mpz_poly_mul(....)
  *
- * More detail on can be found in mpz_poly_parallel.hpp and mpz_poly.cpp
+ * More detail can be found in mpz_poly_parallel.hpp and mpz_poly.cpp
  */
 
 /* We should not access the polynomial coefficients directly. At least we
@@ -192,8 +192,7 @@ CADO_INLINE mpz_ptr mpz_poly_lc_w (mpz_poly_ptr f) {
 
 /* Print functions */
 int mpz_poly_asprintf(char ** res, mpz_poly_srcptr f);
-/* Print coefficients of f.
- * endl = 1 if "\n" at the end of fprintf. */
+/* Print f as an expression in x, followed by a newline. */
 void mpz_poly_fprintf(FILE *fp, mpz_poly_srcptr f);
 void mpz_poly_fprintf_coeffs (FILE *fp, mpz_poly_srcptr f, const char * sep);
 void mpz_poly_fscanf_coeffs (FILE *fp, mpz_poly_ptr f, const char * sep);
@@ -313,10 +312,10 @@ void mpz_poly_gcd_mpz (mpz_poly_ptr h, mpz_poly_srcptr f, mpz_poly_srcptr g, mpz
 // compute f = GCD(f,g) mod N. If this fails, put the factor in the last
 // given argument.
 int mpz_poly_pseudogcd_mpz(mpz_poly_ptr , mpz_poly_ptr , mpz_srcptr , mpz_ptr);
-/* lc(b)*(deg(a)-deg(b)+1) = q*b+r */
+/* lc(b)^(deg(a)-deg(b)+1)*a = q*b+r */
 void mpz_poly_pseudo_division(mpz_poly_ptr q, mpz_poly_ptr r,
     mpz_poly_srcptr a, mpz_poly_srcptr b);
-/* lc(b)*(deg(a)-deg(b)+1) = q*b+r */
+/* lc(b)^(deg(a)-deg(b)+1)*a = q*b+r */
 void mpz_poly_pseudo_remainder(mpz_poly_ptr r, mpz_poly_srcptr a, mpz_poly_srcptr b);
 void mpz_poly_xgcd_mpz(mpz_poly_ptr gcd, mpz_poly_srcptr f, mpz_poly_srcptr g, mpz_poly_ptr u, mpz_poly_ptr v, mpz_srcptr p);
 
@@ -588,9 +587,9 @@ namespace fmt {
     template <> struct formatter<cxx_mpz_poly>: ostream_formatter {};
 } /* namespace fmt */
 
-/* If there is an integer that takes the value evaluations[i] at
+/* If there is an integer polynomial that takes the value evaluations[i] at
  * points[i] for all i, store it to resultant and return 1. Otherwise 0
- * is return, and the resultant value is clobbered.
+ * is returned, and the resultant value is clobbered.
  */
 int mpz_poly_interpolate(mpz_poly_ptr resultant,
         std::vector<cxx_mpz> const & points,

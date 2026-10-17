@@ -40,7 +40,7 @@ using cado::number_literal;
  *  - we tokenize mildly for the former, allowing a restricted set of
  *  expressions that yield a complex number, the regexp being (MINUS ?
  *  POSITIVE_REAL_OR_TOTALLY_IMAGINARY_NUMBER | \( MINUS ? POSITIVE_REAL_NUMBER [PLUS | MINUS]
- *  POSITIVE_TOTALLLY_IMAGINARY_NUMBER \))
+ *  POSITIVE_TOTALLY_IMAGINARY_NUMBER \))
  *  - the call operator()(number_literal) only recognizes real
  *  numbers or totally imaginary numbers. The
  *  number_literal::recognize tokenizer 

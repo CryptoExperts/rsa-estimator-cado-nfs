@@ -40,10 +40,11 @@ Passing scheduler-related info
 Cado-nfs assumes that an ssh-like transport is used to launch processes
 on all nodes. Presently, for the OAR scheduler, the oarsh launcher is
 automatically selected. Otherwise, if plain ssh is not used, you are
-likely to need to add things such as the following to the mpiexec command
-line, via the mechanism of mpi_extra_args (used by bwc.pl)
+likely to need to set the SSH environment variable, which bwc.pl passes
+to mpiexec as plm_rsh_agent (a plm_rsh_agent setting given in
+mpi_extra_args is discarded by bwc.pl):
 
-    mpi_extra_args='--mca plm rsh --mca plm_rsh_agent my_ssh_wrapper'
+    SSH=my_ssh_wrapper
 
 Note that we have never tested OpenMPI with a PMI / PMIx enabled cluster.
 This being said, there is very shallow support for running with a PMI

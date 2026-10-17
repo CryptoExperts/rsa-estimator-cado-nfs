@@ -18,60 +18,43 @@ dup1 (without -abhexa) reads relations in the following format (output of las)
   where a and b are in basis 10
         p1,...,pl,p'1,...,p'r are in hexa
 
-dup1 (with -abhexa) reads relations in the following format (output of sieve4ffs)
+dup1 (with -abhexa) reads relations in the following format
   a,b:p1,...,pl:p'1,...,p'r
   where a and b are in hexa
         p1,...,pl,p'1,...,p'r are in hexa
 
-dup2 reads relations in two different format (deducted by reading the first line
+dup2 reads relations in two different formats (deduced by reading the first line
 of the file): either the same as purge, merge, merge-dl, ...; either the same
 as dup1 without abhexa
 
 File XXX.renumber
 ==============
 
-This file is created by the freerels program.
+This file is created by the freerel program.
 
-It contains the table that links an ideal (p on rational side, (p,r) on
-algebraic side) to its index that is going to be used during filtering.
+It contains the table that links an ideal (p,r) on a given side to its
+index that is going to be used during filtering. See also
+dev_docs/README.renumber.
 
-The first line has the following format:
-nbits ratside nbad n_add nonmonic nbpolys lpb0 lpb1
-where
-  - nbits is 32 or 64 (depending on the maximum value of p possible, ie the large
-    prime bounds).
-  - ratside is the side of the rational side if it exists.
-      ratside = 0 means rational side corresponds to side 0.
-      ratside = 1 means rational side corresponds to side 1.
-      ratside = -1 means there is no rational side.
-  - nbad is the number of bad ideals (should be 0 for factorization)
-  - n_add is between 0 and nbpolys (this field is useful only for DLP; it
-    should be 0 for factorization). This counts the number of columns
-    which have been added to the matrix to take into account the logarithm of
-    the denominator ideal (often denoted J) for DLP problems.
-  - nonmonic is a bitmask, written in hex, of which polynomials are
-    not monic.
-  - nbpolys is the number of polynomials (usually 2)
-  - lpb0 is the large prime bound on side 0
-  - lpb1 is the large prime bound on side 1
-  - ...
-  - lpbV is the large prime bound on side V=nbpolys-1
+Lines beginning with # are comments. The first lines of the file are
+comments, among which nbpolys lines beginning with "# pol$i: ", with
+polynomial $i used (polynomial on side 0 is written first).
 
-nbits, ratside, nbad, add, nbpolys, all lpb's are written in decimal.
+The first non-comment line gives the format of the file: 20220411 or
+20250919 (see dev_docs/README.renumber).
 
-Then, the file may contains nbpolys lines, beginning by "# pol$i: ", with
-polynomial $i used (polynomials on side 0 is written first).
+The next non-comment line gives the large prime bounds lpb0 lpb1 ... lpbV
+on all sides (V=nbpolys-1), in decimal.
 
-Then, the file contains nbad lines of the following format:
-p,r:s: n
-where
-  - p is a prime and 0 <= r < p such that (p,r) is a bad ideal.
-  - s is the side (0 or 1) on which this bad ideal may appear.
-  - n is the number of ideals above this bad ideal.
-p and r are written in hexadecimal, side an nb is written in decimal.
+Then, for each side s in turn, the file contains a line "s n" (in decimal),
+where n is the number of bad ideals on side s, followed by the description
+of these n bad ideals. Each bad ideal is given by a line "p r nbad
+nbranches", where (p,r) is the bad ideal, nbad is the number of ideals above
+it, followed by nbranches lines "p k r v_1 ... v_nbad".
 
-At last, the file contains the renumbering table: one hexadecimal number per
-line.
+At last, the file contains the renumbering table: for format 20220411,
+one "p vr" pair per line, in decimal. For format 20250919, see
+dev_docs/README.renumber.
 
 File XXX.purged.gz
 ==================
@@ -83,7 +66,8 @@ The first line has the following format:
 # nr lc nc
 where
   - nr is the number of rows (relations)
-  - lc is the index of the last column (ideal) that has non-zero weight
+  - lc is one plus the index of the last column (ideal) that has non-zero
+    weight
   - nc is the number of columns (ideals)
 nr, lc and nc are written in decimal.
 
@@ -100,8 +84,8 @@ File XXX.rels.deleted.gz
 ==================
 
 It is created by purge, and contains all the relations that purge deleted.
-It has the same format as XXX.purged.gz except the first line which does not
-exist in the XXX.rels.deleted.gz file.
+It has the same format as XXX.purged.gz except the first line, which only
+gives the number of deleted relations: # n
 Useful only for DL.
 
 
@@ -112,16 +96,12 @@ It is created by merge, and contains the sequence of operations that must
 be done on the lines to replay the merge and create the matrix given to
 linalg.
 
-From time to time, a diagnostic line starting with BWCOST can be found.
-It gives hints to replay if it wants to replay only some part of the
-merge. (is it still really used ?????)
-
-Otherwise here is the format (taken from a comment in replay.c):
+Here is the format (taken from a comment in replay.cpp):
    A line is "i i1 ... ik".
    If i >= 0 then
        row[i] is to be added to rows i1...ik and destroyed at the end of
        the process.
-       Works also is i is alone (hence: destroyed row).
+       Works also if i is alone (hence: destroyed row).
    If i < 0 then
        row[-i-1] is to be added to rows i1...ik and NOT destroyed.
 
@@ -194,40 +174,13 @@ have the row and column weights (one weight per row), as 32-bit
 little-endian integers.
 
 
-Conversions between the txt and bin format, as well as generation of the
-rw.txt and cw.txt files can be done with the mf_scan binary. For eaxmple,
-in order to obtain a xxx.sparse.txt from a xxx.sparse.bin file:
+replay writes the txt format if the -out file name does not end in .bin
+or .bin.gz. The rw.bin and cw.bin files of a xxx.sparse.bin file can be
+regenerated with the mf_scan2 binary:
 
-mf_scan --binary-in --mfile xxx.sparse.bin --ascii-out --ofile xxx.sparse.txt --freq
+mf_scan2 --mfile xxx.sparse.bin
 
-Note that the program will say "Warning: output matrix is headerless",
-which is normal.  The txt matrix with header can be obtained by adding a
-first row to xxx.sparse.txt which contains the number of rows and the
-number of columns, for example:
-
-$ wc -l < /tmp/xxx.sparse.rw.txt # number of rows
-$ wc -l < /tmp/xxx.sparse.cw.txt # number of columns
-
-7638 7446
-11 36 38 89 373 425 689 876 1410 5745 5274 901
-11 14 70 107 192 505 1097 4438 6904 4094 1997 2849
-10 88 112 170 227 248 399 1365 1329 4749 3056
-15 1 8 9 20 24 75 159 169 251 873 2018 1013 4064 2984 2370
-12 25 29 36 118 346 387 1026 2930 6995 5591 1719 1605
-11 57 65 121 141 390 612 1308 1114 2388 1645 1605
-11 28 124 257 348 607 780 815 1097 947 5617 6337
-12 33 150 213 217 527 480 576 1323 1261 4570 6374 1723
-12 19 60 108 124 789 760 4261 4892 1856 4489 1194 1723
-13 11 50 86 148 262 333 528 3382 5961 3234 3412 3534 1723
-...
-
-Equivalent shell line:
-
-(echo `wc -l < /tmp/xxx.sparse.rw.txt` `wc -l < /tmp/xxx.sparse.cw.txt` ; cat xxx.sparse.txt) > xxx.sparse.txt.final
-
-
-Note: The mf_scan binary can also handle DL matrices, but the
---withcoeffs option must be added.
+(the --withcoeffs option must be added for DL matrices).
 
 File XXX.dlog
 ============================

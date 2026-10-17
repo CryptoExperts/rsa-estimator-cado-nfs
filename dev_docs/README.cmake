@@ -32,7 +32,7 @@ this initiates the build tree (see item *local.sh below), and configures
 it by calling cmake. The magic script is called scripts/call_cmake.sh.
 
 Note that in case cmake is not available on the host computer, the script
-tries to automatically wget and install it.
+stops and suggests to install it with scripts/install-cmake.sh.
 
 This way of building requires some default settings to be honoured as to
 where the build tree goes. The default setting is to use a directory
@@ -58,16 +58,17 @@ See local.sh.example for a documentation on the recognized flags.
 * local.sh
 
 At the top of the source tree, if a file called local.sh exists, it is
-sourced by scripts/call_cmake.sh ; therefore, any environment variable
-which is set by this script is passed to cmake.
+sourced by scripts/build_environment.sh (itself sourced by
+scripts/call_cmake.sh) ; therefore, any environment variable which is set
+by this script is passed to cmake. The LOCAL_SH environment variable may
+point to another file to be used instead.
 
 In addition to the environment variables looked up by cmake in
 CMakeLists.txt, it is also possible to override the default setting for
 the build tree location. For this, set the build_tree environment
-variable. It must be a relative path with respect to the current
-directory, which may be anywhere within the cado source tree. Mimick
-scripts/call_cmake.sh, and use the variables defined there in order to
-set something sensible.
+variable. Mimic local.sh.example, and use the variables defined in
+scripts/build_environment.sh (such as ${up_path}) in order to set
+something sensible.
 
 * CMakeLists-nodist.txt
 
@@ -112,14 +113,5 @@ not, then update the files.unknown file, and blame the person responsible
 for the mess. The normal situation is when files.unknown is empty.
 
 Note: the tools required for building a distribution are not distributed.
-
-* nightly-test
-
-This script is used for checking the distribution.
-
-* run_example.sh
-
-This script supersedes the old new_run.c59 script and friends. An
-invocation of new_run.c59 thus becomes run_example.sh c59
 
 # vim: set ft=conf:

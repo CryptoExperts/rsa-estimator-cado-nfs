@@ -41,7 +41,7 @@ macro(check_cpu_feature archfeature)
         message(STATUS "Testing whether ${archfeaturename} code can be used -- skipped because ${blockers} is set")
     elseif (${prerequisites})
         # Try with the system as it is configured, with the default
-        # compiler behaviour. This may include tweaks by the used, we
+        # compiler behaviour. This may include tweaks by the user, we
         # don't care. If it compiles, we're happy. And we do __NOT__ run
         # the code in that case, because it's the user's business to pass
         # a compiler that creates runnable code. Or maybe not runnable

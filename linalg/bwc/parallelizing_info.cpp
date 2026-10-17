@@ -815,7 +815,7 @@ void parallelizing_info::declare_usage(cxx_param_list & pl)/*{{{*/
 #if defined(HAVE_HWLOC)
     cpubinding_decl_usage(pl);
 #else
-    pl.declare_usage("cpubinding", "(ignored, no sufficient sotftware support)");
+    pl.declare_usage("cpubinding", "(ignored, no sufficient software support)");
 #endif
 }
 /*}}}*/

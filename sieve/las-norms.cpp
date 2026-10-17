@@ -512,7 +512,7 @@ void lognorm_reference::fill_rat(
 }
 /* }}} */
 /* {{{ void lognorm_fill_alg_reference */
-/* Exact initialisation of F(i,j) with degre >= 2 (not mandatory). Slow.
+/* Exact initialisation of F(i,j) with degree >= 2 (not mandatory). Slow.
    Internal function, only with simple types, for unit/integration testing. */
 void lognorm_reference::fill_alg(unsigned char *S, uint32_t N, sublat_runtime_t const & sl) const
 {
@@ -567,7 +567,7 @@ void lognorm_reference::fill(unsigned char * S, unsigned int N, sublat_runtime_t
 std::array<double, 257> lognorm_smart::cexp2_init(const double scale)
 {
     std::array<double, 257> cexp2 {};
-    /* See init_degree_one_norms_bucket_region_smart for the explanation of
+    /* See lognorm_smart::fill_rat_inner for the explanation of
      * this table */
     for (int i = 0; i < 257 ; i++)
         cexp2[i] = lg2_reciprocal((i-LOGNORM_GUARD_BITS)/scale);

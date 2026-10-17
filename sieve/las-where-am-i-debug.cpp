@@ -200,7 +200,7 @@ void where_am_I::begin_special_q(
          || (trace_ij.i >= (1L << (logI-1))))
     {
         verbose_fmt_print(3 /* TRACE_CHANNEL */, 0, "# Relation ({},{}) to be traced is "
-                "outside of the current (i,j)-rectangle (i=%d j=%u)\n",
+                "outside of the current (i,j)-rectangle (i={} j={})\n",
                 trace_ab.a, trace_ab.b, trace_ij.i, trace_ij.j);
         trace_ij.i=0;
         trace_ij.j=UINT_MAX;
@@ -394,8 +394,7 @@ void sieve_increase_underflow_trap(unsigned char *S, const unsigned char logp, w
       {
         maxdiff = logp - *S;
         verbose_fmt_print(3 /* TRACE_CHANNEL */, 0, "# Error, underflow at (N,x)=({}, {}), "
-                "(i,j)=({}, {}), (a,b)=({}, {}), S[x] = {}, log(%"
-                FBPRIME_FORMAT ") = {}\n",
+                "(i,j)=({}, {}), (a,b)=({}, {}), S[x] = {}, log({}) = {}\n",
                 w->N, w->x, i, j, a, b, *S, w->p, logp);
       }
     /* arrange so that the unconditional increase which comes next

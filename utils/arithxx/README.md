@@ -22,15 +22,16 @@ Implementations are both inlines in the `.hpp` files, and code in the
 
 Some of the code is shared between the implementations, and therefore we
 can write it generically. More precisely,
-[`arithxxx_api_impl.hpp`](arithxxx_api_impl.hpp) and
-[`arithxxx_api64_impl.hpp`](arithxxx_api64_impl.hpp) contain code that is
+[`arithxx_api_impl.hpp`](arithxx_api_impl.hpp) and
+[`arithxx_api64_impl.hpp`](arithxx_api64_impl.hpp) contain code that is
 common to all (or at least several) implementations.
 
 We have some lower level plumbing code in [`u64arith.h`](u64arith.h)
 as well as [`modint.hpp`](modint.hpp).
 
-Finally, [`mod_stdop.hpp`](mod_stdop.hpp) defines the `ResidueOp`
-template class, which can be used to get nice operator overloads. Note
+Finally, [`arithxx_residue_std_op.hpp`](arithxx_residue_std_op.hpp)
+defines the `ResidueStdOp` template class (exposed as
+`Modulus::ResidueOp`), which can be used to get nice operator overloads. Note
 that this does not provide copy-less compound operations.
 
 
@@ -75,7 +76,7 @@ In order, the possible base ("traits") classes are:
    compile-time information about the modulus. *Default* implementations
    for these methods are in
    [`arithxx_api_impl.hpp`](arithxx_api_impl.hpp)
- - `api_bysize<layer`, which exists as two (partial) specializations
+ - `api_bysize<layer>`, which exists as two (partial) specializations
    [`arithxx_api_bysize<*, Integer64>`](arithxx_api64.hpp) and
    [`arithxx_api_bysize<*, Integer128>`](arithxx_api128.hpp). There's
    very little code for these classes. In a sense, most of what could go

@@ -2,7 +2,7 @@
 ###########################################################################
 #     Parameter file for Cado-NFS ; DLP version
 ###########################################################################
-# See parameters/dlp/params.p70 for an example which contains some documentation.
+# See parameters/dlp/README and parameters/factor/params.c90 for documentation.
 
 ###########################################################################
 # General parameters

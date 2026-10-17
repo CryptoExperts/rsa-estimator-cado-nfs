@@ -48,11 +48,9 @@ struct where_am_I;
 
 /*
  * Main available commands are
- *   push_bucket_update(i, x)  :   add x to bucket number i
- *   get_next_bucket_update(i) :   iterator to read contents of bucket number i
- *
- * See the MAIN FUNCTIONS section below for the complete interface, with
- * prototypes of exported functions.
+ *   push_update(i, x)         :   add x to bucket number i
+ *   slice_range(i, s)         :   range over the updates of bucket number i
+ *                                 that come from the s-th slice
  */
 
 /********  Data structure for the contents of buckets **************/
@@ -456,7 +454,7 @@ template <int LEVEL, hint_type HINT> class bucket_array_t
     void reseat_output(las_output & o) { output_p = &o; }
 
     /* Allocate enough memory to be able to store at least _n_bucket buckets,
-       each of at least _bucket_size entries. If at least as much memory had
+       each sized according to fill_ratio. If at least as much memory had
        already been allocated, does not resize it.  */
     void
     allocate_memory(las_memory_accessor & memory, uint32_t _n_bucket,
@@ -539,7 +537,7 @@ template <int LEVEL, hint_type HINT> class bucket_array_t
     }
 
     /* Create an update for a hit at location offset and push it to the
-       coresponding bucket */
+       corresponding bucket */
     void push_update(uint64_t offset, fbprime_t p,
                             slice_offset_t slice_offset,
                             slice_index_t slice_index, where_am_I & w);
@@ -633,7 +631,7 @@ template <int LEVEL, hint_type_general HINT> class bucket_single
     update_t const * end() const { return write; }
     size_t size() const { return end() - begin(); }
 
-    /* Main writing function: appends update to bucket number i.
+    /* Main writing function: appends update to the bucket.
      * If SAFE_BUCKETS_SINGLE is not #defined, then there is no checking that
      * there is enough room for the update. This could lead to a segfault, with
      * the current implementation!

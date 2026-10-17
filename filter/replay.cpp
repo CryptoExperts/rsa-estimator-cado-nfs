@@ -508,8 +508,8 @@ build_newrows_from_file(typerow_t **newrows, FILE *hisfile,
     printf("Reading row additions\n");
     fflush(stdout);
     stats_data_t stats; /* struct for printing progress */
-    /* will print report at 2^10, 2^11, ... 2^23 computed primes and every
-     * 2^23 primes after that */
+    /* will print report at 2^10, 2^11, ... 2^23 lines and every
+     * 2^23 lines after that */
     stats_init (stats, stdout, &addread, 23, "Read", "row additions", "", "lines");
     while(fgets(str, STRLENMAX, hisfile) && nrows >= Nmax)
     {
@@ -522,7 +522,7 @@ build_newrows_from_file(typerow_t **newrows, FILE *hisfile,
 
       if(str[strlen(str)-1] != '\n')
       {
-        fprintf(stderr, "Gasp: not a complete a line!");
+        fprintf(stderr, "Gasp: not a complete line!");
         fprintf(stderr, " I stop reading and go to the next phase\n");
         break;
       }
@@ -549,7 +549,7 @@ struct replay_read_data {
             col0;
     parameter_with_default<index_t,
         "colmax",
-        "print only columns with index < colmax",
+        "print only columns with index < colmax (0 means no limit)",
         "0">
             colmax;
     size_t nrows = 0;
@@ -660,19 +660,6 @@ struct replay_read_data {
     }
 };
 
-/* if for_msieve=1, generate the *.cyc file needed by msieve to construct
-   its matrix, which is of the following (binary) format:
-      small_nrows
-      n1 i1 i2 ... in1
-      n2 j1 j2 ... jn2
-      ...
-      nk ...
-   where each value is stored as a 32-bit integer (no linebreak),
-   small_nrows is the number of relation-sets of the matrix,
-   n1 is the number of relations in the first relation-set,
-   i1 is the index of the first relation in the first relation-set
-   (should correspond to line i1+2 in *.purged.gz), and so on */
-
 static void
 writeIndex(const char *indexname, index_data_t index_data, index_t small_nrows)
 {
@@ -698,6 +685,19 @@ writeIndex(const char *indexname, index_data_t index_data, index_t small_nrows)
     }
     fclose_maybe_compressed(indexfile, indexname);
 }
+
+/* if for_msieve=1, generate the *.cyc file needed by msieve to construct
+   its matrix, which is of the following (binary) format:
+      small_nrows
+      n1 i1 i2 ... in1
+      n2 j1 j2 ... jn2
+      ...
+      nk ...
+   where each value is stored as a 32-bit integer (no linebreak),
+   small_nrows is the number of relation-sets of the matrix,
+   n1 is the number of relations in the first relation-set,
+   i1 is the index of the first relation in the first relation-set
+   (should correspond to line i1+2 in *.purged.gz), and so on */
 
 static void
 generate_cyc (const char *outname, typerow_t **rows, index_t nrows)

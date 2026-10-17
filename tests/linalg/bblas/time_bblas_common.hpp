@@ -31,7 +31,7 @@ struct bblas_timer {
     }
     void get_unit()
     {
-        /* run this after testit() */
+        /* run this after the timing loop */
         t = t1;
         t /= CLOCKS_PER_SEC;
         if (j) t /= j; else t = 0;

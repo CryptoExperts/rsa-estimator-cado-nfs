@@ -317,7 +317,7 @@ check_matrix (filter_matrix_t *mat)
     }
 }
 
-/* stack non-empty columns at the begining. Update mat->p (for DL) and jmin */
+/* stack non-empty columns at the beginning. Update mat->p (for DL) and jmin */
 static void recompress(filter_matrix_t *mat, index_t *jmin)
 {
         double cpu = seconds (), wct = wct_seconds ();
@@ -515,12 +515,9 @@ compute_jmin (filter_matrix_t *mat, index_t *jmin)
  * mat->rem_ncols
  * mat->tot_weight
  *
- * In the general case, column weights in mat->wt need only be computed
- * up to cwmax + 1 since we only need to know whether the weights are <=
- * cwmax or not).
- *
- * However, this is not true for the shrink case, where a full count is
- * needed in order to accurately compute the density.
+ * Column weights in mat->wt need only be computed up to cwmax + 1 since
+ * we only need to know whether the weights are <= cwmax or not. In
+ * fact, they are counted in full, saturating at 255.
  *
  */
 static void
@@ -691,7 +688,7 @@ static inline void
 decrease_weight (filter_matrix_t *mat, index_t j)
 {
   /* only decrease the weight if <= MERGE_LEVEL_MAX,
-     since we saturate to MERGE_LEVEL_MAX+1 */
+     since weights above MERGE_LEVEL_MAX are no longer tracked */
   if (mat->wt[j] <= MERGE_LEVEL_MAX) {
     /* update is enough, we do not need capture since we are not interested
        by the value of wt[j] */
@@ -707,7 +704,7 @@ static inline void
 increase_weight (filter_matrix_t *mat, index_t j)
 {
   /* only increase the weight if <= MERGE_LEVEL_MAX,
-     since we saturate to MERGE_LEVEL_MAX+1 */
+     since weights above MERGE_LEVEL_MAX are no longer tracked */
   if (mat->wt[j] <= MERGE_LEVEL_MAX) {
     #pragma omp atomic update
     mat->wt[j]++;
@@ -717,8 +714,8 @@ increase_weight (filter_matrix_t *mat, index_t j)
   }
 }
 
-/* doit == 0: return the weight of row i1 + row i2
-   doit <> 0: add row i2 to row i1.
+/* add_row: add row i2 to row i1 (for DL, with multipliers such that
+   ideal j cancels).
    New memory is allocated and the old space is freed */
 #define INT32_MIN_64 (int64_t) INT32_MIN
 #define INT32_MAX_64 (int64_t) INT32_MAX

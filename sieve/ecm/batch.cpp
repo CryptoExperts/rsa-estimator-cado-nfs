@@ -887,9 +887,6 @@ factor_simple_minded (std::vector<cxx_mpz> &factors,
             return false;
         }
 
-        /* If fm[j] is still NULL after the call to
-	   facul_doit_onefm_mpz, it means fm[j] has not been set. */
-
         std::vector<cxx_mpz> temp;
         std::vector<std::unique_ptr<FaculModulusBase>> comp;
 
@@ -912,17 +909,17 @@ factor_simple_minded (std::vector<cxx_mpz> &factors,
             continue;
         }
 
-        /* factors[] contains the primes, and fm[] the composite
+        /* temp contains the primes, and comp the composite
          * cofactors found */
         composites.pop_front();
 
-        /* temp[0..nf-1] are prime factors of n, 0 <= nf <= 2 */
+        /* temp contains the prime factors of n0 that were found */
         for (auto & c : temp)
             factors.push_back(std::move(c));
 
         /* we may also have composites */
         for (auto & c : comp) {
-            /* fm is a non-trivial composite factor */
+            /* c is a non-trivial composite factor */
             auto t = c->get_z();
 
             /* t should be composite, i.e., t >= BB */

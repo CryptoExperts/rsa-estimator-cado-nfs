@@ -28,9 +28,9 @@
  * possibly waitpid() for just the status)
  */
 
-/* The mutex cado_popen_lock has three distinct uses:
+/* The mutex get_popen_lock() has three distinct uses:
  *
- * 1 - protect accesses to the fd_to_pid table. We want this table so
+ * 1 - protect accesses to the get_fd_to_pid() table. We want this table so
  * that we can wait() the children as soon as we close the file
  * descriptors that are tied to them.
  *
@@ -38,7 +38,7 @@
  * order to avoid the situation where a forked child lacks the
  * close-on-exec flags. (pipe2 would alleviate this)
  *
- * 3 - ensure serialization of the close()+access of the fd_to_pid table,
+ * 3 - ensure serialization of the close()+access of the get_fd_to_pid() table,
  * otherwise the table can be modified inbetween.
  *
  */

@@ -121,11 +121,7 @@ Note that for `merge-dl` and `replay-dl`, the dl version is necessary
 because it's the one that keeps correct track of the exponents.
 
 ```
-nrels_nodup=$(zcat $wdir/$name.dup1/0/$name.dup1.0000.gz | wc -l)
-nfreerels=$(zcat $wdir/$name.freerel-dl.gz | wc -l)
-nrels_input=$((nrels_nodup+nfreerels))
-
-$build_tree/filter/purge -out $wdir/$name.purged.gz -nrels $nrels_input -keep 160 -t 8 -required_excess 0.0 $wdir/$name.dup1/0/$name.dup1.0000.gz $wdir/$name.freerel-dl.gz
+$build_tree/filter/purge -out $wdir/$name.purged.gz -keep 160 -t 8 -required_excess 0.0 $wdir/$name.dup1/0/$name.dup1.0000.gz $wdir/$name.freerel-dl.gz
 
 $build_tree/filter/merge-dl -mat $wdir/$name.purged.gz -out $wdir/$name.history.gz -target_density 170.0 -t 8
 
@@ -148,7 +144,7 @@ exponent such as 65537 with overwhelming probability. (but for testing,
 small e is preferred, obviously)
 
 ```
-e=29; ./build/coffee/linalg/bwc/bwc.pl :complete matrix=/tmp/blah/c30.sparse.bin prime=$e wdir=/tmp/blah/c30.bwc.$e nullspace=LEFT m=8 n=4 solutions=0-3
+e=29; $build_tree/linalg/bwc/bwc.pl :complete matrix=/tmp/blah/c30.sparse.bin prime=$e wdir=/tmp/blah/c30.bwc.$e nullspace=LEFT m=8 n=4 solutions=0-3
 ```
 
 ### Compute the Schirokauer maps

@@ -14,7 +14,8 @@
  * downsorting.
  * level-2 is for primes that are bucket sieved in a first phase, then
  * downsorted.
- * for level-3, downsorting is a bit more work, done in downsort_aux
+ * for level-3, downsorting is a bit more work, since the level-2 longhint
+ * updates must be downsorted too (see ds() in las-downsort.cpp)
  */
 #define FB_MAX_PARTS 4
 
@@ -84,7 +85,6 @@ extern int BUCKET_PASS_MAX_LOG_WINDOW;
    zero due to roundoff errors. */
 #define LOGNORM_GUARD_BITS 1
 
-/* See PROFILE flag above */
 /* Some functions should not be inlined when we profile or it's hard or
    impossible to tell them apart from the rest in the profiler output */
 #ifdef PROFILE

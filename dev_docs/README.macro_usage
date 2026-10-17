@@ -9,10 +9,10 @@ ASSERT_ALWAYS(x)
         of failure, it aborts, and gives the line, function, and so on
         information.
         Note: C++ code throws std::runtime_error on error.
-FATAL_ERROR_CHECK(x, fmt, msg)
-        The condition x is always checked. The program aborts if it does
-        not hold. It's similar to ASSERT_ALWAYS, but gives you control
-        over the message msg.
+FATAL_ERROR_CHECK(x, msg)
+        The condition x is always checked. The program aborts if it
+        holds (x is the error condition, contrary to ASSERT_ALWAYS). It
+        gives you control over the message msg, and never throws.
 DIE_ERRNO_DIAG(tst, fmt, ...)
         This is yet another version, specific to system calls: tst is a
         boolean that indicates if the call failed. fmt (which must be an
@@ -44,8 +44,7 @@ Usage of asserts:
         WARNING: the use of WANT_ASSERT is deprecated!
 
         You are of course allowed to add your own additional assert
-        variants in a specific file, (like ASSERT_EXPENSIVE), but they
-        should not go to macros.h.
+        variants in a specific file, but they should not go to macros.h.
 
 
 ABS(x)

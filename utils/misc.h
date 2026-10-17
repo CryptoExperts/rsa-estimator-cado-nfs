@@ -33,7 +33,7 @@
 extern "C" {
 #endif
 
-/* These are is in misc2.cpp */
+/* These three are in misc2.cpp */
 double nprimes_interval(double p0, double p1);
 double prime_pi_2exp(unsigned int n);
 double random_along_prime_distribution(unsigned int bits, gmp_randstate_t rstate);

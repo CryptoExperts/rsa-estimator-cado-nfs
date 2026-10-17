@@ -262,7 +262,7 @@ struct downsort_object {
     }
 
     // first_region0_index is a way to remember where we are in the tree.
-    // The depth-first is a way to process all the the regions of level 0 in
+    // The depth-first is a way to process all the regions of level 0 in
     // increasing order of j-value.
     // first_region0_index * nb_lines_per_region0 therefore gives the j-line
     // where we are. This is what is called N by WHERE_AM_I and friends.

@@ -205,7 +205,7 @@ void print_sm(FILE * f, sm_side_info const & S, mpz_poly_srcptr SM)
  *          rel = prod(abpoly[rk]^ek)
  * where rk is the index of a row, ek its exponent
  * and abpoly[rk] = bk*x - ak.
- * rel is built as a fraction (sm_relset_t) and should be initialized.
+ * rel is returned as a fraction (sm_relset).
  */
 sm_relset sm_build_one_relset(uint64_t const * r, int64_t const * e, size_t len,
                               std::vector<pair_and_sides> const & ps,

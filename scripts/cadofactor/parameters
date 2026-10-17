@@ -86,7 +86,7 @@ tasks.execpath=$(builddir)
 
 
 # verbose: Verbosity of program output. Many programs accept a -v (or
-# similar) command line flag; this parameter specified whether verbose
+# similar) command line flag; this parameter specifies whether verbose
 # output should be enabled. Has no effect on cadofactor itself, just on the
 # sub-programs.
 
@@ -168,8 +168,8 @@ tasks.linalg.bwc.threads = 2x2
 # address: The server of the client/server set-up will listen at this
 # address. Note that listening on address "localhost" will allow only
 # clients running on the same machine to connect. If not specified, the
-# computer's hostname will be used, which usually resolves to a network-
-# visible address so clients on other machines can connect.
+# server listens on all network interfaces (wild-card address 0.0.0.0),
+# so clients on other machines can connect.
 
 # server.address = localhost
 
@@ -268,15 +268,15 @@ slaves.basepath = /tmp/work/$(name).wuclient
 # slaves.basepath = /tmp/wuclient
 # slaves.home.hostnames = localhost
 # slaves.home.nrclients = 1
-# slaves.home.scriptpath = $(sourcedir)/scripts/cadofactor
-# slaves.work.desktop.hostname = workstation1, workstation2
-# slaves.work.desktop.scriptpath = /path/to/scripts/cadofactor
-# slaves.work.cluster.hostname = clusternode1, clusternode2, clusternode3
-# slaves.work.desktop.scriptpath = /other/path/to/scripts/cadofactor
+# slaves.home.scriptpath = $(sourcedir)
+# slaves.work.desktop.hostnames = workstation1, workstation2
+# slaves.work.desktop.scriptpath = /path/to/cado-nfs
+# slaves.work.cluster.hostnames = clusternode1, clusternode2, clusternode3
+# slaves.work.cluster.scriptpath = /other/path/to/cado-nfs
 ## Use 4 slaves on all "work" slaves, both "desktop" and "cluster"
 # slaves.work.nrclients = 4
 
-# Here, "home", "work", "workstation", and "cluster" are arbitrary 
+# Here, "home", "work", "desktop", and "cluster" are arbitrary 
 # alphanumeric strings; their sole purpose is to create different nodes in 
 # the parameter tree. 
 
@@ -287,7 +287,7 @@ slaves.basepath = /tmp/work/$(name).wuclient
 # For the slave machines specified in "slaves.hostnames", the "runprefix"
 # parameter is searched in "slaves.cado_nfs_client.runprefix" (and therefore, if
 # not present there, in "slaves.runprefix", then in "runprefix"). For 
-# slaves specified in slaves.work.desktop.hostname, the search starts in
+# slaves specified in slaves.work.desktop.hostnames, the search starts in
 # "slaves.work.desktop.cado_nfs_client.runprefix".
 
 # This example uses the debugging-enabled Python 3.2 interpreter to run

@@ -64,8 +64,8 @@ endfunction()
 
 
 set(CADO_NFS_TEST_KEYWORDS_USUAL
-    # these args all thare the same kind of treatment in cado-nfs tests:
-    # only one argument are accepted, and they get propagated to diverted
+    # these args all share the same kind of treatment in cado-nfs tests:
+    # only one argument is accepted, and they get propagated to diverted
     # tests.
     EXPECT_SHA1
     REPEATS

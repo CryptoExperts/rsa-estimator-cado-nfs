@@ -2,7 +2,7 @@
    These files (mpz_poly.*) implement arithmetics of polynomials whose
    coefficients are in multiprecision integers (using mpz_t from GNU MP).
 
-   We use them in sqrt/algsqrt.c to represent rings of integers.
+   We use them in sqrt/sqrt.cpp to represent rings of integers.
 
    Please see the file README_POLYNOMIALS for more details and
    comparisons to other poly formats.
@@ -46,7 +46,7 @@
 #include "portability.h"
 #include "rootfinder.h"
 #include "runtime_numeric_cast.hpp"
-/* and just because we expose a proxy to usp.c's root finding... */
+/* and just because we expose a proxy to usp.cpp's root finding... */
 #include "usp.h"
 #include "utils_cxx.hpp"
 
@@ -1161,7 +1161,7 @@ int mpz_poly_asprintf(char ** res, mpz_poly_srcptr f)
     return (int)s.size();
 }
 
-/* Print coefficients of f. */
+/* Print f as an expression in x, followed by a newline. */
 void mpz_poly_fprintf(FILE * fp, mpz_poly_srcptr f)
 {
     fmt::print(fp, "{}\n", cxx_mpz_poly(f));
@@ -1169,7 +1169,7 @@ void mpz_poly_fprintf(FILE * fp, mpz_poly_srcptr f)
 
 /* Print f of degree d with the following format
     f0<sep>f1<sep>...<sep>fd\n
-   Print only '\n' if f = 0 (ie deg(f) = -1)
+   Print "0\n" if f = 0 (ie deg(f) = -1)
 */
 void mpz_poly_fprintf_coeffs(FILE * fp, mpz_poly_srcptr f, char const * sep)
 {
@@ -1250,7 +1250,7 @@ void mpz_poly_print_raw(mpz_poly_srcptr f)
 /* Tests and comparison functions */
 
 /* return 0 if a and b are equal,
- * -1 if a is "smaller" and 1 if b is "bigger", for some arbitrary
+ * <0 if a is "smaller" and >0 if a is "bigger", for some arbitrary
  * ordering, defined as the limit of the evaluation in x as x tends to
  * +infinity
  * Assumes a and b are normalized.
@@ -1740,7 +1740,7 @@ void mpz_poly_reverse_rotation_ui(mpz_poly_ptr fr, mpz_poly_srcptr f,
     mpz_poly_cleandeg(fr, std::max(fr->deg, t + g->deg));
 }
 
-/* Set h = fr + k * x^t * g with t >= 0 */
+/* Set fr = f + k * x^t * g with t >= 0 */
 void mpz_poly_rotation_int64(mpz_poly_ptr fr, mpz_poly_srcptr f,
                              mpz_poly_srcptr g, int64_t const k, int t)
 {
@@ -1768,8 +1768,7 @@ void mpz_poly_addmul_si(mpz_poly_ptr f, mpz_poly_srcptr g, long k)
     mpz_poly_cleandeg(f, std::max(f->deg, g->deg));
 }
 
-/* Set f = k * g such that deg(g) <= deg(f) (this assumption is not
-   checked). */
+/* Set f = k * g. */
 void mpz_poly_mul_si(mpz_poly_ptr f, mpz_poly_srcptr g, long k)
 {
     mpz_poly_realloc(f, g->deg + 1);
@@ -2473,7 +2472,7 @@ reduce_R:
  *  - alpha is a root of f if and only if lc(f)*alpha is a root of g
  *  - g is monic
  *
- * This has nothing to do with makemonic_mpz! The operation here
+ * This has nothing to do with mpz_poly_makemonic_mod_mpz! The operation here
  * works in Z[x]
  */
 void mpz_poly_to_monic(mpz_poly_ptr g, mpz_poly_srcptr f)
@@ -2741,7 +2740,7 @@ void mpz_poly_pow_ui_mod_f(mpz_poly_ptr B, mpz_poly_srcptr A, unsigned long n,
 
 /* Q = P^a mod f, mod p (f is the algebraic polynomial, non monic)
  * f may be NULL, in case there is only reduction mod p.
- * Coefficients of f must be reduced mod m on input
+ * Coefficients of f must be reduced mod p on input
  * Coefficients of P need not be reduced mod p.
  * Coefficients of Q are reduced mod p.
  */
@@ -2761,7 +2760,7 @@ void mpz_poly_parallel_interface<inf>::mpz_poly_pow_mod_f_mod_ui(
     mpz_clear(m);
 }
 
-/* Coefficients of f must be reduced mod m on input
+/* Coefficients of f must be reduced mod p on input
  * f may be NULL, in case there is only reduction mod p.
  * Coefficients of P need not be reduced mod p.
  * Coefficients of Q are reduced mod p.
@@ -3105,7 +3104,7 @@ void mpz_poly_gcd_mpz(mpz_poly_ptr f, mpz_poly_srcptr a, mpz_poly_srcptr b,
  * that no inversion failed, 0 means that a factor was found).
  *
  * If a factor is found, and if the parameter "factor" is not NULL, then
- * the encountered factored is stored there.
+ * the encountered factor is stored there.
  *
  * WARNING: this function destroys its input.
  */
@@ -3577,7 +3576,7 @@ int mpz_poly_squarefree_p(mpz_poly_srcptr f)
 
 /**
  * Quick-and-dirty test if the polynomial f is irreducible over Z.
- * This function is extracted from dlpolyselect.c written by PZ
+ * This function is extracted from dlpolyselect.cpp written by PZ
  *
  * Let p be a prime such that f has a root r modulo p.
  * Search by LLL a small linear combination between 1, r, ..., r^(d-1).
@@ -4412,10 +4411,10 @@ mpz_poly_factor_list_set(mpz_poly_factor_list_ptr lf,
 
 int mpz_poly_number_of_real_roots(mpz_poly_srcptr f)
 {
-    /* This is coded in usp.c, with an interface pretty different from
+    /* This is coded in usp.cpp, with an interface pretty different from
      * what we have here.
      *
-     * 0.0 in usp.c means: find a bound by yourself.
+     * 0.0 in usp.cpp means: find a bound by yourself.
      */
     return mpz_poly_number_of_real_roots_extra(f, 0.0, nullptr);
 }

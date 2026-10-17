@@ -31,7 +31,7 @@ struct arithxx_details::redc
         downcast().redc1(r.data(), s.data());
     }
 
-    /* r = s * 2^128 mod m */
+    /* r = s * 2^(64*Integer::max_size_in_words) mod m */
     void tomontgomery(Integer & r, Integer const & s) const
     {
         downcast().unredc1(r, s);
@@ -40,8 +40,8 @@ struct arithxx_details::redc
             downcast().unredc1(r, r);
     }
 
-    /* Converts s out of Montgomery form by dividing by 2^(2*ULONG_BITS).
-       Requires s < m. */
+    /* Converts s out of Montgomery form by dividing by
+       2^(64*Integer::max_size_in_words). Requires s < m. */
     void frommontgomery(Integer & r, Integer const & s) const
     {
         downcast().redc1(r, s);
@@ -156,4 +156,4 @@ struct arithxx_details::redc
 
 
 
-#endif	/* UTILS_ARITHXX_REDC_INTERFACE_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_REDC_INTERFACE_HPP */

@@ -41,11 +41,12 @@ layout6x8.sh, we are requesting 6 nodes, each of which providing
 
 3. debugging
 
-The bwc.pl reads the enviromental variable "PBS_NODEFILE" and decides the
+The bwc.pl reads the environment variable "PBS_NODEFILE" and decides the
 MPI nodefile by reading consecutive "thr=2x4" lines in the "PBS_NODEFILE".
-It generates the nodefile as "hosts" in the "wdir" directory. You may check
+It generates the nodefile as /tmp/cado-nfs.hosts.$PBS_JOBID.XXXXXXX
+(removed when bwc.pl exits). You may check
 whether that's correct. On the other hand, you may explicitly define the
 "hosts=" or "hostfile=" parameters in bwc.pl. In this way, however, the PBS
-enviromenal variable "PBS_NODEFILE" will not be considered.
+environment variable "PBS_NODEFILE" will not be considered.
 
 

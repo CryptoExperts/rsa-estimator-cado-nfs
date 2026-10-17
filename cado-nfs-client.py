@@ -950,7 +950,7 @@ class WorkunitProcessor(object):
     def result_exists(self):
         '''
         Check whether all result files already exist.
-        returns True of False
+        returns True or False
         '''
         results = list(self.result_filepaths())
         if not results:
@@ -1180,7 +1180,7 @@ class InputDownloader(object):
                  executable=False,
                  mandatory_server=None):
         """
-        gets a file from the server (of from one of the failover servers,
+        gets a file from the server (or from one of the failover servers,
         for WUs), and wait until we succeed.
 
         returns the identification of the server that answered if we got
@@ -1835,7 +1835,7 @@ OPTIONAL_SETTINGS = {
     "DOWNLOADRETRY":   ("10", "Time to wait before download retries"),
     "DOWNLOADRETRYMIN": (None,
                          "Min time between download retries"
-                         " (exponentially increases to DOWNOADRETRY"),
+                         " (exponentially increases to DOWNLOADRETRY)"),
     "CERTSHA1":        (None,
                         "SHA1 of server SSL certificate."
                         " Specify multiple times for failover servers"),

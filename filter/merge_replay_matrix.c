@@ -19,8 +19,8 @@
 void
 initMat (filter_matrix_t *mat, uint32_t skip)
 {
-  /* we start with cwmax = 2, and we increase it in mergeOneByOne() when
-     the Markowitz queue is empty */
+  /* we start with cwmax = 2, and we increase it in the main loop of
+     merge, once all 2-merges have been performed */
   mat->cwmax = 2;
   ASSERT_ALWAYS (mat->cwmax < 255); /* 255 is reserved for saturated values */
   mat->skip = skip;

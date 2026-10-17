@@ -1,5 +1,5 @@
 /**
- * @file ropt_arith.c
+ * @file ropt_arith.cpp
  * Some arithmetics used in ropt.
  */
 

@@ -18,7 +18,7 @@ For example, running
 
 starts the `cado-nfs.py` script, which also starts the server. It does not
 start any clients with this command line, so those would have to be
-started manually. This is caused by the `--server flag`, which enforces the
+started manually. This is caused by the `--server` flag, which enforces the
 "do not start clients" feature. The version above with `tasks.execpath`
 gives you control over the place where the binaries will be found.
 
@@ -61,38 +61,28 @@ If you want to let the server automatically start clients, you need to supply a 
 to let it start two clients on localhost. The second version gives you
 more control power, but should hardly be needed.  The `slaves.scriptpath`
 parameter must be the path to the directory on the client machine which
-contains `cado-nfs-client.py` and `workunit.py`. The latter can also be
-fetched from `scriptpath+"/scripts/cadofactor"`, whence giving the path to
-the source tree as `scriptpath` should be fine.
+contains `cado-nfs-client.py`. That script locates by itself the python
+modules it needs (e.g., `scripts/cadofactor/workunit.py`), whence giving
+the path to the source tree as `scriptpath` should be fine.
 
 
-For complex set-ups, it is preferable to write a parameter file. Some
-examples are in
-[`scripts/cadofactor/parameters`](scripts/cadofactor/parameters),
-[`scripts/cadofactor/parameters.oar`](scripts/cadofactor/parameters.oar),
-[`scripts/cadofactor/parameters.rsa512.oar`](scripts/cadofactor/parameters.rsa512.oar),
-The [`parameters/factor/params.c90`](parameters/factor/params.c90) file
+For complex set-ups, it is preferable to write a parameter file. An
+example is in [`scripts/cadofactor/parameters`](parameters).
+The [`parameters/factor/params.c90`](../../parameters/factor/params.c90) file
 contains extensive comments describing the most common parameters.
 
-The `.oar` parameter files are meant for `cado-nfs.py` scripts that run
-*inside* an OAR submission on clusters that use OAR as the job scheduler,
-such as Grid5000, as they read the list of slave hostnames from the OAR
-node file.
-
-For example,
+Inside an OAR submission (on clusters that use OAR as the job scheduler,
+such as Grid5000), `cado-nfs.py` can read the list of slave hostnames
+from the OAR node file. For example,
 
 ```
 oarsub -I
-./cado-nfs.py parameters.oar
+./cado-nfs.py 90377629292003121684002147101760858109247336549001090677693 slaves.hostnames=@$OAR_NODE_FILE slaves.nrclients=8 slaves.ssh.execbin=oarsh
 ```
 
 factors the usual c59 test number using the nodes reserved via OAR, in
-this case one node.  The
-[`scripts/cadofactor/parameters.oar`](scripts/cadofactor/parameters.oar),
-file contains the line `slaves.catrel.nrclients = 8` which tells the
-script to launch 8 clients on each unique host name (=node); the
-parameter `threads=2` causes all the programs to use two threads,
-resulting in 16 threads per node.
+this case one node, with 8 clients on each unique host name (=node).
+See [`README.OAR`](README.OAR) for more.
 
 If a factorization is interrupted, it is usually possible to resume it where
 it left off, simply by running `cado-nfs.py` again with the same command
@@ -332,7 +322,7 @@ place (see next)
 Storing the database elsewhere, or using a different database back-end
 ======================================================================
 
-The database which that the computation state can be backed by a mysql
+The database which stores the computation state can be backed by a mysql
 server. This is optional, and requires the `python3-mysql.connector`
 package (on Debian linux -- actual package name depends on your OS
 distribution).
@@ -433,8 +423,9 @@ sets the `next_dep` variable in the `SqrtTask`'s state to the integer value 0.
 Using several threads for the square root step
 ==============================================
 
-By default the given number of threads (`-t` option of `cado-nfs.py`, or
-`tasks.threads`) is used in the square root step. To use say
+By default the square root step uses only one thread (to avoid running
+out of memory), regardless of the `-t` option of `cado-nfs.py` or of
+`tasks.threads`. To use say
 16 threads in parallel, add the following to the `cado-nfs.py` command line:
 
 ```
@@ -461,8 +452,9 @@ Debugging
 For debugging the `cado-nfs.py` script, you might use:
 
 ```
-$ ./cado-nfs.py ... --filelog DEBUG
+$ ./cado-nfs.py ... --screenlog DEBUG
 ```
 
-and this will print more information in the `cxxx.log` file.
+and this will print on screen the debugging information which by
+default (`--filelog DEBUG`) only goes to the `cxxx.log` file.
 

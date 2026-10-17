@@ -314,7 +314,6 @@ class fb_slice_interface
     virtual int get_nr_roots() const = 0;
 };
 
-/* see fb_slice_weight.hpp */
 template <typename FB_ENTRY_TYPE> class fb_slice_weight_estimator;
 
 template <typename FB_ENTRY_TYPE> class fb_slice : public fb_slice_interface
@@ -396,8 +395,8 @@ template <typename T> struct entries_and_cdf {
          * helper_functor_append. We use it to split into slices.
          * weight_cdf[i] is \sum_{j < i} super[j].weight
          *
-         * Thus we always need a lone 0 to initialize. See
-         * helper_functor_put_first_0, used in the fb_factorbase ctor.
+         * Thus we always need a lone 0 to initialize. See the
+         * fb_factorbase ctor.
          */
         /* We *might* want to consider the cdf only for several entries
          * at a time (say, 16), so as to minimize the cost of finding the

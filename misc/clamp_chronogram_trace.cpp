@@ -20,7 +20,7 @@ struct clamp_tool {
     parameter_with_default<std::string, "o", "output file", "-"> out;
     parameter_with_default<std::string, "i", "input file", "-"> in;
     parameter_mandatory<double, "t0", "begin time"> t0;
-    parameter_mandatory<double, "t1", "begin time"> t1;
+    parameter_mandatory<double, "t1", "end time"> t1;
 
     static void configure(cxx_param_list & pl)
     {

@@ -6,11 +6,11 @@ the files in arithxx instead.
 We have five distinct implementations.
 
   - [`mod_mpz`](mod_mpz.h)         -> based on mpz
-  - [`mod_ul`](mod_ul)             -> based on unsigned longs
-  - [`modredc_ul`](modredc_ul)     -> based on unsigned longs + redc
-  - [`modredc_15ul`](modredc_15ul) -> based on two unsigned longs, with
+  - [`mod_ul`](mod_ul.h)           -> based on unsigned longs
+  - [`modredc_ul`](modredc_ul.h)   -> based on unsigned longs + redc
+  - [`modredc_15ul`](modredc_15ul.h) -> based on two unsigned longs, with
                                       products of less than three words 
-  - [`modredc_2ul2`](modredc_2ul2) -> based on two unsigned longs.
+  - [`modredc_2ul2`](modredc_2ul2.h) -> based on two unsigned longs.
 
 The overall structure is as follows. In the descriptions below, X stands
 for one of `_mpz`, `_ul`, `redc_ul`, `redc_15ul`, `redc_2ul2`
@@ -45,6 +45,6 @@ for one of `_mpz`, `_ul`, `redc_ul`, `redc_15ul`, `redc_2ul2`
       both `modredc_15ul` and `modredc_2ul2` (both have same width data
       types).
 
- - [`modul_poly.h`](modul_poly.h) and [`modul_poly.c`](modul_poly.c) are
+ - [`modul_poly.h`](modul_poly.h) and [`modul_poly.cpp`](modul_poly.cpp) are
    an implementation of a generic polynomial layer based on the types
    above.

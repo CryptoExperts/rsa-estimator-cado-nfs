@@ -229,7 +229,7 @@ static void declare_usage(cxx_param_list & pl)
     pl.declare_usage("index", "(required) index file");
     pl.declare_usage("out", "output file (stdout if not given)");
     pl.declare_usage("ell", "(required) group order");
-    pl.declare_usage("sm-mode", "SM mode (see sm-portability.h)");
+    pl.declare_usage("sm-mode", "SM mode (see sm_utils.hpp)");
     pl.declare_usage("nsms",
                           "number of SM on side 0,1,... (default is "
                           "computed by the program)");
@@ -379,7 +379,7 @@ static int main_(int argc, char const ** argv)
     fflush(stdout);
 
     // If nsm (or nsm_arg) is 0 on one side, then set F[side] to nullptr to
-    // desactivate the corresponding computations.
+    // deactivate the corresponding computations.
     // (note that it does not seem to be a good idea to forcibly deactivate
     // the SMs on a given side, I think).
     for (int side = 0; side < cpoly.nsides(); ++side) {

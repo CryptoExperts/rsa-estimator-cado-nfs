@@ -93,8 +93,8 @@ struct lognorm_base {/*{{{*/
 
 /*}}}*/
 struct lognorm_reference : public lognorm_base {/*{{{*/
-    /* See init_degree_X_norms_bucket_region_referencecode for the
-     * explanation of this table. */
+    /* See the lognorm_reference ctor for the explanation of
+     * lognorm_table. */
 
     /* Number of bits used to estimate the norms with the old reference code.
      * Unused otherwise.

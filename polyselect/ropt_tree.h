@@ -70,7 +70,7 @@ extern "C" {
 #endif
 
 
-/* tree, used in ropt_stage1.c */
+/* tree, used in ropt_stage1.cpp */
 void new_tree ( node **root );
 
 node* new_node ( void );
@@ -87,7 +87,7 @@ void insert_node ( node *parent,
 
 void free_node ( node **ptr );
 
-/* alpha_pq, used in ropt_stage1.c */
+/* alpha_pq, used in ropt_stage1.cpp */
 void new_alpha_pq ( alpha_pq **ppqueue,
                     unsigned long len );
 
@@ -111,7 +111,7 @@ void remove_rep_alpha ( alpha_pq *pqueue );
 
 void free_alpha_pq ( alpha_pq **ppqueue );
 
-/* sievescore_pq, used in ropt_stage2.c */
+/* sievescore_pq, used in ropt_stage2.cpp */
 void new_sievescore_pq ( sievescore_pq **ppqueue,
                          unsigned long len );
 
@@ -124,7 +124,7 @@ void insert_sievescore_pq ( sievescore_pq *pqueue,
 
 void free_sievescore_pq ( sievescore_pq **ppqueue );
 
-/* MurphyE_pq, used in ropt_stage2.c */
+/* MurphyE_pq, used in ropt_stage2.cpp */
 void new_MurphyE_pq ( MurphyE_pq **ppqueue,
                       unsigned long len );
 

@@ -290,7 +290,7 @@ void bench_proba(gmp_randstate_t state, cofactoring_method_list & fm, int len_p_
 
 /*
   This function allows to collect for each factoring methods, the
-  differents time to find a prime number in a interger of different
+  differents time to find a prime number in an integer of different
   bits size (MODREDCUL_MAXBITS, MODREDC15UL_MAXBITS,
   MODREDC2UL2_MAXBITS and MODREDC2UL2_MAXBITS+30).
 */
@@ -429,7 +429,7 @@ bench_proba_time_pset_onefm(std::vector<facul_strategy_oneside> const & curves,
     std::vector<cxx_mpz> f;
 
     while ((nb_succes < nb_succes_lim) && (nb_test < nb_test_max)) {
-        // computes the the time of execution
+        // computes the time of execution
         f.clear();
         ASSERT_ALWAYS(nb_test < N.size());
         auto f = facul(N[nb_test], curves[nb_test % curves.size()]);
@@ -539,7 +539,7 @@ cofactoring_method_list bench_proba_time_pset(facul_method_code method,
 
 /*
   This function returns for each sub-interval of prime number, the probability
-  and the time to find a prime number in N (an interger of len_n bits).
+  and the time to find a prime number in N (an integer of len_n bits).
   With this function, we can specify the method, the curve and the sieve
   region of parameters for B1 and B2. Note that an option 'opt_ch'
   allows to apply the selection by convex hull.

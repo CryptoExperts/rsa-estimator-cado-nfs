@@ -5,7 +5,7 @@ if [ "$CADO_DEBUG" ] ; then set -x ; fi
 #merge the strategies for each r0 and each r1 to compute the best
 #strategies for each pair of cofactors (r0, r1).
 
-#At the end, we will optain in the directory 'res_matrix' some files
+#At the end, we will obtain in the directory 'res_matrix' some files
 #where each file is a set of optimal strategies for a pair (r0,r1).
 
 lim0=$1 # say 2^27

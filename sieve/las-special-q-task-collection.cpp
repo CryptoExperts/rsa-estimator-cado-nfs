@@ -131,7 +131,7 @@ void special_q_task_tree::update_child_status(special_q_task_tree * item, status
 
 /* This creates a tree for this special-q, optionally below a given
  * parent node. It's created as a "pending" node, meaning that:
- *  - it's among the children_pending of its parent
+ *  - it's among the children_by_status[PENDING] of its parent
  *  - the timer "spent" is not started yet.
  *  - a pointer to this tree is added to the all_pending list.
  *
@@ -150,7 +150,7 @@ void special_q_task_collection_tree::new_node_unlocked(special_q const & doing, 
     parent->children.emplace_back(std::move(kid));
     created++;
 
-    /* when this moves from children_pending to children_inprogress,
+    /* when this moves from PENDING to IN_PROGRESS in children_by_status,
      * then we can do kid->spent = -seconds()
      */
 }

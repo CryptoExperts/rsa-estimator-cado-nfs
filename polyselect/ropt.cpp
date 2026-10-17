@@ -1,7 +1,7 @@
 /**
- * @file ropt.c
+ * @file ropt.cpp
  * This is the main interface, which is called from
- * either polyselect2*.c or ropt.c. There are three
+ * ropt_main.cpp. There are three
  * main functions:
  * - ropt_do_both_stages()
  * - ropt_do_stage2()
