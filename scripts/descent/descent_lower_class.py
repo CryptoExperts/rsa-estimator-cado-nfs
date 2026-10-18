@@ -17,6 +17,8 @@ class DescentLowerClass(object):
 
     def __count_multiplicites(self, L):
         LL = []
+        if not L:
+            return LL
         prev_p = L[0]
         m = 1
         for i in range(1, len(L)):
@@ -53,9 +55,10 @@ class DescentLowerClass(object):
                             a, b = r[0].split(',')
                             a = int(a)
                             b = int(b)
-                            list_p = [ [], [] ]
+                            list_p = [[], []]
                             for side in range(2):
-                                for p in r[side + 1].strip().split(','):
+                                s = r[side + 1].strip()
+                                for p in (s.split(',') if s else []):
                                     list_p[side].append(int(p, 16))
                             list_p = [self.__count_multiplicites(list_p[0]),
                                       self.__count_multiplicites(list_p[1])]
@@ -71,7 +74,7 @@ class DescentLowerClass(object):
                      "-ell", general.ell()
                      ]
         if self.args.sm_mode is not None:
-            call_that += [ "-sm-mode", self.args.sm_mode ]
+            call_that += ["-sm-mode", self.args.sm_mode]
         call_that = [str(x) for x in call_that]
         print("command line:\n" + " ".join(call_that))
         with open(os.devnull, 'w') as devnull:
@@ -80,9 +83,7 @@ class DescentLowerClass(object):
         SM = []
         with open(SMfile, 'r') as file:
             for line in file:
-                r = line.split()
-                sm = [ int(x) for x in r ]
-                SM.append(sm)
+                SM.append([int(x) for x in line.split()])
         assert len(SM) == nrels
 
         # Reverse the order of relations to get only one unknown log
@@ -173,7 +174,7 @@ class DescentLowerClass(object):
             SM2file = os.path.join(tmpdir, prefix + "SM2")
 
             with open(polyforSM, 'w') as f:
-                for poly in [ general.initU, general.initV ]:
+                for poly in [general.initU, general.initV]:
                     f.write("p %d" % (len(poly) - 1))
                     for c in poly:
                         f.write(" %d" % c)
@@ -193,14 +194,12 @@ class DescentLowerClass(object):
             SM2 = []
             with open(SM2file, 'r') as file:
                 for line in file:
-                    r = line.split()
-                    sm = [ int(x) for x in r ]
-                    SM2.append(sm)
+                    SM2.append([int(x) for x in line.split()])
             assert len(SM2) == 2
 
             ell = general.ell()
             vlog = [0, 0]
-            factored = [ general.initfacu, general.initfacv ]
+            factored = [general.initfacu, general.initfacv]
             for i in range(0, 2):
                 for xx in factored[i]:
                     vlog[i] += logDB.get_log(xx[0], xx[1], general.init_side)

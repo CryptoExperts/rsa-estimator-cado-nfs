@@ -374,8 +374,8 @@ class DescentUpperClass(object):
         Den = a * gg[0][1] + b * gg[1][1]
         assert (zz * Den - Num) % p == 0
 
-        factNum = [int(x, 16) for x in rel[2].split(',')]
-        factDen = [int(x, 16) for x in rel[1].split(',')]
+        factNum = [int(x, 16) for x in (rel[2].split(',') if rel[2] else [])]
+        factDen = [int(x, 16) for x in (rel[1].split(',') if rel[1] else [])]
         print(Num, Den, factNum, factDen)
 
         assert abs(Num) == functools.reduce(lambda x, y: x * y, factNum, 1)
