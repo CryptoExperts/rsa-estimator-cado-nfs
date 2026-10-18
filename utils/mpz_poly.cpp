@@ -4730,7 +4730,7 @@ int mpz_poly_setcoeffs_counter(mpz_poly_ptr f, int * max_abs_coeffs,
     *next_counter = counter + 1;
 
     /* compute polynomial f and fint of index idx */
-    /* assume that f was already initialized with mpz_poly_init(f, deg) */
+    mpz_poly_realloc(f, deg + 1);
     f->deg = deg;
 
     /* we take 1 <= f[deg] <= bound */
