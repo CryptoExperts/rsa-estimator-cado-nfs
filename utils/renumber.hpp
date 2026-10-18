@@ -104,7 +104,11 @@ struct renumber_t {
      * reads fine where they are 16kB, and conversely. What the offset
      * does have to respect is the alignment of the entries.
      */
-    static constexpr const int format_binary = 20250919;
+    static constexpr const int format_binary = 20260919;
+
+    /* format_binary was first numbered with the wrong year. Files that
+     * carry that number are read as format_binary. */
+    static constexpr const int format_binary_misdated = 20250919;
 
 private: /*{{{ internal data fields*/
 

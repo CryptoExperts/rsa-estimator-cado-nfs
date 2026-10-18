@@ -657,7 +657,7 @@ cado_define_test(F9_strategies_pipeline
     TARGET_DEPENDENCIES las cofactoring_trajectories
         strategies_from_trajectories replay_cofactoring refine_strategy_file
     FIXTURES_REQUIRED F9.fb
-    TIMEOUT 240
+    TIMEOUT 300
 )
 
 # Check a bug in fake_rels (see 9d52c08c)

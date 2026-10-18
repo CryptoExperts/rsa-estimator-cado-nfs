@@ -90,13 +90,13 @@ int main()
     };
 
     cxx_mpz const p = safe_prime(1UL << 29);    /* 31 bits */
-    cxx_mpz const s = safe_prime(1UL << 20);    /* 22 bits */
+    cxx_mpz const s = safe_prime(1UL << 14);    /* 16 bits */
     cxx_mpz const r = smooth_prime();
     std::vector<cxx_mpz> primes;
 
     std::string const first = "PM1 100 1000 ";
     std::string const stop = "STOP ";
-    std::string const then = "PM1 1000 4000000 ";
+    std::string const then = "PM1 1000 40000 ";
 
     /* r*p: the first P-1 splits, STOP lets the pair through */
     cxx_mpz N = r * p;

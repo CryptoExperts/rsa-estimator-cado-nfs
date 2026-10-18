@@ -886,6 +886,7 @@ cado_define_test(SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/test-matcache.sh
     random_matrix build_matcache
     bench_matcache
     bwc_matmul_gf2
+    TIMEOUT 40
 )
 
 # checks that mm_bucket_heatmap writes a json file that agrees with the
