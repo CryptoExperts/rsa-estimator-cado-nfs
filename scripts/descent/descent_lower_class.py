@@ -6,6 +6,8 @@ from .ideals_above_p import ideals_above_p
 from .descent_utils import a_over_b_mod_p
 from .descent_utils import check_result
 
+from collections import defaultdict
+
 
 class DescentLowerClass(object):
     def declare_args(parser):
@@ -16,21 +18,10 @@ class DescentLowerClass(object):
         self.args = args
 
     def __count_multiplicites(self, L):
-        LL = []
-        if not L:
-            return LL
-        prev_p = L[0]
-        m = 1
-        for i in range(1, len(L)):
-            p = L[i]
-            if p == prev_p:
-                m += 1
-            else:
-                LL.append([prev_p, m])
-                prev_p = p
-                m = 1
-        LL.append([prev_p, m])
-        return LL
+        LL = defaultdict(int)
+        for p in L:
+            LL[p] += 1
+        return list(LL.items())
 
     def do_descent(self, relsfile, initial_split):
         general = self.general
@@ -101,11 +92,11 @@ class DescentLowerClass(object):
             acc_log = 0
             if logDB.fullcolumn is not None:
                 acc_log += logDB.fullcolumn
-            sm = SM[irel]
-            for i in range(len(sm)):
-                acc_log += logDB.allSM(i) * sm[i]
-            for side in range(2):
-                for p, k in list_p[side]:
+            assert len(SM[irel]) == len(logDB.allSM())
+            for ell, s in zip(logDB.allSM(), SM[irel]):
+                acc_log += ell * s
+            for side, L in enumerate(list_p):
+                for p, k in L:
                     ideal = ideals_above_p(p, k, a, b, side, general)
                     log = ideal.get_log()
                     if log is None:
@@ -125,8 +116,8 @@ class DescentLowerClass(object):
             else:
                 log = general.ell() - acc_log
                 print("Deduced log of (%d, %d, %d) from rel: %d"
-                      % (unk[0], unk[1], unk[2], log))
-                logDB.add_log(unk[0], unk[1], unk[2], log)
+                      % (*unk[:3], log))
+                logDB.add_log(*unk[:3], log)
             irel += 1
 
         if general.has_rational_side():
@@ -200,15 +191,15 @@ class DescentLowerClass(object):
             ell = general.ell()
             vlog = [0, 0]
             factored = [general.initfacu, general.initfacv]
-            for i in range(0, 2):
-                for xx in factored[i]:
+            for i, (f, s) in enumerate(zip(factored, SM2)):
+                for xx in f:
                     vlog[i] += logDB.get_log(xx[0], xx[1], general.init_side)
                 ind_shift = 0
                 if general.init_side == 1:
                     ind_shift = logDB.nSM(0)
                 for j in range(logDB.nSM(general.init_side)):
                     logsm = logDB.SM(general.init_side, j)
-                    sm = SM2[i][ind_shift + j]
+                    sm = s[ind_shift + j]
                     vlog[i] += logsm * sm
                 vlog[i] = vlog[i] % ell
 

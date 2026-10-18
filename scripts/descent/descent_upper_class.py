@@ -171,8 +171,8 @@ class DescentUpperClass(object):
                 list_p = [[int(x, 16) for x in foog[i].split(",")]
                           for i in [2, 3]]
 
-                for side in range(2):
-                    for p in list_p[side]:
+                for side, L in enumerate(list_p):
+                    for p in L:
                         if p in large_q:
                             continue
                         if side == 0:
