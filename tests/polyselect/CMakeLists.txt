@@ -246,3 +246,17 @@ cado_define_test(polyselect_alpha
     TARGET_DEPENDENCIES skewness)
 
 cado_define_test(bench_lognorm.cpp ARGUMENTS -iter 100 -unit 100 LIBRARIES polyselect_common)
+
+# the pairs printed by dlpolyselect have a common root modulo N
+cado_define_test(test_dlpolyselect_pairs
+    ENVIRONMENT
+        DLPOLYSELECT=$<TARGET_FILE:dlpolyselect>
+        SCORE=$<TARGET_FILE:score>
+    PROVIDE_TEMPORARY_WDIR
+    SCRIPT
+        ${CMAKE_CURRENT_SOURCE_DIR}/dlpolyselect-pairs.sh
+        -N 57896044618658097711785492504343953926634992332820282019728792003956564819949
+        -df 4 -dg 3 -bound 3
+    TARGET_DEPENDENCIES dlpolyselect score
+    TIMEOUT 60
+    )

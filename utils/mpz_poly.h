@@ -458,6 +458,13 @@ struct cxx_mpz_poly {
         mpz_poly_set_from_expression(x, e);
         return *this;
     }
+    /* the polynomial whose coefficient of degree i is coeffs[i] */
+    explicit cxx_mpz_poly(std::vector<cxx_mpz> const & coeffs) {
+        mpz_poly_init(x, -1);
+        for (int i = (int) coeffs.size() - 1 ; i >= 0 ; i--)
+            mpz_poly_setcoeff(x, i, coeffs[i]);
+        mpz_poly_cleandeg(x, (int) coeffs.size() - 1);
+    }
     cxx_mpz_poly(std::initializer_list<cxx_mpz> L) {
         mpz_poly_init(x, -1);
         int i = 0;

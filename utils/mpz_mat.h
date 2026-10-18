@@ -4,6 +4,7 @@
 #include <stdio.h>
 #ifdef __cplusplus
 #include <iosfwd>      // for ostream
+#include <vector>
 #endif
 
 #include <gmp.h>
@@ -12,6 +13,9 @@
 
 #ifdef __cplusplus
 #include "fmt_helper_sagemath.hpp"
+#include "cxx_mpz.hpp"
+#include "gmp_auxx.hpp"
+#include "macros.h"
 #endif
 
 #ifdef __cplusplus
@@ -278,6 +282,23 @@ struct cxx_mpz_mat {
 CXX_WRAPPER_POISON(cxx_mpz_mat, mpz_mat_init);
 CXX_WRAPPER_POISON(cxx_mpz_mat, mpz_mat_clear);
 #endif
+
+/* The product a * M of the row vector a by M, that is, the combination
+ * of the rows of M with the coefficients a[i]. T is anything that
+ * gmp_auxx::mpz_addmul takes: integer types that fit in a long or an
+ * unsigned long, int64_t, uint64_t, or cxx_mpz.
+ */
+template<typename T>
+std::vector<cxx_mpz> mpz_vec_mat_mul(std::vector<T> const & a, cxx_mpz_mat const & M)
+    requires requires(mpz_ptr r, T const & c) { gmp_auxx::mpz_addmul(r, r, c); }
+{
+    ASSERT_ALWAYS(a.size() == M.nrows());
+    std::vector<cxx_mpz> w(M.ncols());
+    for (unsigned int i = 0; i < M.nrows(); i++)
+        for (unsigned int j = 0; j < M.ncols(); j++)
+            gmp_auxx::mpz_addmul(w[j], M(i, j), a[i]);
+    return w;
+}
 
 struct cxx_mpq_mat {
     using cxx_coeff_type = cxx_mpq;

@@ -571,7 +571,6 @@ polygen_JL2 (cxx_mpz const & n,
 
     ASSERT_ALWAYS (df >= 3);
 
-    cxx_mpz_poly u;
     std::vector<long> a(dg + 1);
 
     /* compute roots of the polynomial f */
@@ -632,22 +631,8 @@ polygen_JL2 (cxx_mpz const & n,
               }
             ASSERT_ALWAYS(k == 0);
 
-            /* compute the linear combination of the rows
-             * \sum_{i=0}^{i=dg} a[i] * row[i]
-             */
-            /* mpz_poly_set_zero does not clear the coefficients, which
-             * we accumulate into */
-            for(unsigned int j = 0 ; j <= dg ; j++)
-                mpz_set_ui(mpz_poly_coeff(u, j), 0);
-            for(unsigned int i = 0 ; i <= dg ; i++) {
-                for(unsigned int j = 0 ; j <= dg ; j++) {
-                    mpz_addmul_si(mpz_poly_coeff(u, j),
-                            mpz_mat_entry_const(g, i, j),
-                            a[i]);
-                }
-            }
-
-            mpz_poly_cleandeg(u, dg);
+            /* the linear combination of the rows sum a[i] * row[i] */
+            cxx_mpz_poly const u(mpz_vec_mat_mul(a, g));
 
 #if 0
             /* If u is not square-free or irreducible, skip it. However, this
