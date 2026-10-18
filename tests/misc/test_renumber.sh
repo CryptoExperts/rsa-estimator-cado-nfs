@@ -70,6 +70,21 @@ cmp ${wdir}/renumber.bin ${wdir}/renumber.ungz
 
 ${DEBUG_RENUMBER} -poly ${POLY} -renumber ${wdir}/renumber.bin -check -quiet
 
+# The binary format was first numbered 20250919, and such files must
+# still be read, and mmapped.
+"${python}" - "${wdir}/renumber.bin" "${wdir}/renumber.misdated" <<-'ENDOFPYTHON'
+	import sys
+	d = open(sys.argv[1], "rb").read()
+	h = d.index(b"\n20260919\n")
+	d = d[:h] + b"\n20250919\n" + d[h+10:]
+	open(sys.argv[2], "wb").write(d.replace(b"format 20260919\n", b"format 20250919\n", 1))
+	ENDOFPYTHON
+${DEBUG_RENUMBER} -poly ${POLY} -renumber ${wdir}/renumber.misdated -check \
+    > ${wdir}/renumber.misdated.dump
+grep -q "entries mmapped from" ${wdir}/renumber.misdated.dump
+grep -v '^#' ${wdir}/renumber.misdated.dump > ${wdir}/renumber.misdated.data
+diff ${wdir}/renumber.bin.data ${wdir}/renumber.misdated.data
+
 # The last line of the header says where the data begins. A header that
 # lies about it, or that announces an offset that does not suit the
 # entries, must be rejected rather than believed. (Finding that line
