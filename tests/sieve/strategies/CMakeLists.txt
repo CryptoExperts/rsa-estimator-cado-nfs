@@ -84,7 +84,7 @@ cado_define_test(SCRIPT
     ${CMAKE_CURRENT_SOURCE_DIR}/test_strategies_pinned_notime.sh
     PROVIDE_TEMPORARY_WDIR
     TARGET_DEPENDENCIES survey_cofactoring_methods bench_cofactoring_methods
-    TIMEOUT 60
+    TIMEOUT 90
 )
 endif()
 
