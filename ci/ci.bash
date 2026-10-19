@@ -88,6 +88,10 @@ build_step_name_build1="Building"
 
 step_build1() {
     if [ "$nix_build" ] ; then
+        if [ "$checks" ] ; then
+            echo "Doing tests while building."
+        fi
+
         (cd $source_tree;
         nix-build shell.nix ${CFLAGS+ --argstr CFLAGS "$CFLAGS"} \
                   ${CXXFLAGS+ --argstr CXXFLAGS "$CXXFLAGS"}\
@@ -98,7 +102,9 @@ step_build1() {
                   ${BWC_GF2_MATMUL_BACKENDS+ --argstr BWC_GF2_MATMUL_BACKENDS "$BWC_GF2_MATMUL_BACKENDS"}\
                   ${BWC_GFP_ARITHMETIC_BACKENDS+ --argstr BWC_GFP_ARITHMETIC_BACKENDS "$BWC_GFP_ARITHMETIC_BACKENDS"}\
                   ${BWC_GFP_MATMUL_BACKENDS+ --argstr BWC_GFP_MATMUL_BACKENDS "$BWC_GFP_MATMUL_BACKENDS"}\
-                  ${BWC_EXTRA_BACKENDS+ --argstr BWC_EXTRA_BACKENDS "$BWC_EXTRA_BACKENDS"})
+                  ${BWC_EXTRA_BACKENDS+ --argstr BWC_EXTRA_BACKENDS "$BWC_EXTRA_BACKENDS"}\
+                  ${checks:+ --arg doCheck true}
+        )
         return
     fi
 

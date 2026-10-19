@@ -92,6 +92,7 @@ case "$JOB_NAME" in
         debian_packages="$debian_packages nix-setup-systemd"
         nix_install=1
         export nix_build=1
+        export build_system=nix-build
         ;;
 esac
 
