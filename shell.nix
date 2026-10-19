@@ -1,4 +1,6 @@
 { pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/7993f34ee47e28a3d607a525aadc6c94b73be728.tar.gz") {},
+  doCheck ? false,
+
   CFLAGS ? null,
   CXXFLAGS ? null,
   MPI ? null,
@@ -21,4 +23,6 @@ pkgs.callPackage ./internal.nix {
   BWC_GFP_ARITHMETIC_BACKENDS = BWC_GFP_ARITHMETIC_BACKENDS;
   BWC_GFP_MATMUL_BACKENDS = BWC_GFP_MATMUL_BACKENDS;
   BWC_EXTRA_BACKENDS = BWC_EXTRA_BACKENDS;
+
+  doCheck = doCheck;
 }

@@ -1,10 +1,13 @@
-{ stdenv,
-  coreutils,
+{ lib,
+  makeWrapper,
+  stdenv,
+  stdenvNoCC,
   useNixCC ? !stdenv.hostPlatform.isDarwin,
   cc ? stdenv.cc,
   llvmPackages,
-  stdenvNoCC,
-  lib,
+  doCheck ? false,
+
+  coreutils,
   cmake, hostname,
   perl,
   python3,
@@ -12,8 +15,6 @@
   git,
   hwloc, fmt, gmp, mpfr, libmpc, ecm,
   openssh, rsync, gzip,
-
-  makeWrapper,
 
   CFLAGS ? null,
   CXXFLAGS ? null,
@@ -56,10 +57,17 @@ stdenvNoCC.mkDerivation {
   BWC_GFP_MATMUL_BACKENDS = BWC_GFP_MATMUL_BACKENDS;
   BWC_EXTRA_BACKENDS = BWC_EXTRA_BACKENDS;
 
-  preConfigure= ''
+  preConfigure = ''
     patchShebangs --build ./scripts/list_modified_files.sh
   '';
 
+  preCheck = ''
+    cmake --build . --target all_test_dependencies
+    patchShebangs --host .. # The host and build machines have the same arch
+    export HWLOC_XMLFILE=/build/source/tests/fake_hwloc_topology.xml
+  '';
+
+  doCheck=doCheck;
 
   postInstall = ''
     wrapProgram $out/bin/cado-nfs.py \
@@ -71,9 +79,6 @@ stdenvNoCC.mkDerivation {
     patchShebangs --host $out/lib
   ''; # We need to patchShebangs in lib too, because we install scripts there.
 
-  # Some tests require a sysfs to work correctly, however it is not available
-  # in the sandbox. Testing can still work inside a nix-shell.
-  doCheck=false;
 
   buildInputs = [
     hwloc fmt gmp mpfr libmpc ecm perl
