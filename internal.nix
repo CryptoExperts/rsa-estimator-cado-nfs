@@ -64,7 +64,7 @@ stdenvNoCC.mkDerivation {
   preCheck = ''
     cmake --build . --target all_test_dependencies
     patchShebangs --host .. # The host and build machines have the same arch
-    export HWLOC_XMLFILE=/build/source/tests/fake_hwloc_topology.xml
+    export HWLOC_XMLFILE=/build/source/ci/placeholder-machine-for-tests.xml
   '';
 
   doCheck=doCheck;
