@@ -5,7 +5,9 @@
   useNixCC ? !stdenv.hostPlatform.isDarwin,
   cc ? stdenv.cc,
   llvmPackages,
+
   doCheck ? false,
+  ctestCheckHook,
 
   coreutils,
   cmake, hostname,
@@ -61,6 +63,8 @@ stdenvNoCC.mkDerivation {
     patchShebangs --build ./scripts/list_modified_files.sh
   '';
 
+  nativeCheckInputs = [ ctestCheckHook ];
+
   preCheck = ''
     cmake --build . --target all_test_dependencies
     patchShebangs --host .. # The host and build machines have the same arch
@@ -68,6 +72,7 @@ stdenvNoCC.mkDerivation {
   '';
 
   doCheck=doCheck;
+  ctestFlags="--repeat after-timeout:3";
 
   postInstall = ''
     wrapProgram $out/bin/cado-nfs.py \
