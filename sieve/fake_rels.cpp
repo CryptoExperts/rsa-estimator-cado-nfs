@@ -7,11 +7,11 @@
 #include <cstdint>
 
 #include <algorithm>
-#include <functional>
 #include <iosfwd>
 #include <iostream>
 #include <iterator>
 #include <map>
+#include <mutex>
 #include <set>
 #include <sstream>
 #include <string>
@@ -66,6 +66,12 @@ static int verbose = 0; /* verbosity level */
  * option of las must be used for the sampling.
  *
  */
+
+// A global mutex for I/O
+static std::mutex io_mutex;
+
+// A global variable for the number of relations printed
+static unsigned long rels_printed = 0;
 
 // Structure that contains indices (in the sense of renumber.[ch]) for
 // one side, with the possibility to get a randomized ideal on the same
@@ -292,7 +298,7 @@ read_sample_file(int sqside, const char *filename, renumber_t & ren_tab)
 }
 
 static unsigned long print_fake_rel_manyq(
-        FILE * os,
+        std::ostream& os,
         std::vector<index_t>::const_iterator qbegin,
         std::vector<index_t>::const_iterator qend,
         int nq,
@@ -360,10 +366,8 @@ static unsigned long print_fake_rel_manyq(
             nrels_thread++;
             // rels_printed++;
         }
-        std::string const output = oss.str();
-        if (std::fwrite(output.data(), 1, output.size(), os) != output.size()) {
-            throw cado::error("Could not write fake relations to a temporary file");
-        }
+        std::lock_guard<std::mutex> const dummy(io_mutex);
+        os << oss.str();
     }
     return nrels_thread;
 }
@@ -444,8 +448,7 @@ static void worker(int tnum, int nt,
         // std::vector<std::pair<special_q, std::vector<model_relation>>> const & sample,
         std::pair<std::vector<size_t>, std::vector<model_relation>> const & sample,
         std::vector<std::vector<index_t>> const & qs,
-        double shrink_factor, int dl, unsigned long seed,
-        FILE * output, unsigned long & rels_output)
+        double shrink_factor, int dl, unsigned long seed)
 {
     gmp_randstate_t buf;
     gmp_randinit_default(buf);
@@ -456,7 +459,7 @@ static void worker(int tnum, int nt,
         auto it0 = qs[n].begin() + n * ((tnum * qs[n].size() / n) / nt);
         auto it1 = qs[n].begin() + n * (((tnum + 1) * qs[n].size() / n) / nt);
         ret += print_fake_rel_manyq(
-                output,
+                std::cout,
                 it0, it1,
                 n,
                 sample,
@@ -465,25 +468,8 @@ static void worker(int tnum, int nt,
                 buf);
     }
     gmp_randclear(buf);
-    rels_output = ret;
-}
-
-static void copy_temporary_output(FILE * input)
-{
-    if (std::fflush(input) != 0) {
-        throw cado::error("Could not flush temporary fake relations");
-    }
-    std::rewind(input);
-    char buffer[1024 * 1024];
-    size_t count;
-    while ((count = std::fread(buffer, 1, sizeof(buffer), input)) != 0) {
-        if (std::fwrite(buffer, 1, count, stdout) != count) {
-            throw cado::error("Could not write fake relations to stdout");
-        }
-    }
-    if (std::ferror(input)) {
-        throw cado::error("Could not read temporary fake relations");
-    }
+    std::lock_guard<std::mutex> const dummy(io_mutex);
+    rels_printed += ret;
 }
 
 static void declare_usage(cxx_param_list & pl)
@@ -671,36 +657,17 @@ static int main_(int argc, char const * argv[])
 
 
     std::vector<std::thread> threads;
-    std::vector<FILE *> temporary_outputs(mt);
-    std::vector<unsigned long> rels_per_thread(mt);
 
     double t0 = seconds ();
     double wct_t0 = wct_seconds ();
 
     threads.reserve(mt);
-    for(int i = 0 ; i < mt ; i++) {
-        temporary_outputs[i] = std::tmpfile();
-        if (temporary_outputs[i] == nullptr) {
-            throw cado::error("Could not create a temporary fake relations file");
-        }
+    for(int i = 0 ; i < mt ; i++)
         threads.emplace_back(worker, i, mt, 
                 Ind, sample, qs,
-                shrink_factor, dl, seed,
-                temporary_outputs[i], std::ref(rels_per_thread[i]));
-    }
+                shrink_factor, dl, seed);
     for(auto & t : threads)
         t.join();
-
-    std::cout.flush();
-    unsigned long rels_printed = 0;
-    for(size_t i = 0; i < temporary_outputs.size(); ++i) {
-        copy_temporary_output(temporary_outputs[i]);
-        std::fclose(temporary_outputs[i]);
-        rels_printed += rels_per_thread[i];
-    }
-    if (std::fflush(stdout) != 0) {
-        throw cado::error("Could not flush fake relations");
-    }
 
 
     t0 = seconds () - t0;
