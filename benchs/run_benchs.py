@@ -94,7 +94,8 @@ if __name__ == "__main__":
                 for row in torun:
                     if (runlist is not None) and row["Name"] not in runlist:
                         continue
-                    print("Running benchmark", row["Name"], "...", file=sys.stderr)
+                    print("Running benchmark", row["Name"], "...", \
+                            file=sys.stderr, flush=True)
 
                     try:
                         res = run_test(row)
