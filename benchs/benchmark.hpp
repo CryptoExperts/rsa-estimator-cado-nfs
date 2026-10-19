@@ -3,19 +3,11 @@
 
 #include <variant>
 #include <gmp.h>
-#include "utils/gmp_aux.h"
+#include "gmp_aux.h"
 
-#if defined(__has_include)
+#include "bench_params.hpp"
 
-#if __has_include("utils/params.hpp")
-#include "utils/params.hpp"
-#else
-#include "utils/params.h"
-#endif
-
-#else
-#include "utils/params.h" // We're not using C++20, so we must be old
-#endif
+namespace cado::bench {
 
 struct bench_stats {
     // These statistics are kept over the samples, each containing atom runs
@@ -66,4 +58,5 @@ private:
     unsigned int iters;
 };
 
+}
 #endif

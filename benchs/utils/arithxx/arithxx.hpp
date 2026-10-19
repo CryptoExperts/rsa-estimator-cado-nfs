@@ -1,13 +1,13 @@
 #ifndef CADO_BENCH_ARITHXX
 #define CADO_BENCH_ARITHXX
 
-
 #include "benchmark.hpp"
 #include "arithxx/mod_mpz_new.hpp"
 #include "arithxx/modredc126.hpp"
 #include "arithxx/modredc64.hpp"
 #include "arithxx/modredc96.hpp"
-#include "gmpxx.h"
+
+namespace cado::bench {
 
 struct bench_arithxx_params {
     static void configure(cxx_param_list& pl) {
@@ -43,7 +43,7 @@ struct bench_arithxx : public benchmark {
 
     using Modulus = typename layer::Modulus;
     using Residue = typename layer::Residue;
-    using Integer = typename layer::Integer; 
+    using Integer = typename layer::Integer;
 
     bench_arithxx(cxx_param_list& pl)
     : benchmark(pl), pms(pl), w(make_scratch(0)) {}
@@ -73,6 +73,7 @@ private:
     scratch make_scratch(unsigned int iters);
 };
 
+}
 // Do dispatch in get_bench !!
 
 #endif

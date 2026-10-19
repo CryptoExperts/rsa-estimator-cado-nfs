@@ -1,5 +1,7 @@
 #include "benchmark.hpp"
 
+namespace cado::bench {
+
 void bench_result::accumulate(double sample) {
     samples.push_back(sample);
 }
@@ -137,4 +139,6 @@ std::ostream& operator<<(std::ostream& o, bench_stats b) {
              << "\tmin=" << b.min
              << "\tmax=" << b.max
              << "\truns=" << b.nruns << "x" << b.atom << ")\n";
+}
+
 }

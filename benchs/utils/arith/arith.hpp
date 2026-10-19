@@ -3,6 +3,8 @@
 
 #include "benchmark.hpp"
 
+namespace cado::bench {
+
 struct bench_arith_params {
     static void configure(cxx_param_list& pl) {
         decltype(bench)::configure(pl);
@@ -46,4 +48,5 @@ std::unique_ptr<benchmark> get_bench_arith_15ul(cxx_param_list& pl);
 std::unique_ptr<benchmark> get_bench_arith_2ul2(cxx_param_list& pl);
 std::unique_ptr<benchmark> get_bench_arith_mpz(cxx_param_list& pl);
 
+}
 #endif
