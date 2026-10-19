@@ -16,6 +16,8 @@
 
 #include "benchmark.hpp"
 
+namespace cado::bench {
+
 struct lognorm_tester : public benchmark {
     parameter_with_default<std::string,
         "bench",
@@ -126,4 +128,6 @@ void configure(cxx_param_list& pl) {
 
 std::unique_ptr<benchmark> get_bench(cxx_param_list& pl) {
     return std::make_unique<lognorm_tester>(pl);
+}
+
 }

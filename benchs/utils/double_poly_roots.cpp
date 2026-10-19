@@ -17,6 +17,8 @@
 
 #include "benchmark.hpp"
 
+namespace cado::bench {
+
 struct double_poly_roots_tester : public benchmark {
     parameter_with_default<std::string,
         "bench",
@@ -142,3 +144,4 @@ void configure(cxx_param_list& pl) {
     double_poly_roots_tester::configure(pl);
 }
 
+}

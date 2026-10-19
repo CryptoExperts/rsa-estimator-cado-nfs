@@ -21,6 +21,8 @@
 
 // scan-headers: skip
 
+namespace cado::bench {
+
 static
 cxx_mpz find_probable_prime(unsigned int nbits, gmp_randstate_t r) {
     cxx_mpz M;
@@ -222,4 +224,6 @@ std::string MOD_APPEND_TYPE(bench_arith)::get_name() {
 #ifdef BENCH_ARITH_MPZ
     return pms.bench() + "(modredc_mpz)";
 #endif
+}
+
 }

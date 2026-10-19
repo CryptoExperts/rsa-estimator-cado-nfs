@@ -1,6 +1,8 @@
 #include "arithxx.hpp"
 #include <random>
 
+namespace cado::bench {
+
 static
 cxx_mpz find_probable_prime(unsigned int nbits, cxx_gmp_randstate& r) {
     cxx_mpz M;
@@ -153,4 +155,6 @@ std::unique_ptr<benchmark> get_bench(cxx_param_list& pl) {
     }
 
     return std::make_unique<bench_arithxx<arithxx_mod_mpz_new>>(pl);
+}
+
 }

@@ -2,6 +2,9 @@
 #include "arith/modredc_15ul.h"
 #include "arith/modredc_2ul2.h"
 #include "arith/modredc_ul.h"
+
+namespace cado::bench {
+
 std::unique_ptr<benchmark> get_bench(cxx_param_list& pl) {
     bench_arith_params pms(pl);
 
@@ -20,3 +23,4 @@ std::unique_ptr<benchmark> get_bench(cxx_param_list& pl) {
 
 void configure(cxx_param_list& pl) {bench_arith_params::configure(pl);}
 
+}

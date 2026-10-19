@@ -6,8 +6,11 @@
     External benchmarks should define this:
 */
 
+namespace cado::bench {
+
 extern void configure(cxx_param_list& pl);
-extern std::unique_ptr<benchmark> get_bench(cxx_param_list& pl);
+extern std::unique_ptr<benchmark>
+get_bench(cxx_param_list& pl);
 
 int main_(int argc, const char** argv) {
 	cxx_param_list pl;
@@ -28,10 +31,12 @@ int main_(int argc, const char** argv) {
 	return 0;
 }
 
+}
+
 int main(int argc, const char** argv) {
     // We avoid using cado_main.hpp, which is relatively recent.
     try {
-	    return main_(argc, argv);
+	    return cado::bench::main_(argc, argv);
     } catch (std::exception& e) {
         fflush(stdout);
         std::cout.flush();

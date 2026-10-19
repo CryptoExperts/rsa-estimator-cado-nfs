@@ -2,8 +2,9 @@ add_custom_target(benchmarks)
 
 add_library(bench_harness
     harness.cpp
-    benchmark.cpp)
-target_link_libraries(bench_harness PRIVATE utils)
+    benchmark.cpp
+    bench_params.cpp)
+target_link_libraries(bench_harness)
 
 function(add_bench_executable)
     add_executable(${ARGV})
