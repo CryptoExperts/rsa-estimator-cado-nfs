@@ -213,7 +213,7 @@ check_environment() {
     if [ "$valgrind" ] ; then
         prepare_valgrind_environment
     fi
-    
+
 }
 
 # Third-party or generated code that has no business showing up in our
@@ -504,6 +504,11 @@ postprocess_valgrind() {
 }
 
 step_check() {
+    # When using nix-build, checks are done as part of the build.
+    if [ "$nix_build" ]; then
+        return 0
+    fi
+
     # --no-compress-output is perhaps better for test uploading, as ctest
     # likes to store as zlib but headerless, which is a bit of a pain
     #
