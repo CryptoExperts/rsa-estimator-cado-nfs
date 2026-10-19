@@ -415,6 +415,43 @@ static void more_tests(unsigned long seed)
 
 
 // coverity[root_function]
+/* mpz_vec_mat_mul against mpz_mat_mul with a one-row matrix, and the
+ * polynomial made from the result */
+static void vec_mul_test(unsigned long seed)
+{
+    cxx_gmp_randstate state;
+    if (seed)
+        gmp_randseed_ui(state, seed);
+    for (int t = 0 ; t < 20 ; t++) {
+        unsigned int const m = gmp_urandomm_ui(state, 6) + 1;
+        unsigned int const n = gmp_urandomm_ui(state, 6) + 1;
+        cxx_mpz_mat M(m, n);
+        mpz_mat_urandomm(M, state, cxx_mpz(1000003));
+        std::vector<long> a(m);
+        std::vector<cxx_mpz> az(m);
+        cxx_mpz_mat A(1, m);
+        for (unsigned int i = 0 ; i < m ; i++) {
+            a[i] = (long) gmp_urandomm_ui(state, 21) - 10;
+            az[i] = a[i];
+            mpz_set_si(A(0, i), a[i]);
+        }
+        cxx_mpz_mat AM;
+        mpz_mat_mul(AM, A, M);
+        auto const w = mpz_vec_mat_mul(a, M);
+        ASSERT_ALWAYS(w == mpz_vec_mat_mul(az, M));
+        ASSERT_ALWAYS(w.size() == n);
+        for (unsigned int j = 0 ; j < n ; j++)
+            ASSERT_ALWAYS(mpz_cmp(w[j], AM(0, j)) == 0);
+        cxx_mpz_poly const P(w);
+        int d = (int) n - 1;
+        for ( ; d >= 0 && mpz_sgn(w[d]) == 0 ; d--) ;
+        ASSERT_ALWAYS(P.degree() == d);
+    }
+    /* leading zeros are not part of the polynomial */
+    cxx_mpz_poly const P(std::vector<cxx_mpz> { 3, 2, 0, 0 });
+    ASSERT_ALWAYS(P.degree() == 1);
+}
+
 int main(int argc, char const * argv[])
 {
     unsigned int seed = 0;
@@ -427,4 +464,6 @@ int main(int argc, char const * argv[])
     hnf_timing_test(seed, false);
 
     more_tests(seed);
+
+    vec_mul_test(seed);
 }
