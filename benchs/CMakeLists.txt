@@ -15,9 +15,7 @@ include_directories(.)
 
 add_subdirectory(polyselect)
 add_subdirectory(utils)
+add_subdirectory(rsa240)
 
 
-add_custom_command(TARGET benchmarks POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-    ${CMAKE_CURRENT_SOURCE_DIR}/benchlist.csv
-    $<TARGET_FILE_DIR:bench_harness>)
+configure_file(benchlist.csv benchlist.csv ESCAPE_QUOTES @ONLY)
