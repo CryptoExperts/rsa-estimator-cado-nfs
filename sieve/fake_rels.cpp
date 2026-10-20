@@ -362,6 +362,19 @@ static unsigned long print_fake_rel_manyq(
             rel.sort();
             rel.compress(dl);
 
+            /* Shrinking can map indices from distinct sides to the same
+             * column. Indexed relation readers collate those entries, so
+             * combine both sides and reduce them modulo 2 before writing.
+             */
+            if (shrink_factor > 1 && !dl) {
+                auto & indices = rel.sides[0];
+                indices.insert(
+                        indices.end(), rel.sides[1].begin(), rel.sides[1].end());
+                rel.sides[1].clear();
+                rel.sort();
+                rel.compress(false);
+            }
+
             oss << rel << "\n";
             nrels_thread++;
             // rels_printed++;
