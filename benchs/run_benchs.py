@@ -17,15 +17,21 @@ class exec_environment:
 @dataclass
 class datapoint:
     name: str
-    running_time: float
+    value: float
+    value_type: str
     env: exec_environment
 
 def do_embedded_test(row):
     env_str = "" if ("Environment" not in row) else "env " + row["Environment"]
     t = subprocess.run(env_str + row["Command line"],\
         shell=True, capture_output=True, check=True)
-    ls = t.stdout.split(b'\t')
-    return float(ls[1].decode())
+    lines = t.stdout.decode().splitlines()
+    results = []
+    for l in lines:
+        if l.endswith( ("TIME_s", "MEMORY_kB") ):
+            fields = l.split('\t')
+            results.append( ( float(fields[1]), fields[-1]) )
+    return results
 
 def do_external_test(row):
     env_str = "" if ("Environment" not in row) else "env " + row["Environment"]
@@ -33,7 +39,7 @@ def do_external_test(row):
     t = subprocess.run("time --format '%e' " + env_str + row["Command line"],\
         shell=True, capture_output=True, check=True)
 
-    return float(t.stderr.decode().splitlines()[-1])
+    return [(float(t.stderr.decode().splitlines()[-1]), "TIME_s")]
 
 def get_environment(parser):
     hostname = os.uname().nodename
@@ -98,8 +104,11 @@ if __name__ == "__main__":
 
                     try:
                         res = run_test(row)
-                        report_datapoint(
-                            datapoint(row["Name"], res, exec_env), ofile)
+                        print(res)
+                        for datum in res :
+                            v, vt = datum
+                            report_datapoint( \
+                                datapoint(row["Name"], v, vt, exec_env), ofile)
                         print("Ran benchmark", row["Name"], file=sys.stderr)
                     except TypeError as e:
                         print("Unhandled bench", row["Name"], "skipping", file=sys.stderr)
