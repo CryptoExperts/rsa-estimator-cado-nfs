@@ -36,10 +36,16 @@ def do_embedded_test(row):
 def do_external_test(row):
     env_str = "" if ("Environment" not in row) else "env " + row["Environment"]
 
-    t = subprocess.run("time --format '%e' " + env_str + row["Command line"],\
+    t = subprocess.run("/usr/bin/env time --format 'timeinfo %e %M' " + env_str + row["Command line"],\
         shell=True, capture_output=True, check=True)
 
-    return [(float(t.stderr.decode().splitlines()[-1]), "TIME_s")]
+    timereport = t.stderr.decode().splitlines()[-1]
+    if not timereport.startswith("timeinfo"):
+        raise RuntimeError("Unable to read timing info from external bench " + row["Name"])
+
+    records = timereport.split(' ')
+
+    return [(float(records[1]), "TIME_s"), (float(records[2]), "MEMORY_kB")]
 
 def get_environment(parser):
     hostname = os.uname().nodename
@@ -104,7 +110,6 @@ if __name__ == "__main__":
 
                     try:
                         res = run_test(row)
-                        print(res)
                         for datum in res :
                             v, vt = datum
                             report_datapoint( \
