@@ -50,8 +50,8 @@ def get_environment(parser):
 
 # For now, simple logging. But we definitely want a database
 def report_datapoint(d : datapoint, file):
-    print('@', d.env.hostname, d.env.benchcode_hash, d.env.code_hash, \
-        d.name, d.running_time, file=file)
+    print(d.env.hostname, d.env.benchcode_hash, d.env.code_hash, \
+        d.name, d.value, d.value_type, file=file, flush=True)
 
 
 def run_test(test):
@@ -80,7 +80,6 @@ if __name__ == "__main__":
     basepath = os.getcwd()
 
     runlist = args.only
-    print(runlist)
 
     with (sys.stdout if (args.output is None) else open(args.output, mode='a', buffering=1))\
     as ofile:
