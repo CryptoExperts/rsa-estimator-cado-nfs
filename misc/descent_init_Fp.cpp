@@ -31,14 +31,6 @@
 #include "params.hpp"
 #include "cado_main.hpp"
 
-static double default_B1done;
-
-/*
-ECM=...
-gcc -Wall -g -std=c99 -I${ECM}/include descent_init_Fp.c smooth_detect.c -o
-descent_init_Fp -L${ECM}/lib -lecm -lgmp -lm -lpthread
-*/
-
 static std::mutex mut_found;
 static std::condition_variable cond_found;
 static std::deque<std::pair<std::thread::id, descent_init_candidate>> winners;
@@ -322,7 +314,6 @@ full_factor(std::vector<cxx_mpz> & fac_z, cxx_mpz const & z0)
         while (!success) {
             ecm_params ecm_par;
             ecm_init(ecm_par);
-            ecm_par->B1done = default_B1done; /* issue with ECM 6.4.x */
             sig = random();
             mpz_set_ui(ecm_par->sigma, sig);
             success = ecm_factor(f, z, B1, ecm_par);

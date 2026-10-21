@@ -67,6 +67,9 @@ cado_define_test(test_Weierstrass.cpp LIBRARIES tests facul utils
 
 cado_define_test(test_facul_default.cpp LIBRARIES tests facul utils)
 
+# the STOP marker of strategy files
+cado_define_test(test_facul_stop.cpp LIBRARIES tests facul utils)
+
 cado_define_test(test_strategy_file_parser.cpp
     LIBRARIES tests facul utils
     NO_DEFAULT_RUN)
@@ -89,6 +92,21 @@ cado_define_test(test_strategy_file_parser_pipe_1
      SCRIPT bash -c "$<TARGET_FILE:test_strategy_file_parser> 2 ${CMAKE_CURRENT_SOURCE_DIR}/../F9.st | $<TARGET_FILE:test_strategy_file_parser> 2"
      TARGET_DEPENDENCIES test_strategy_file_parser)
  
+# stage2_make_plan() used to abort on bounds that the tools in
+# sieve/strategies reach from the command line. Check that it builds a plan,
+# and that the plan covers the primes it is supposed to cover.
+cado_define_test(test_stage2_plan.cpp
+    LIBRARIES facul utils)
+
+# The writing half of the strategy file format lives next to the parser;
+# this checks that what it writes is what the parser reads back.
+cado_define_test(test_strategy_file_roundtrip.cpp
+    LIBRARIES tests facul utils)
+
+# The syntax that the writer uses: fragments, slices, ranges of cells.
+cado_define_test(test_strategy_file_syntax.cpp
+    LIBRARIES tests facul utils)
+
 cado_divert_test(test_strategy_file_parser buggy
     EXPECT_FAIL
     NO_DEFAULT_RUN)

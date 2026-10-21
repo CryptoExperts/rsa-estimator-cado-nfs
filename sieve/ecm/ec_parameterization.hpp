@@ -47,16 +47,20 @@ inline int ec_parameterization_Brent_Suyama_is_valid(unsigned long const sigma)
 }
 
 inline unsigned long
-ec_parameterization_Brent_Suyama_valid_parameter_from_sequence(unsigned long const sequence_value)
+ec_parameterization_Brent_Suyama_valid_parameter_from_sequence(unsigned long const k)
 {
-    switch (sequence_value) {
-        case 0: return 11;
-        case 1: return 2;
-        case 3: return 4;
-    }
-    if (sequence_value <= 8)
-        return sequence_value + 2;
-    return sequence_value + 3;
+    /* sigma 11 is exceptional, so it comes first; then the generic
+     * values in order, skipping the singular 0, 1, 3 and 5, and skipping
+     * 11 because it has already been handed out:
+     *
+     *   k     0  1  2  3  4  5  6  7  8   9  10  11
+     *   sigma 11  2  4  6  7  8  9 10 12  13  14  15
+     */
+    if (k == 0) return 11;
+    if (k == 1) return 2;
+    if (k == 2) return 4;
+    if (k <= 7) return k + 3;   /* 6, 7, 8, 9, 10 */
+    return k + 4;               /* 12 onwards, stepping over 11 */
 }
 
 /* Return 1 if it worked, 0 if a modular inverse failed.

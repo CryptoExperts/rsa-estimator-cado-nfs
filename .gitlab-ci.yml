@@ -283,30 +283,6 @@ checks on fedora system with gcc:
     - *checks-script
   <<: *checks-junit-report
 
-# checks on centos system with gcc:
-#   <<: *common-template
-#   stage: early
-#   image: quay.io/centos/centos:stream
-#   before_script:
-#     - ci/ci/00-prepare-docker.sh
-#   script:
-#     - *checks-script
-#   <<: *checks-junit-report
- 
-# centos is dead and buried, I believe. Obviously, nothing bleeding edge
-# can be envisioned based on this, so this test will disappear if we go
-# to c++20 modules someday.
-checks on centos9 system with gcc:
-  allow_failure: true
-  <<: *common-template
-  stage: early
-  image: quay.io/centos/centos:stream9
-  before_script:
-    - ci/ci/00-prepare-docker.sh
-  script:
-    - *checks-script
-  <<: *checks-junit-report
- 
 # Despite what the description on docker hub says, silkeh/clang:latest is
 # not always the latest stable build, which is a pity.
 checks with clang:
@@ -542,6 +518,19 @@ checks on osx system:
     - *checks-script
   <<: *checks-junit-report
  
+checks on osx system with apple clang:
+  <<: *common-template
+  stage: early
+  variables:
+    CADO_NFS_NIX_FILE: shell-nocc.nix
+  tags:
+    - osx
+  before_script:
+    - ci/ci/00-prepare-shell.sh
+  script:
+    - *checks-script
+  <<: *checks-junit-report
+ 
 checks on freebsd14.5 system with clang:
   <<: *common-template
   stage: thorough
@@ -584,7 +573,7 @@ coverity on debian12 system with gcc:
       allow_failure: false
     - if: $CI_COMMIT_MESSAGE =~ /only coverage/
       when: never
-    - if: $CI_COMMIT_BRANCH && ($CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "coverity")
+    - if: $CI_COMMIT_BRANCH && $CI_PROJECT_PATH == "cado-nfs/cado-nfs" && ($CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "coverity")
       when: always
     - when: never
   stage: early
@@ -640,7 +629,7 @@ test-containers:
   needs: [ "containers" ]
   tags:
     - docker
-  image: registry.gitlab.inria.fr/cado-nfs/cado-nfs/factoring-full
+  image: $CI_REGISTRY_IMAGE/factoring-full
   rules:
     - if: $CI_COMMIT_MESSAGE =~ /skip some ci/
       when: manual

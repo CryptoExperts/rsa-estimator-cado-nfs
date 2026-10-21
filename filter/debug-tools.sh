@@ -12,7 +12,7 @@ MATRIXCOLS="${DIRNAME}/${PREFIX}ideals" #produced by replay
 NODUPDIR="${DIRNAME}/${PREFIX}nodup"
 RELSDIR="${DIRNAME}"
 
-#should be create with print_table
+#should be created with debug_renumber (formerly print_table)
 RENUMBERTAB="${DIRNAME}/${PREFIX}table.pretty"
 
 

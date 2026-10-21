@@ -12,6 +12,7 @@
 #include <array>
 #include <iomanip>
 #include <istream>
+#include <memory>
 #include <ostream>
 #include <queue>
 #include <sstream>
@@ -269,12 +270,10 @@ void fb_entry_general::read_roots(char const * lineptr,
         error("no root for prime (power)");
 }
 
-/* Parse a factor base line.
-   Return 1 if the line could be parsed and was a "short version", i.e.,
-   without explicit old and new exponent.
-   Return 2 if the line could be parsed and was a "long version".
-   Otherwise return 0. */
-void fb_entry_general::parse_line(std::string const & line,
+/* Parse a factor base line. Return false if the prime does not fit in
+   fbprime_t (it is then necessarily above the factor base bound, and the
+   line must be skipped), true otherwise. */
+bool fb_entry_general::parse_line(std::string const & line,
                                   unsigned long const linenr)
 {
     auto error = [=](const char * msg) {
@@ -285,11 +284,16 @@ void fb_entry_general::parse_line(std::string const & line,
 
 
     const char * lineptr = line.c_str();
-    q = strtoul_const(lineptr, &lineptr, 10);
-    if (q == 0)
+    /* not strtoul: unsigned long has 32 bits on some ABIs, and would
+     * saturate a prime above 2^32 to 2^32-1 */
+    unsigned long long const q_ull = strtoull_const(lineptr, &lineptr, 10);
+    if (q_ull == 0)
         error("no prime");
     else if (*lineptr != ':')
         error("no colon after prime");
+    if (q_ull > FBPRIME_MAX)
+        return false;
+    q = q_ull;
 
     invq = compute_invq(q);
     lineptr++; /* Skip colon after q */
@@ -335,6 +339,7 @@ void fb_entry_general::parse_line(std::string const & line,
     }
 
     read_roots(lineptr, nexp, oldexp, linenr);
+    return true;
 }
 
 void fb_entry_general::fprint(FILE * out) const
@@ -563,9 +568,8 @@ void fb_entry_x_roots<Nr_roots>::fprint(FILE * out) const
    and the prime (power) q. We assume that poly[0] and poly[1] are coprime.
    Non-projective roots a/b such that poly[1] * a + poly[0] * b == 0 (mod q)
    with gcd(poly[1], q) = 1 are stored as a/b mod q.
-   If do_projective != 0, also stores projective roots with gcd(q, f_1) > 1,
-   but stores the reciprocal root.
-   Returns true if the roots was projective, and false otherwise. */
+   Projective roots with gcd(q, poly[1]) > 1 are stored as the reciprocal
+   root, with the proj flag set in the returned fb_root_p1. */
 
 static fb_root_p1 fb_linear_root(cxx_mpz_poly const & poly, fbprime_t const q)
 {
@@ -1058,19 +1062,10 @@ template <typename T> struct slice_classifier {
     int operator()(T const & it) const { return fb_log(it.get_q(), scale, 0); }
 };
 #ifdef BUCKET_SIEVE_POWERS
-/* general entries include non-trivial powers. If we ever want to
- * bucket-sieve them, we must keep track of k0 and k1 */
-struct slice_classifier_general_result {
-    int l;
-    /* We need the conversion below because this is what goes in the
-     * slice's logp field */
-    operator int() const { return l; }
-    unsigned char exp, oldexp;
-    bool operator==(slice_classifier_general_result const & o) const
-    {
-        return l == o.l && exp == o.exp && oldexp == o.oldexp;
-    }
-};
+/* general entries include non-trivial powers, which are sieved with the
+ * logp of p^exp / p^oldexp. Only this logp matters for a slice: the
+ * code that uses the entries of a slice looks at the entries themselves
+ * for anything else. */
 template <> struct slice_classifier<fb_entry_general> {
     double scale;
     /*
@@ -1079,8 +1074,7 @@ template <> struct slice_classifier<fb_entry_general> {
     {
     }
     */
-    slice_classifier_general_result
-    operator()(fb_entry_general const & it) const
+    int operator()(fb_entry_general const & it) const
     {
         ASSERT_ALWAYS(it.nr_roots >= 1);
         /* make sure that all roots here have the same pair (oldexp, exp)
@@ -1089,10 +1083,7 @@ template <> struct slice_classifier<fb_entry_general> {
             ASSERT_ALWAYS(it.roots[i].exp == it.roots[0].exp);
             ASSERT_ALWAYS(it.roots[i].oldexp == it.roots[0].oldexp);
         }
-        return {
-            .l = fb_log_delta(it.p, it.roots[0].exp, it.roots[0].oldexp, scale),
-            .exp = it.roots[0].exp,
-            .oldexp = it.roots[0].oldexp };
+        return fb_log_delta(it.p, it.roots[0].exp, it.roots[0].oldexp, scale);
     }
 };
 #endif
@@ -1108,6 +1099,47 @@ struct helper_functor_subdivide_slices {
     template <typename T> void operator()(T const & x)
     {
         /* T is fb_entries_factory<n>::type for some n */
+        using FB_ENTRY_TYPE = T::container_type::value_type;
+        constexpr int n =
+            FB_ENTRY_TYPE::is_general_type ? -1 : FB_ENTRY_TYPE::fixed_nr_roots;
+        size_t const k0 = local_thresholds[part_index][1 + n];
+        size_t const k1 = local_thresholds[part_index + 1][1 + n];
+
+        ASSERT_ALWAYS(k0 <= k1);
+
+        if (k0 == k1)
+            return;
+
+        if constexpr (FB_ENTRY_TYPE::is_general_type) {
+            /* The general entries are sorted by q, but their logp is
+             * not monotonic in q: a power p^k is sieved with the logp
+             * of p, so that the logp changes almost at every entry.
+             * Since a slice has a single logp, we make the slices point
+             * to a copy of the general entries of this part, sorted by
+             * logp. */
+            auto f = slice_classifier<FB_ENTRY_TYPE>(K.scale);
+            auto by_logp = [&](FB_ENTRY_TYPE const & a,
+                               FB_ENTRY_TYPE const & b) {
+                return f(a) < f(b);
+            };
+            auto sorted = std::make_shared<T>();
+            sorted->reserve(k1 - k0);
+            for (size_t k = k0; k < k1; k++)
+                sorted->push_back(x[k]);
+            std::ranges::stable_sort(*sorted, by_logp);
+            sorted->weight_cdf.push_back(0);
+            for (auto const & e: *sorted)
+                sorted->weight_cdf.push_back(sorted->weight_cdf.back() +
+                                             e.weight());
+            dst.general_entries = sorted;
+            subdivide(*sorted, 0, sorted->size());
+        } else {
+            subdivide(x, k0, k1);
+        }
+    }
+
+    template <typename T> void subdivide(T const & x, size_t k0, size_t k1)
+    {
         using ventry_t = T::container_type;
         using FB_ENTRY_TYPE = ventry_t::value_type;
         using slice_t = fb_slice<FB_ENTRY_TYPE>;
@@ -1118,14 +1150,8 @@ struct helper_functor_subdivide_slices {
 
         constexpr int n =
             FB_ENTRY_TYPE::is_general_type ? -1 : FB_ENTRY_TYPE::fixed_nr_roots;
-        size_t const k0 = local_thresholds[part_index][1 + n];
-        size_t const k1 = local_thresholds[part_index + 1][1 + n];
-
-        ASSERT_ALWAYS(k0 <= k1);
 
         size_t const interval_width = k1 - k0;
-        if (!interval_width)
-            return;
         using it_t = ventry_t::const_iterator;
 
         /* first scan to separate by values of logp */
@@ -1288,7 +1314,7 @@ fb_factorbase::slicing::slicing(fb_factorbase const & fb,
      * That used to be done in fb_part::_count_entries
      *
      * Now this is all done in the "foreach" below, which does a lot of
-     * stuff using the helper_functor_dispatch_weight_parts structure above.
+     * stuff using the determine_stats_and_toplevel lambda.
      */
 
     verbose_fmt_print(0, 2, "# Creating new slicing on side {} for {}\n",
@@ -1396,6 +1422,12 @@ fb_factorbase::slicing::slicing(fb_factorbase const & fb,
         s += parts[i].nslices();
     }
 
+    logp_by_index.assign(s, 0);
+    for (auto & p: parts)
+        p.foreach_slice([&](auto const & sl) {
+            logp_by_index[sl.get_index()] = sl.get_logp();
+        });
+
     for (int i = 0; i <= toplevel; i++) {
         size_t const nr_primes = stats.primes[i];
         size_t const nr_roots = stats.ideals[i];
@@ -1470,7 +1502,7 @@ void fb_factorbase::make_linear()
     std::list<fb_entry_general> pool;
     size_t pool_size = 0;
 
-    for (fbprime_t next_prime = 2; next_prime <= lim;) {
+    for (uint64_t next_prime = 2; next_prime <= lim;) {
         fb_entry_general fb_cur;
         /* Handle any prime powers that are smaller than next_prime */
         if (next_pow < powers.size() && powers[next_pow].q <= next_prime) {
@@ -1481,7 +1513,7 @@ void fb_factorbase::make_linear()
             fb_cur.k = powers[next_pow].k;
             next_pow++;
         } else {
-            fb_cur.q = fb_cur.p = next_prime;
+            fb_cur.q = fb_cur.p = static_cast<fbprime_t>(next_prime);
             fb_cur.k = 1;
             next_prime = getprime_mt(pi);
         }
@@ -1625,20 +1657,11 @@ static size_t read_strip_comment(std::string & line)
     return line.size();
 }
 
-/* Read a factor base file, splitting it into pieces.
-
-   Primes and prime powers up to smalllim go into fb_small. If smalllim is 0,
-   all primes go into fb_small, and nothing is written to fb_pieces.
-
-   If smalllim is not 0, then nr_pieces separate factor bases are made for
-   primes/powers > smalllim; factor base entries from the file are written to
-   these pieces in round-robin manner.
-
-   Pointers to the allocated memory of the factor bases are written to fb_small
-   and, if smalllim > 0, to fb_pieces[0, ..., nr_pieces-1].
+/* Read a factor base file. Entries with q > lim, as well as prime powers
+   with q > powlim, are discarded.
 
    Returns 1 if everything worked, and 0 if not (i.e., if the file could not be
-   opened, or memory allocation failed)
+   opened)
 */
 
 int fb_factorbase::read(char const * const filename)
@@ -1744,11 +1767,12 @@ int fb_factorbase::read(char const * const filename)
             if (!C.nr_roots)
                 error("no roots");
         }
+        bool const fits = true;
 #else
-        C.parse_line(line, linenr);
+        bool const fits = C.parse_line(line, linenr);
 #endif
 
-        if (C.q > lim || (C.k > 1 && C.q > powlim)) {
+        if (!fits || C.q > lim || (C.k > 1 && C.q > powlim)) {
             overflow++;
             continue;
         }

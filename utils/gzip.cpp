@@ -2,11 +2,9 @@
 
 #include <cerrno>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 
 #include <string>
-#include <vector>
 #include <stdexcept>
 #include <fstream>
 #include <ios>
@@ -30,9 +28,7 @@
 
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
 static char antebuffer[PATH_MAX];       /* "directory/antebuffer" or "cat" */
-static int antebuffer_buffer_size = 24; /* default value 2^24 = 16 Mo */
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
-
 
 char const * path_basename(char const * path)
 {
@@ -48,7 +44,7 @@ char const * path_basename(char const * path)
 int is_supported_compression_format(char const * s)
 {
     for (auto const & r: cado::details::supported_compression_formats) {
-        if (r.suffix == s)
+        if (strcmp(r.suffix, s) == 0)
             return 1;
     }
     return 0;
@@ -151,104 +147,6 @@ int set_antebuffer_path(char const * executable_filename,
     fprintf(stderr, "No antebuffer configured\n");
     *antebuffer = '\0';
     return 0;
-}
-
-/* Return a list of unix commands to _read_ a set of files. Consecutive
- * files sharing the same decompression mechanism are grouped into a
- * single command line.
- *
- * antebuffer file1.gz file2.gz file3.gz | gzip -dc
- * antebuffer file4.bz2 | gzip -dc
- * antebuffer file5.gz | gzip -dc
- * antebuffer file6.gz | cat    // useless use of cat, should be fixed.
- *
- * Note that antebuffer may also not be defined. In that case, the
- * simpler command formats like "gzip -dc file1.gz file2.gz file3.gz" are
- * used.
- *
- * All strings returned are meant to be passed to popen(). The return
- * value is a malloc()-ed array of malloc()-ed strings, and the caller is
- * in charge of freeing it (with filelist_clear, for instance).
- */
-std::vector<std::string>
-prepare_grouped_command_lines(std::vector<std::string> const & list_of_files)
-{
-    std::vector<std::string> new_commands;
-
-    /* Allow a few bytes extra for popen's "/bin/sh" "-c" prefix */
-    ASSERT_ALWAYS(get_arg_max() >= 20);
-    size_t const arg_max = get_arg_max() - 20;
-
-    for (auto it = list_of_files.begin(); it != list_of_files.end();) {
-        std::string cmd_prefix, cmd_postfix;
-        const struct cado::details::suffix_handler * this_suffix = nullptr;
-        for (auto const & r: cado::details::supported_compression_formats) {
-            if (it->ends_with(r.suffix)) {
-                this_suffix = &r;
-                break;
-            }
-        }
-        ASSERT_ALWAYS(this_suffix);
-
-        if (*antebuffer) {
-            if (*this_suffix->pfmt_in) {
-                /* antebuffer 24 file1.gz file2.gz file3.gz | gzip -dc - */
-                cmd_prefix =
-                    fmt::format("{} {}", antebuffer, antebuffer_buffer_size);
-                cmd_postfix = fmt::format(
-                    " | {}",
-                    fmt::format(fmt::runtime(this_suffix->pfmt_in), "-"));
-            } else {
-                /* antebuffer 24 file1.txt file2.txt file3.txt */
-                /* avoid piping through cat */
-                cmd_prefix =
-                    fmt::format("{} {}", antebuffer, antebuffer_buffer_size);
-            }
-        } else {
-            if (*this_suffix->pfmt_in) {
-                /* gzip -dc file1.gz file2.gz file3.gz */
-                cmd_prefix =
-                    fmt::format(fmt::runtime(this_suffix->pfmt_in), "");
-            } else {
-                /* cat file1.txt file2.txt file3.txt */
-                /* There's potential for this to qualify as a useless use
-                 * of cat, but anyway we don't expect to meet this case
-                 * often.
-                 */
-                cmd_prefix = "cat ";
-            }
-        }
-
-        std::string cmd = cmd_prefix;
-
-        for (; it != list_of_files.end(); ++it) {
-            const struct cado::details::suffix_handler * other_suffix = nullptr;
-            for (auto const & r: cado::details::supported_compression_formats) {
-                if (it->ends_with(r.suffix)) {
-                    other_suffix = &r;
-                    break;
-                }
-            }
-            ASSERT_ALWAYS(other_suffix);
-            if (other_suffix != this_suffix)
-                break;
-
-            cmd += " ";
-            cmd += *it;
-
-            if (cmd.size() + cmd_postfix.size() > arg_max)
-                break;
-        }
-
-        /* Now all file names referenced by pointers in the interval
-         * [grouphead..grouptail[ have the same suffix.
-         */
-
-        cmd += cmd_postfix;
-
-        new_commands.push_back(cmd);
-    }
-    return new_commands;
 }
 
 FILE * fopen_maybe_compressed2(char const * orig_name, char const * mode,

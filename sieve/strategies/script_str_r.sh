@@ -14,7 +14,7 @@ mfb0=$4 # say 110
 ncurves=$5 # say 10
 
 #directory which store our decomposition files!
-decomp=$6 # say '/localdisk/trichard/results/decomp_cofactor/decomp_tmp/'
+decomp=$6 # directory holding the decomp_<lim>_<r> files
 #file which contains our factoring methods (PM1, PP1, EC)!
 methods=$7 # say 'All_methods'
 #directory where the output file will be stored, because this binary
@@ -23,7 +23,7 @@ out=$8 # say 'res_precompt_st/'
 
 while [ $r0 -le $mfb0 ] ; do
 pathname_decomp=$decomp"/decomp_"$lim0"_"$r0
-$CADO_NFS/sieve/strategies/gst -gst_r -lim0 $lim0 -lpb0 $lpb0 -r0 $r0 -ncurves $ncurves -in $methods -decomp $pathname_decomp -out $out &
+$CADO_NFS/sieve/strategies/build_cofactoring_strategies -oneside -lim0 $lim0 -lpb0 $lpb0 -r0 $r0 -ncurves $ncurves -in $methods -decomp $pathname_decomp -out $out &
 let "r0 = r0 + 1"
 done
 

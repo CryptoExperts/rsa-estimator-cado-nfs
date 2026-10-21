@@ -481,10 +481,8 @@ class imaginary_quadratic_cl_structure
         Exponent E(*this);
 
         cxx_mpz_factored::valuations v;
-        prime_info pi;
-        prime_info_init(pi);
 
-        for (unsigned long p = 2; p < B; p = getprime_mt(pi)) {
+        for (auto const p: prime_range(2, B)) {
             if (E.exponent == group_order) {
                 break; /* early abort if exponent is the group order */
             }
@@ -527,7 +525,6 @@ class imaginary_quadratic_cl_structure
         }
         E.exponent.remove_unused_primes();
 
-        prime_info_clear(pi);
         return E;
     }
 
@@ -698,8 +695,8 @@ struct command_line
     static void declare_usage(cxx_param_list & pl) {
         pl.declare_usage_header("Compute the exponent of the group given "
                                     "the factorization of its order by "
-                                    "computing the order of all elements "
-                                    "corresponding to columns of the matrix\n");
+                                    "computing the order of all prime "
+                                    "forms of norm below B\n");
         pl.declare_usage("poly", "input polynomial file");
         pl.declare_usage("order", "factorization of the group order");
         pl.declare_usage("B", "bound to build the generating set "
@@ -732,7 +729,7 @@ struct command_line
     void check_inconsistencies(cxx_param_list & pl) const
     {
         if (factored_order.empty())
-            pl.fail("Error, -primes must not be empty\n");
+            pl.fail("Error, -order must not be empty\n");
         for(auto const & [ p, e ] : factored_order) {
             if (e <= 0)
                 pl.fail("Error, exponents in the factored order must be positive\n");
@@ -839,7 +836,7 @@ static int main_(int argc, char const * argv[])
         fmt::print(stderr, "Error, some p-Sylow groups were not computed "
                            "because they are larger than {}.\nThe limit can "
                            "be increased with the command-line parameter "
-                           "'-pSylow_bound' but beware that the current "
+                           "'-pSylow-bound' but beware that the current "
                            "algorithm becomes inefficient very quickly.\n",
                            cmdline.pSylow_bound);
         ret = EXIT_FAILURE;

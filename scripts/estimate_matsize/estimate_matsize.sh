@@ -19,8 +19,24 @@
 #   sqside=0,1
 #   qmin=50000000,60000000
 #   qmax=500000000,600000000
+#
+# For parameters of record size, where building the factor bases or the
+# renumber table here would be out of the question, existing files can be
+# given instead:
+#   fb0=<file> fb1=<file>  factor bases for las (no makefb). "none" means
+#                          that las gets no -fbX option for that side.
+#   fbc=<file>             factor base cache for las (-fbc)
+#   renumber=<file>        renumber table (no freerel)
+# Other knobs: keep (purge -keep), las_sync (set it empty to run las
+# without -sync), and extra_las_params, where a -hint-table or a
+# -file-cofact may go.
+#
+# Every file that this script builds in wdir comes with a .cmd file that
+# records the command that built it; a file is reused only if that
+# command is unchanged. The last line of output summarizes the matrix
+# size, scaled back by the shrink factor.
 
-set -e
+set -eo pipefail
 
 ## default parameters: can be overriden using env variables
 ## before 7151df7fe, parameters here used to correspond to a DLP-512.
@@ -52,6 +68,12 @@ set -e
 : ${fakerels_parallel=$parallel}
 : ${sampling_method=todo}       # choose either todo or random-sampling
 : ${seed=0}
+: ${fb0=}
+: ${fb1=}
+: ${fbc=}
+: ${renumber=}
+: ${keep=3}
+: ${las_sync=-sync}
 
 # These are normally set by cmake during tests
 if ! [ -d ${CADO_NFS_BINARY_DIR:?missing} ] ; then echo "$CADO_NFS_BINARY_DIR missing" >&2 ; exit 1 ; fi
@@ -148,6 +170,7 @@ test_if_has_file() {
     eval "${var}_rebuild=\$has_file_rebuild"
     eval "${var}_command=\$has_file_command"
     eval "${var}_explain=\$has_file_explain"
+    eval "${var}_reuse=\$has_file_reuse"
     if [ "$has_file_reuse" ] ; then
         true
     else
@@ -193,47 +216,73 @@ has_file_already() {
     return 1
 }
 
+# Remember the command that built a file, so that it can be reused.
+record_cmd() {
+    filename="$1"
+    shift
+    echo "$*" > "$filename.cmd"
+}
+
 # Set maxbits if it is empty.
 : ${maxbits:=$(((A+1)/2))}
 
 ## if wdir does not contain a rootfile, build it
-rootfile0="$wdir/roots0"
-cmd=("$CADO_NFS_BINARY_DIR/sieve/makefb"
-        -poly "$polyfile"
-        -lim "$lim0"
-        -maxbits "$maxbits"
-        -side 0
-        -t "$threads"
-        -out "$rootfile0")
-if ! has_file_already $rootfile0 "${cmd[@]}" ; then
-    "${cmd[@]}"
-elif [ "$reused_compressed" ] ; then
-    rootfile0="$rootfile0.gz"
+rootfiles=()
+for side in 0 1 ; do
+    fbvar=fb$side
+    limvar=lim$side
+    if [ "${!fbvar}" = none ] ; then
+        rootfiles+=("")
+        continue
+    elif [ "${!fbvar}" ] ; then
+        rootfiles+=("${!fbvar}")
+        continue
+    fi
+    rootfile="$wdir/roots$side"
+    cmd=("$CADO_NFS_BINARY_DIR/sieve/makefb"
+            -poly "$polyfile"
+            -lim "${!limvar}"
+            -maxbits "$maxbits"
+            -side $side
+            -t "$threads"
+            -out "$rootfile")
+    if ! has_file_already $rootfile "${cmd[@]}" ; then
+        "${cmd[@]}"
+        record_cmd "$rootfile" "${cmd[@]}"
+    elif [ "$reused_compressed" ] ; then
+        rootfile="$rootfile.gz"
+    fi
+    rootfiles+=("$rootfile")
+done
+fb_las=()
+for side in 0 1 ; do
+    if [ "${rootfiles[$side]}" ] ; then
+        fb_las+=(-fb$side "${rootfiles[$side]}")
+    fi
+done
+if [ "$fbc" ] ; then
+    fb_las+=(-fbc "$fbc")
 fi
 
-rootfile1="$wdir/roots1"
-cmd=("$CADO_NFS_BINARY_DIR/sieve/makefb"
-        -poly "$polyfile"
-        -lim "$lim1"
-        -maxbits "$maxbits"
-        -side 1
-        -t "$threads"
-        -out "$rootfile1")
-if ! has_file_already $rootfile1 "${cmd[@]}" ; then
-    "${cmd[@]}"
-elif [ "$reused_compressed" ] ; then
-    rootfile1="$rootfile1.gz"
+dl_flag=()
+if [ "$dlp" == "true" ] ; then
+    dl_flag=(-dl)
 fi
 
 ## if wdir does not contain a renumber table, build it
-renumberfile=$wdir/renumber
-cmd=("$CADO_NFS_BINARY_DIR/sieve/freerel" -poly "$polyfile" -renumber
-    "$renumberfile" -pmax 1 -lpb0 "$lpb0" -lpb1 "$lpb1" -t
-    "$threads")
-if ! has_file_already $renumberfile "${cmd[@]}" ; then
-    "${cmd[@]}"
-elif [ "$reused_compressed" ] ; then
-    renumberfile="$renumberfile.gz"
+if [ "$renumber" ] ; then
+    renumberfile="$renumber"
+else
+    renumberfile=$wdir/renumber
+    cmd=("$CADO_NFS_BINARY_DIR/sieve/freerel" -poly "$polyfile" -renumber
+        "$renumberfile" -pmax 1 -lpb0 "$lpb0" -lpb1 "$lpb1" "${dl_flag[@]}"
+        -t "$threads")
+    if ! has_file_already $renumberfile "${cmd[@]}" ; then
+        "${cmd[@]}"
+        record_cmd "$renumberfile" "${cmd[@]}"
+    elif [ "$reused_compressed" ] ; then
+        renumberfile="$renumberfile.gz"
+    fi
 fi
 
 ## deal with composite special-q's
@@ -270,6 +319,16 @@ for i in `seq 0 $((nsides-1))`; do
     echo "  Side $side: qmin=${qmin[$i]} qmax=$qm"
 done
 
+## Background jobs: wait for the oldest one, and stop if it failed.
+processes=()
+wait_first() {
+    if ! wait "${processes[0]}" ; then
+        echo "Error: a background job failed, see above" >&2
+        exit 1
+    fi
+    processes=("${processes[@]:1}")
+}
+
 ## Sampling / faking on each side
 fakefiles=()
 if [ $nsides == 1 ] ; then
@@ -288,24 +347,24 @@ for i in `seq 0 $((nsides-1))`; do
     side=${sqside[$i]}
     echo "******************************************************"
     echo "Dealing with side $side (creating samples with las)..."
-    qmax=${qmax[$i]}
-    qmin=${qmin[$i]}
-    qrange=$(((qmax-qmin)/NCHUNKS))
+    side_qmax=${qmax[$i]}
+    side_qmin=${qmin[$i]}
+    qrange=$(((side_qmax-side_qmin)/NCHUNKS))
 
     ## sample with real sieving and build fake rels
     processes=()
     for i in `seq 1 $NCHUNKS`; do
         (
-            q0=$((qmin + (i-1)*qrange))
-            q1=$((qmin + i*qrange))
+            q0=$((side_qmin + (i-1)*qrange))
+            q1=$((side_qmin + i*qrange))
             echo "Sampling in qrange=[$q0,$q1] ; sampling method: $sampling_method"
             samplebase=$wdir/sample.side${side}.${q0}-${q1}
 
             cmd0=($CADO_NFS_BINARY_DIR/sieve/las -A $A -poly $polyfile -q0 $q0 -q1 $q1 
               -lim0 $lim0 -lim1 $lim1 -lpb0 $lpb0 -lpb1 $lpb1 -sqside $side 
-              -mfb0 $mfb0 -mfb1 $mfb1 $compsq_las 
-              -fb0 $rootfile0 -fb1 $rootfile1
-              -t $las_threads -sync -v -dup -dup-qmin $dupqmin
+              -mfb0 $mfb0 -mfb1 $mfb1 $compsq_las
+              "${fb_las[@]}"
+              -t $las_threads $las_sync -v -dup -dup-qmin $dupqmin
                           $extra_las_params)
 
             case "$sampling_method" in
@@ -320,6 +379,7 @@ for i in `seq 0 $((nsides-1))`; do
                         echo "Preparing complete list of special-q in $completelist"
                         echo "${generate[@]}"
                         "${generate[@]}" | grep '^[0-9]' > "$completelist"
+                        record_cmd "$completelist" "${generate[@]}"
                     fi
                     random_gen=($CADO_NFS_SOURCE_DIR/tests/linalg/bwc/perlrandom.pl 0 $seed)
                     # busybox (at least on alpine linux) provides shuf
@@ -334,7 +394,12 @@ for i in `seq 0 $((nsides-1))`; do
                         # really a last resort.
                         fshuf() { cat "$@" | rev | sort | rev ; }
                     fi
-                    fshuf $completelist | head -n $NBSAMPLE > $todolist
+                    # not a pipe into head: with pipefail, the SIGPIPE
+                    # that the shuffle gets when head is done would count
+                    # as a failure
+                    fshuf $completelist > $todolist.shuffled
+                    head -n $NBSAMPLE $todolist.shuffled > $todolist
+                    rm -f $todolist.shuffled
                     cmd=("${cmd0[@]}" -todo $todolist )
                     ;;
                 *)
@@ -349,55 +414,55 @@ for i in `seq 0 $((nsides-1))`; do
             file=$samplebase
             if ! has_file_already $file "${cmd[@]}" ; then
                 "${cmd[@]}" > $file
+                record_cmd "$file" "${cmd[@]}"
             fi
         ) &
-        if [ $las_parallel = true ] ; then continue ; fi
         processes+=($!)
         bound=$las_parallel
         if [ $las_parallel = false ] ; then bound=1 ; fi
-        if [ $i -ge $bound ] ; then
-            wait "${processes[0]}"
-            set -- "${processes[@]}"
-            shift
-            processes=("$@")
+        if [ $las_parallel != true ] && [ ${#processes[@]} -ge $bound ] ; then
+            wait_first
         fi
     done
-    wait
+    while [ ${#processes[@]} -gt 0 ] ; do wait_first ; done
 done
 
 for i in `seq 0 $((nsides-1))`; do
     side=${sqside[$i]}
-    qmax=${qmax[$i]}
-    qmin=${qmin[$i]}
-    qrange=$(((qmax-qmin)/NCHUNKS))
+    side_qmax=${qmax[$i]}
+    side_qmin=${qmin[$i]}
+    qrange=$(((side_qmax-side_qmin)/NCHUNKS))
     echo "****************************************************"
     echo "Dealing with side $side (creating fake relations)..."
     for i in `seq 1 $NCHUNKS`; do
         (
-            q0=$((qmin + (i-1)*qrange))
-            q1=$((qmin + i*qrange))
+            q0=$((side_qmin + (i-1)*qrange))
+            q1=$((side_qmin + i*qrange))
             samplebase=$wdir/sample.side${side}.${q0}-${q1}
             echo "  Building fake relations in qrange=[$q0,$q1]"
             cmd=($CADO_NFS_BINARY_DIR/sieve/fake_rels -poly $polyfile -lpb0 $lpb0 -lpb1 $lpb1
               -q0 $q0 -q1 $q1 -sqside $side $compsq_fake
               -sample $samplebase
               -shrink-factor $shrink_factor
+              "${dl_flag[@]}"
               -t $fakerels_threads
               -renumber $renumberfile)
             echo "${cmd[@]}"
             file=$wdir/fakerels.side${side}.${q0}-${q1}
             if ! has_file_already $file "${cmd[@]}" ; then
                 "${cmd[@]}" > $file
+                record_cmd "$file" "${cmd[@]}"
             fi
         ) &
+        processes+=($!)
         if [ $fakerels_parallel == "false" ] ; then
-            wait
+            wait_first
         fi
     done
-    wait
+    while [ ${#processes[@]} -gt 0 ] ; do wait_first ; done
     for i in `seq 1 $NCHUNKS`; do
-        q0=$((qmin + (i-1)*qrange))
-        q1=$((qmin + i*qrange))
+        q0=$((side_qmin + (i-1)*qrange))
+        q1=$((side_qmin + i*qrange))
         fakefiles+=("$wdir/fakerels.side${side}.${q0}-${q1}")
     done
 done
@@ -406,12 +471,13 @@ echo "We have $nrels fake relations"
 
 ## Filtering
 # purge
-cmd=($CADO_NFS_BINARY_DIR/filter/purge -out $wdir/purged.gz -nrels $nrels -keep 3
+cmd=($CADO_NFS_BINARY_DIR/filter/purge -out $wdir/purged.gz -keep $keep
     -t $threads
     ${fakefiles[@]})
 file=$wdir/purged.gz
 if ! has_file_already $file "${cmd[@]}" ; then
     "${cmd[@]}" 2>&1 | tee $wdir/purge.log
+    record_cmd "$file" "${cmd[@]}"
 fi
 
 # Did we get a positive excess?
@@ -428,12 +494,28 @@ if [ "$dlp" == "true" ] ; then
     file=$wdir/history.gz
     if ! has_file_already $file "${cmd[@]}" ; then
         "${cmd[@]}" 2>&1 | tee $wdir/merge-dl.log
+        record_cmd "$file" "${cmd[@]}"
     fi
+    mergelog=$wdir/merge-dl.log
 else
     cmd=($CADO_NFS_BINARY_DIR/filter/merge -mat $wdir/purged.gz -out $wdir/history.gz
         -skip 32 -target_density $target_density -t $threads)
     file=$wdir/history.gz
     if ! has_file_already $file "${cmd[@]}" ; then
         "${cmd[@]}" 2>&1 | tee $wdir/merge.log
+        record_cmd "$file" "${cmd[@]}"
     fi
+    mergelog=$wdir/merge.log
+fi
+
+## Summary
+purged=$(grep -o 'nrows=[0-9]* ncols=[0-9]*' $wdir/purge.log | tail -n 1)
+final=$(grep '^Final matrix has' $mergelog | tail -n 1)
+N=$(echo "$final" | sed -n 's/.*N=\([0-9]*\).*/\1/p')
+W=$(echo "$final" | sed -n 's/.* W=\([0-9]*\).*/\1/p')
+if [ "$N" ] && [ "$W" ] ; then
+    echo "# estimate_matsize: $nrels fake relations; after purge: $purged; after merge: N=$N W=$W W/N=$((W/N)); shrink factor $shrink_factor, i.e. N=$((N*${shrink_factor%.*})) at full scale"
+else
+    echo "Error: could not find the final matrix size in $mergelog" >&2
+    exit 1
 fi

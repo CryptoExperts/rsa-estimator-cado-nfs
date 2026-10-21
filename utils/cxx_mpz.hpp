@@ -91,7 +91,7 @@ public:
     // NOLINTBEGIN(hicpp-explicit-conversions)
     operator mpz_ptr() { return x; }
     operator mpz_srcptr() const { return x; }
-    /* it is very impotant to have the conversion to bool, otherwise the
+    /* it is very important to have the conversion to bool, otherwise the
      * implicit conversion to mpz_ptr wins!
      */
     explicit operator bool() { return mpz_size(x) != 0; }
@@ -177,7 +177,7 @@ public:
     cxx_mpz sqrt() const {
         cxx_mpz s;
         mpz_sqrt(s, x);
-        return x;
+        return s;
     }
 };
 
@@ -186,9 +186,22 @@ inline bool cxx_mpz::fits<cxx_mpz>() const {
     return true;
 }
 
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void mpz_init(cxx_mpz & pl) __attribute__((error("mpz_init must not be called on a mpz reference -- it is the caller's business (via a ctor)")));
-extern void mpz_clear(cxx_mpz & pl) __attribute__((error("mpz_clear must not be called on a mpz reference -- it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+CXX_WRAPPER_POISON(cxx_mpz, mpz_init);
+CXX_WRAPPER_POISON(cxx_mpz, mpz_init2);
+CXX_WRAPPER_POISON(cxx_mpz, mpz_inits);
+CXX_WRAPPER_POISON(cxx_mpz, mpz_init_set);
+CXX_WRAPPER_POISON(cxx_mpz, mpz_init_set_ui);
+CXX_WRAPPER_POISON(cxx_mpz, mpz_init_set_si);
+CXX_WRAPPER_POISON(cxx_mpz, mpz_init_set_d);
+CXX_WRAPPER_POISON(cxx_mpz, mpz_init_set_str);
+CXX_WRAPPER_POISON(cxx_mpz, mpz_init_set_uint64);
+CXX_WRAPPER_POISON(cxx_mpz, mpz_init_set_int64);
+CXX_WRAPPER_POISON(cxx_mpz, mpz_clear);
+CXX_WRAPPER_POISON(cxx_mpz, mpz_clears);
+namespace gmp_auxx {
+CXX_WRAPPER_POISON(cxx_mpz, mpz_init_set);
+}
 #endif
 
 struct cxx_mpq{
@@ -261,9 +274,11 @@ struct cxx_mpq{
     mpq_ptr operator->() { return x; }
     mpq_srcptr operator->() const { return x; }
 };
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void mpq_init(cxx_mpq & pl) __attribute__((error("mpq_init must not be called on a mpq reference -- it is the caller's business (via a ctor)")));
-extern void mpq_clear(cxx_mpq & pl) __attribute__((error("mpq_clear must not be called on a mpq reference -- it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+CXX_WRAPPER_POISON(cxx_mpq, mpq_init);
+CXX_WRAPPER_POISON(cxx_mpq, mpq_inits);
+CXX_WRAPPER_POISON(cxx_mpq, mpq_clear);
+CXX_WRAPPER_POISON(cxx_mpq, mpq_clears);
 #endif
 
 inline std::strong_ordering operator<=>(cxx_mpz const & a, mpz_srcptr b) {

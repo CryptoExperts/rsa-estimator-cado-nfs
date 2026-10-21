@@ -183,7 +183,7 @@ auto purge_matrix::compute_connected_component(size_t i0,
             index_t const h = *q;
             weight_t const wh = column_weights[h];
             w += f(wh);
-            /* Note that this function, compute_connected_components, is
+            /* Note that this function, compute_connected_component, is
              * used both for what its name says, namely computing the
              * connected components (the following intent being to sort
              * the components), but also to compute them once again but
@@ -191,7 +191,7 @@ auto purge_matrix::compute_connected_component(size_t i0,
              *
              * In the former situation, the check sum2[h] != 0 is
              * redundant, since it's in fact guaranteed (this first
-             * "compute components" pass in readonly). Such isn't the
+             * "compute components" pass is readonly). Such isn't the
              * case in the latter case, since wh==2 can appear for
              * columns that used to be heavier before. We don't have sum2
              * data for them.
@@ -233,7 +233,7 @@ auto purge_matrix::compute_connected_component(size_t i0,
 }
 
 
-/* Delete the connected component containing the row "current_row" */
+/* Delete the connected component containing the row i0 */
 void
 purge_matrix::delete_connected_component(size_t i0,
                                 std::vector<size_t> const & sum2,
@@ -291,7 +291,7 @@ void purge_matrix::print_stats_on_cliques (FILE *out,
  * is split in chunks of size C, and thread k goes
  * through the ranges [(k+ell*n)*C, (k+1+ell*n)*C), one by one. This is
  * done so that the different threads have roughly similar work load (as
- * we start the search with rows of incresasing index, the probability of
+ * we start the search with rows of increasing index, the probability of
  * discovering a lower-indexed row in the component is of course larger).
  */
 size_t purge_matrix::clique_removal_core (

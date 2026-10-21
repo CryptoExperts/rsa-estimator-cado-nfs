@@ -1,5 +1,6 @@
 #include "cado.h" // IWYU pragma: keep
 
+#include <cmath>
 #include <cstring>
 
 #include <algorithm>
@@ -122,10 +123,7 @@ nfs_work::nfs_work(las_info & _las, int nr_workspaces, sieve_method auto tag)
     : las(_las),
     local_memory(_las.local_memory_accessor()),
     nr_workspaces(nr_workspaces),
-    sides {{
-        { las.bucket_batch_size, nr_workspaces, tag},
-        { las.bucket_batch_size, nr_workspaces, tag}
-    }}
+    sides {{ {nr_workspaces, tag}, {nr_workspaces, tag} }}
 {
     zeroinit_defaults();
     // we cannot do this because thread_data has no copy ctor (on
@@ -143,12 +141,64 @@ nfs_work::nfs_work(las_info & _las, int nr_workspaces, sieve_method auto tag)
     }
 }
 
+/* The sieve estimates the bit size of a cofactor as
+ * (S[x] - LOGNORM_GUARD_BITS) / scale. On rsa240, the actual size is
+ * within [e - 6, e + 4] of the estimate e for all but about 0.1% of the
+ * pairs that enter the cofactorization, on either side. A survivor is
+ * kept if some pair of sizes in that window is accepted by the strategy.
+ * Tighter margins drop more survivors and lose more relations: with 4
+ * and 4 the filter keeps 26% of the survivors instead of 36%, and loses
+ * 0.2% of the relations instead of 0.1%.
+ */
+static constexpr int region_margin_below = 6;
+static constexpr int region_margin_above = 4;
+
 nfs_work_cofac::nfs_work_cofac(las_info & las, nfs_work const & ws) :
     las(las),
     sc(ws.conf),
     doing(ws.doing),
     strategies(las.get_strategies(sc))
 {
+    if (sc.sides.size() != 2 || !strategies->from_file())
+        return;
+    /* In batch mode, the survivors go to the product trees, not to the
+     * strategies. And a side without a factor base (lim = 0, the batch
+     * takes it) has no meaningful size estimate. */
+    if (las.batch || las.batch_print_survivors.filename
+            || sc.sides[0].lim == 0 || sc.sides[1].lim == 0)
+        return;
+    unsigned int const m0 = sc.sides[0].mfb, m1 = sc.sides[1].mfb;
+    /* prefix sums of the accepted cells */
+    std::vector<unsigned int> P((m0 + 2) * (m1 + 2), 0);
+    auto at = [&](unsigned int i, unsigned int j) -> unsigned int & { return P[i * (m1 + 2) + j]; };
+    for (unsigned int r0 = 0; r0 <= m0; r0++)
+        for (unsigned int r1 = 0; r1 <= m1; r1++)
+            at(r0 + 1, r1 + 1) = at(r0, r1 + 1) + at(r0 + 1, r1) - at(r0, r1)
+                + strategies->accepts_sizes({r0, r1});
+    if (at(m0 + 1, m1 + 1) == (m0 + 1) * (m1 + 1))
+        return;     /* nothing is left out, no need to filter */
+    /* A cofactor is either 1 or above lim, and when it is 1 the estimate
+     * is only the accumulated rounding of the logs, which is often more
+     * than the margin. So a window that reaches down to log2(lim) must
+     * also include 1: there is nothing in between anyway. */
+    auto window_low = [&](int e, int side) {
+        int const lo = e - region_margin_below;
+        return lo <= int(log2(double(sc.sides[side].lim))) ? 0 : lo;
+    };
+    accept_estimate.assign(256 * 256, 0);
+    for (int e0 = 0; e0 < 256; e0++) {
+        int const lo0 = window_low(e0, 0);
+        int const hi0 = std::min(int(m0), e0 + region_margin_above);
+        for (int e1 = 0; e1 < 256; e1++) {
+            int const lo1 = window_low(e1, 1);
+            int const hi1 = std::min(int(m1), e1 + region_margin_above);
+            if (lo0 > hi0 || lo1 > hi1)
+                continue;
+            unsigned int const n = at(hi0 + 1, hi1 + 1) - at(lo0, hi1 + 1)
+                                 - at(hi0 + 1, lo1) + at(lo0, lo1);
+            accept_estimate[e0 * 256 + e1] = n > 0;
+        }
+    }
 }
 
 /* Prepare to work on sieving a special-q as described by _si.
@@ -198,32 +248,19 @@ nfs_work::buckets_max_full() const
     /* find the most full bucket across all buckets in the bucket array */
     double maxfull_ratio = 0;
     int maxfull_side = -1;
-    int maxfull_slot = 0;
     unsigned int maxfull_index = 0;
     size_t maxfull_updates = 0;
     size_t maxfull_room = 0;
     using BA_t = bucket_array_t<LEVEL, HINT>;
 
-    /* With bucket_batch_size > 1 the level-1 reservation arrays are
-     * multiplexed into several "slots" that are filled and processed
-     * concurrently. We must inspect the fill of *every* slot: checking
-     * only slot 0 lets an overflow in a higher slot go unnoticed, and
-     * process_bucket_region() then reads bucket data that was overrun
-     * during fill-in. For LEVEL > 1 there is only ever one slot. */
-    int const nslots = (LEVEL == 1)
-        ? int(sides[0].group.template get_all_slots<LEVEL, HINT>().size())
-        : 1;
-
     for(unsigned int side = 0 ; side < sides.size() ; side++) {
         side_data  const& wss(sides[side]);
-        for (int slot = 0 ; slot < nslots ; slot++)
-        for (auto const & BA : wss.bucket_arrays<LEVEL, HINT>(slot)) {
+        for (auto const & BA : wss.bucket_arrays<LEVEL, HINT>()) {
             unsigned int index;
             const double ratio = BA.max_full(&index);
             if (ratio > maxfull_ratio) {
                 maxfull_ratio = ratio;
                 maxfull_side = side;
-                maxfull_slot = slot;
                 maxfull_index = index;
                 maxfull_updates = BA.nb_of_updates(index);
                 maxfull_room = BA.room_allocated_for_updates(index);
@@ -233,10 +270,9 @@ nfs_work::buckets_max_full() const
     if (maxfull_ratio > 1) {
         int const side = maxfull_side;
         side_data  const& wss(sides[side]);
-        auto const & BAs = wss.bucket_arrays<LEVEL, HINT>(maxfull_slot);
+        auto const & BAs = wss.bucket_arrays<LEVEL, HINT>();
         std::ostringstream os;
-        os << "bucket " << maxfull_index << " on side " << maxfull_side
-           << " (slot " << maxfull_slot << "):";
+        os << "bucket " << maxfull_index << " on side " << maxfull_side << ":";
         size_t m = 0;
         for (auto const & BA : BAs) {
             if (BA.nb_of_updates(maxfull_index) >= m)
@@ -442,5 +478,12 @@ template void nfs_work::prepare_for_new_q<SIQS>(las_info & las0, special_q_task 
 
 void nfs_work::side_data::precomp_plattice_dense_clear()
 {
-    precomp_plattice_dense.foreach([](auto & x) { x.clear(); });
+    /* This empties the vectors but keeps their storage for the next
+     * special-q: freeing it and allocating it again, in all threads,
+     * makes the allocator grow and shrink its heaps, which takes a
+     * process-wide lock (mprotect). */
+    precomp_plattice_dense.foreach([](auto & x) {
+            for (auto & v : x)
+                v.clear();
+    });
 }

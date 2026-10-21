@@ -79,7 +79,7 @@ freerel_data_t::freerel_data_t(cxx_param_list & pl, cxx_cado_poly const & cpoly,
 {
     pl.parse("pmin", pmin);
     pl.parse("pmax", pmax);
-    /* if pmax is not equal to 0 (i.e., was not given on the command line),
+    /* if pmax is equal to 0 (i.e., was not given on the command line),
      * set pmax to the largest integer that is less than or equal to
      * two of the large prime bounds.
      */
@@ -265,7 +265,8 @@ static int main_(int argc, char const * argv[])
 
 
     /* produce an error when index_t is too small to represent all ideals */
-    if ((SIZEOF_INDEX < 8) && renumber_table.size() >> (8 * SIZEOF_INDEX)) {
+    if ((SIZEOF_INDEX < 8) &&
+            uint64_t(renumber_table.size()) >> (8 * SIZEOF_INDEX)) {
         throw cado::error("Error, please increase SIZEOF_INDEX"
                 " (see local.sh.example)");
     }

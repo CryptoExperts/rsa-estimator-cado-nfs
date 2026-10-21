@@ -16,6 +16,7 @@
 #include "bblas_level3c.hpp"
 #include "bblas_mat64.hpp"
 #include "macros.h"
+#include "misc.h"
 
 /* code for add_dotprod {{{ */
 /* Parameter L may be fixed at the template level, and used as a way to
@@ -224,6 +225,51 @@ struct addmul_tiny {
             w0 += L;
         }
 #endif
+    }
+};
+
+/* The K == L == 1 case, w[j] ^= u[j] * F with F the 64x64 matrix whose
+ * rows are v[0..63], is the inner loop of mksol with 64-bit vectors. */
+
+/* method of four Russians, 8 bits at a time */
+static void addmul_tiny_64_64_m4r(uint64_t * w, const uint64_t * u,
+        const uint64_t * v, unsigned int n)
+{
+    /* T[b][x] is x times the rows 8b..8b+7 of F */
+    uint64_t T[8][256];
+    for (unsigned int b = 0; b < 8; b++) {
+        T[b][0] = 0;
+        for (unsigned int x = 1; x < 256; x++)
+            T[b][x] = T[b][x & (x - 1)] ^ v[8 * b + cado_ctz(x)];
+    }
+    for (unsigned int j = 0; j < n; j++) {
+        uint64_t const a = u[j];
+        w[j] ^= T[0][a & 0xff]
+              ^ T[1][(a >> 8) & 0xff]
+              ^ T[2][(a >> 16) & 0xff]
+              ^ T[3][(a >> 24) & 0xff]
+              ^ T[4][(a >> 32) & 0xff]
+              ^ T[5][(a >> 40) & 0xff]
+              ^ T[6][(a >> 48) & 0xff]
+              ^ T[7][(a >> 56) & 0xff];
+    }
+}
+
+template<>
+struct addmul_tiny<0,1> {
+    void operator()(
+            uint64_t * w,
+            const uint64_t * u,
+            const uint64_t * v,
+            unsigned int n,
+            unsigned int K,
+            unsigned int L) const
+    {
+        if (K != 1) {
+            ::addmul_tiny<0,0>()(w, u, v, n, K, L);
+            return;
+        }
+        addmul_tiny_64_64_m4r(w, u, v, n);
     }
 };
 /* }}} */

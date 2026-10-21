@@ -53,9 +53,11 @@ struct fb_root_p1_t {
     */
     static fb_root_p1_t affine_root(fbprime_t r) { return r; }
     static fb_root_p1_t projective_root(fbprime_t r) { return fb_root_p1_t { r, true }; }
-    fbprime_t to_old_format(fbprime_t p) const { return r + (proj ? p : 0); }
-    static fb_root_p1_t<T> from_old_format(fbprime_t old_r, fbprime_t q) {
-        return fb_root_p1_t<T>((old_r >= q) ? (old_r - q) : old_r, old_r >= q);;
+    /* the old format adds q to projective roots, which may need more
+     * than 32 bits */
+    uint64_t to_old_format(fbprime_t p) const { return uint64_t(r) + (proj ? p : 0); }
+    static fb_root_p1_t<T> from_old_format(uint64_t old_r, fbprime_t q) {
+        return fb_root_p1_t<T>((old_r >= q) ? (old_r - q) : old_r, old_r >= q);
     }
 };
 template<typename T, typename U>

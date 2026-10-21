@@ -1,9 +1,9 @@
 /* dup2: 2nd pass
 
-   {{{ some (very certainly outdated) documentation:
+   {{{ documentation:
 
-   Usage: dup2 -nrels <nrels> -renumber <renumberfile> [ -outdir <dir> ]
-               [ -outfmt <fmt> ] [ -dl ]
+   Usage: dup2 -poly <polyfile> -nrels <nrels> -renumber <renumberfile>
+               [ -outdir <dir> ] [ -outfmt <fmt> ] [ -dl ] [ -large-ab ]
                [ -filelist <fl> [ -basepath <dir> ] | file1 ... filen ]
 
    Input files can be given on command line, or via a filelist file.
@@ -19,7 +19,7 @@
    Allocates a hash-table of size next_prime(100 + 1.2*nrels).
 
    The relations are renumbered according to the file given via the
-   '-renumberfile' argument. Input relations are of the following format:
+   '-renumber' argument. Input relations are of the following format:
 
        a,b[@s1,s2]:p1,p2,...,pj:q1,q2,...,qk                         (*)
 
@@ -29,23 +29,19 @@
 
        a,b:r1,r2,...,rm                                              (**)
 
-   where each index r1,r2,...,rm refering to ideals via the renumbering table.
+   where each index r1,r2,...,rm refers to an ideal via the renumbering table.
    By default valuations are reduced modulo 2. This can be changed by using the
    '-dl' argument.
 
    The format of each file is recognized by counting the number of ':' in the
    first line: if two we have the raw format (*), if only one we have the
-   renumbered format (**). It is assumed that all files in renumbered format
-   come first.
+   renumbered format (**). Files in renumbered format are processed first,
+   regardless of their order on input.
 
    Algorithm: for each (a,b) pair, we compute h(a,b) = (CA*a+CB*b) % 2^64.
 
-   h has 64 bits. We know bits 2..6 are identical for a given slice, thus
-   we remove them, and we obtain a 59-bit value h'.
-
-   Let h' = j * 2^k + i.
-
-   We store j % 2^32 at the next empty cell after index i in the hash-table.
+   We store j = floor(h/2^32) at the next empty cell after index i = h % K
+   in the hash-table, where K is the hash-table size.
   
    }}}
 */
@@ -159,7 +155,7 @@ bool check_whether_file_is_renumbered(std::string const & filename)
         return false;
     else
         throw cado::error("Invalid line in {}"
-                    " (line has {} colons but 1 or 2 where expected:\n{}",
+                    " (line has {} colons but 1 or 2 were expected:\n{}",
                     filename, count, s);
 }
 /* }}} */

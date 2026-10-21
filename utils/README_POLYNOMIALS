@@ -6,35 +6,24 @@ utils/ directory.
 
 GENERAL DESCRIPTION
 -------------------
-There are currently six families of files: cado_poly, fpoly, modul_poly, 
-mpz_poly, plain_poly and poly.
+There are currently five families of files: cado_poly, double_poly,
+modul_poly (in utils/arith/), mpz_poly, and polynomial.hpp.
 
 The cado_poly library implements operations on cado_poly structs, which 
-function is to stock the polynomial pair used for sieving as well as the 
-factor base parameters.
+function is to stock the polynomials used for sieving, together with the
+number n and the skewness.
  
-The fpoly library implements root refining by dichotomy, on polynomials with
-floating-point coefficients. It is used in the sieve, both in sieve.c
-(computation of lognorms of prime products) and in las.c (norms of
-polynomials). We also use it in polynomial selection, in auxiliary.c (in the
-computation of the optimal skewness).
+The double_poly library (formerly fpoly) implements polynomials with
+floating-point coefficients, including root refining by dichotomy.
  
 The modul_poly files implement arithmetic on modular polynomials, with 
-coefficients of a generic TYPEDEFined type, which by now is an unsigned long. 
-These files are used in rootfinder.c, in the computation of polynomial roots
-modulo p of the algebraic polynomial. 
+coefficients of the types of the (old) arithmetic layer in utils/arith/.
 
-Polynomials on mpz_poly are implicit (there is no struct), and they have gmp 
-integers as coefficients. The mpz_poly files are used in the making of the 
-factor base, in makefb.c (which builds the factor base).
+The mpz_poly files implement polynomials with gmp integers as
+coefficients.
 
-The plain_poly polynomials have a custom coefficient type, which is actually a 
-64-bit integer. They are used in utils/rootfinder.c (to find roots of the 
-algebraic polynomial), and in sqrt/algsqrt.c (to find a suitable modulus).
-
-The poly files implement polynomials with multiprecision integers as
-coefficients. We use them in sqrt/algsqrt.c to represent rings of integers.
-and in fast_rootsieve.c, to represent the involved polynomials.
+polynomial.hpp defines a C++ class template for polynomials over
+arbitrary types (a priori float, double, and long double).
 
 TODO
 ----

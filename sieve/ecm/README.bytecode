@@ -4,7 +4,7 @@ MISHMASH bytecode
 bytecode = array of byte (implemented as uint8_t)
 
 Used to encode different way to perform scalar multiplication for ECM or fast
-exponentitation for p+1.
+exponentiation for p+1.
 This document described the MISHMASH bytecode in the context of ECM, but it can
 easily be translated for P+1.
 
@@ -74,7 +74,7 @@ Note: it also exists a SUB variant for ADD, ADDa and ADDd
 The first bit (= the most significant bit) of a byte describing the beginning of
 a block gives the type of the block: DBCHAIN and PRECOMP are block of type 0,
 PRAC is a block of type 1.
-Important: a block of type 0 cannot appear after a block of type 0
+Important: a block of type 0 cannot appear after a block of type 1
 
 block of type 0:
   input is of type a
@@ -93,7 +93,7 @@ MISHMASH bytecode:
   01fsnnnn dddddddd              R[f] <- 2^d R[0] +/- R[n]
                                  op: d-1 DBL + 1 DBLa + ADDx
   10fsnnnn tttttttt              R[f] <- 3^t R[0] +/- R[n]
-                                 op: d-1 TPL + 1 TPLa + ADDx
+                                 op: t-1 TPL + 1 TPLa + ADDx
   11fsnnnn tttttttt dddddddd     R[f] <- 2^d 3^t R[0] +/- R[n]
                                  op: t TPL + d-1 DBL + 1 DBLa + ADDx
 

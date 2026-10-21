@@ -1,5 +1,5 @@
 /**
- * \file cado-nfs/polyselect/polyselect_test.c
+ * \file cado-nfs/tests/polyselect/gfpkdlpolyselect_test.cpp
  * 
  * \date 21/08/2014
  * \author Aurore Guillevic
@@ -19,13 +19,10 @@
 #include <gmp.h>
 
 #include "gfpkdlpolyselect.hpp"
-#include "gfpkdlpolyselect_impl.hpp"
 #include "macros.h"
 #include "portability.h"
 
-extern const tPyf_t tab_t_Py_f_deg4_type0_h1[26];
-extern const unsigned int table_f4_size;
-extern const tPyf_poly_t table_f4;
+// #include "table_t_Py_f_deg4_type0_h1_t-200--200.hpp"
 
 // maybe: in a separate file.
 // gfpkdlpolyselect_utils.c --> with all the auxiliary functions
@@ -36,7 +33,7 @@ extern const tPyf_poly_t table_f4;
 
 static void
 usage (){
-    fprintf (stderr, "./gfpkdlpolyselect -p xxx -k xxx [otional: -label xxx] \n");
+    fprintf (stderr, "./gfpkdlpolyselect -p xxx -k xxx [optional: -label xxx] \n");
     fprintf (stderr, "    with p a prime and k >= 2 the extension field degree\n");
     fprintf (stderr, "    and optionally, a label for the output filename.\n");
     exit (1);
@@ -51,9 +48,9 @@ usage (){
  * \param[out] 
  *
  * \brief For a given prime p and extension degree k (=2 for the moment)
- *        compute the two polynomials (f,g) and save them in file p<k>dd<dd>[_<label>].poly
+ *        compute the two polynomials (f,g) and print them to stdout
  *
- * inspired by main function of dlpolyselect.c
+ * inspired by main function of dlpolyselect.cpp
  */
 int main(int argc, char const * argv[])
 {

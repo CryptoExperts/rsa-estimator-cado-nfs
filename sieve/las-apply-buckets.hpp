@@ -213,10 +213,7 @@ void apply_one_bucket<longhint_t>(unsigned char * S,
     ASSERT(BA.get_nr_slices() == 1);
     ASSERT(BA.get_slice_index(0) == 0); // std::numeric_limits<slice_index_t>::max());
     for (auto const & it: BA.slice_range(i, 0)) {
-        const slice_index_t slice_index = it.slice_index;
-        auto const * fb_slice = fbs.get(slice_index, 2);
-        ASSERT_ALWAYS(fb_slice != nullptr);
-        unsigned char const logp = fb_slice->get_logp();
+        unsigned char const logp = fbs.get_logp(it.slice_index);
         apply_one_update<longhint_t>(S, it, logp, w);
     }
     apply_row_updates_for_one_bucket<1, longhint_t>(S, BA, i, fbs, w);

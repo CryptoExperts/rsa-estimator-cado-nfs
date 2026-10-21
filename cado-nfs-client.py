@@ -32,8 +32,8 @@ import ssl
 import requests
 from urllib.parse import urlparse
 
-if sys.hexversion < 0x03060000:
-    sys.exit("Python 3.6 or newer is required to run this program.")
+if sys.version_info < (3, 10, 7):
+    sys.exit("Python 3.10.7 or newer is required to run this program.")
 
 # THIS PART MUST BE EXACTLY IDENTICAL IN cado-nfs.py and cado-nfs-client.py
 
@@ -950,7 +950,7 @@ class WorkunitProcessor(object):
     def result_exists(self):
         '''
         Check whether all result files already exist.
-        returns True of False
+        returns True or False
         '''
         results = list(self.result_filepaths())
         if not results:
@@ -1021,6 +1021,9 @@ class WorkunitProcessor(object):
 
     def get_answer(self):
         assert self._answer is not None
+        # a failed upload attempt may have consumed the file objects
+        for f in self._answer['files'].values():
+            f.seek(0)
         return self._answer
 # }}}
 
@@ -1177,7 +1180,7 @@ class InputDownloader(object):
                  executable=False,
                  mandatory_server=None):
         """
-        gets a file from the server (of from one of the failover servers,
+        gets a file from the server (or from one of the failover servers,
         for WUs), and wait until we succeed.
 
         returns the identification of the server that answered if we got
@@ -1341,8 +1344,23 @@ class InputDownloader(object):
                 os.chmod(m, mode | stat.S_IXUSR)
 
         if dlpath_tmp is not None:
-            # We can't atomically rename-unless-dst-does-not-exist-yet.
-            os.rename(dlpath_tmp, dlpath)
+            # Clients sharing a download dir may all fetch the same
+            # program at once. Renaming over it would replace a copy that
+            # another client is running, which on NFS kills it with
+            # SIGBUS. link() refuses with EEXIST instead; the loser keeps
+            # the copy that is there, and the caller checksums it.
+            try:
+                os.link(dlpath_tmp, dlpath)
+            except FileExistsError:
+                logging.info("%s appeared while we were downloading it,"
+                             " keeping that copy", dlpath)
+            except OSError as e:
+                # no hard links on this filesystem; accept the race
+                logging.debug("Cannot link %s (%s), renaming instead",
+                              dlpath, e)
+                os.rename(dlpath_tmp, dlpath)
+                return current_server
+            os.unlink(dlpath_tmp)
 
         return current_server
 
@@ -1812,12 +1830,11 @@ OPTIONAL_SETTINGS = {
     "POSTRESULTPATH":  ("/upload",
                         "Path segment of URL for"
                         " reporting results to server"),
-    "DEBUG":           ("0", "Debugging verbosity"),
     "ARCH":            ("", "Architecture string for this client"),
     "DOWNLOADRETRY":   ("10", "Time to wait before download retries"),
     "DOWNLOADRETRYMIN": (None,
                          "Min time between download retries"
-                         " (exponentially increases to DOWNOADRETRY"),
+                         " (exponentially increases to DOWNLOADRETRY)"),
     "CERTSHA1":        (None,
                         "SHA1 of server SSL certificate."
                         " Specify multiple times for failover servers"),
@@ -1901,7 +1918,11 @@ if __name__ == '__main__':
                                "^-{1,2}REGEXP$ to take the given VALUE."
                                " Note that REGEXP cannot start with a dash")
         parser.add_option("--logdate", default=True, action='store_true',
-                          help="Include ISO8601 format date in logging")
+                          help="Include ISO8601 format date in logging"
+                               " (default)")
+        parser.add_option("--no-logdate", dest="logdate",
+                          action='store_false',
+                          help="Do not include the date in logging")
 
         # Parse command line
         (options, args) = parser.parse_args()

@@ -102,9 +102,12 @@ static int main_(int argc, char const * argv[])
     if (I != 0)
       area = bound_f * pow (2.0, (double) (2 * I - 1));
 
+    if (!polyfilename)
+        usage(argv0[0], NULL, pl);
+
     if (!cpoly.read(polyfilename)) {
-        fprintf(stderr, "Problem when reading file %s\n", argv[1]);
-        usage(argv[0], NULL, pl);
+        fprintf(stderr, "Problem when reading file %s\n", polyfilename);
+        usage(argv0[0], NULL, pl);
     }
 
     if (skew != 0.0)

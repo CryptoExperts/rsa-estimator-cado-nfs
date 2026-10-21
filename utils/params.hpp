@@ -85,7 +85,7 @@ template<std::integral T> struct parser<T> {// {{{
      * as 2e6 are parsed as integers as well.
      * More precisely we recognize any integer in one of the following forms:
      *      <some integer>
-     *      <somd double that casts properly to T **AND BACK**>
+     *      <some double that casts properly to T **AND BACK**>
      *
      * note that we want the full string to match!
      */
@@ -271,15 +271,14 @@ template<> struct parser<bool> {// {{{
 
 
 /* to declare a parser for a custom type, provide a (full) specialization
- * of cado::params::from_chars. For example:
+ * of cado::params::parser. For example:
  *
 template<>
 struct parser<cxx_mpz> {
-    bool operator()(std::string const &, T & value) {
+    bool operator()(std::string const &, cxx_mpz & value) const {
     ...
     }
 };
-value);
  */
 
 template<typename T, typename... Args>
@@ -381,7 +380,7 @@ struct cxx_param_list {
     }
 
     public:
-    /* I believe it's only used once or twice in las_todo_list.cpp */
+    /* I believe it's only used once or twice in las-todo-list.cpp */
     cxx_param_list(cxx_param_list const& o)
         : cxx_param_list(o, std::scoped_lock(o.mutex))
     { }
@@ -620,17 +619,12 @@ struct cxx_param_list {
      *    (for historical reasons, lpbs=27,29 also works).
      *  - OR values being specified one by one, e.g., lpb0=27 lpb1=29
      *
-     * This function definitely wants all resulting values to be set, so that
-     * a policy has to be defined for the missing values (if the items are
-     * specified in the "direct" way as with lpb1).
+     * The policy for the missing values (if the items are specified in
+     * the "direct" way as with lpb1) is left to the public
+     * parse_per_side overloads below; *given tells which values were
+     * specified.
      *
-     *  - ARGS_PER_SIDE_DEFAULT_AS_IS: we leave the missing values exactly as
-     *    they were on input
-     *  - ARGS_PER_SIDE_DEFAULT_COPY_PREVIOUS: if lpb<n> missing and lpb<n-1>
-     *    is set, use the latter as a default value.
-     *
-     * RETURN VALUE: badly specified as of now, please refrain from
-     * using.
+     * RETURN VALUE: empty if nothing was found.
      */
     template<typename T>
     std::vector<T> parse_per_side_base(std::string const & key0, size_t n,
@@ -670,7 +664,7 @@ struct cxx_param_list {
         }
 
         if (has_nlpbs && has_lpb01)
-            throw parameter_error("{0}s[01] and {0}s are incompatible\n", key);
+            throw parameter_error("{0}[01] and {0}s are incompatible\n", key);
 
         if (!has_nlpbs && !has_lpb01)
             return {};

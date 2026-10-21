@@ -36,7 +36,7 @@ struct cofac_candidate {
 };
 
 /*
- * These functions add to to the double& extra_time argument the
+ * These functions add to the double& extra_time argument the
  * cpu time (RUSAGE_THREAD, seconds_thread()) spent in openmp helper
  * threads, NOT counting the time spent in the main thread.
  */
@@ -66,7 +66,7 @@ std::list<std::pair<special_q, std::list<relation>>> factor (
         std::vector<unsigned int> const & lpb,
         int max_ncurves,
         FILE* output,
-        int loose,
+        int nthreads,
         double& extra_time,
         int);
 void create_batch_file (std::string const &, cxx_mpz &, unsigned long, unsigned long,

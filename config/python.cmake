@@ -1,5 +1,5 @@
 # - Look for an acceptable Python interpreter and test that importing the 
-# module sqlite3 works
+# modules sqlite3, flask and requests works
 
 # Currently the cadofactor scripts use "python3" in the #! line, so we require
 # a binary of that name to exist
@@ -22,8 +22,8 @@ message(STATUS "${PYTHON_EXECUTABLE} --version returned: ${_VERSION}")
 
 string(REPLACE "Python " "" PYTHON_VERSION_STRING "${_VERSION}")
 
-# Minumum acceptable Python version. Let's assume future versions are ok, too.
-set(_Python_MINIMUM_ACCEPTED 3.6)
+# Minimum acceptable Python version. Let's assume future versions are ok, too.
+set(_Python_MINIMUM_ACCEPTED 3.10.7)
 
 # Check that the interpreter is one of the accepted versions
 if ("${PYTHON_VERSION_STRING}" VERSION_LESS "${_Python_MINIMUM_ACCEPTED}")

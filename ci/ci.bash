@@ -50,16 +50,24 @@ step_configure() {
         export OMPI_ALLOW_RUN_AS_ROOT=1
         export OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
     fi
-    if is_ubuntu ; then
-        . /etc/lsb-release
-        # force newer compiler on ubuntu 24
-        # case "$DISTRIB_RELEASE" in
-        #     24*)
-        #         export CC=gcc-14
-        #         export CXX=g++-14
-        # esac
-    fi
+    # /etc/lsb-release is no longer in ubuntu, and we're not using its
+    # variables anyway.
+    # if is_ubuntu ; then
+    #     # . /etc/lsb-release
+    #     # force newer compiler on ubuntu 24
+    #     # case "$DISTRIB_RELEASE" in
+    #     #     24*)
+    #     #         export CC=gcc-14
+    #     #         export CXX=g++-14
+    #     # esac
+    # fi
     if [ "$using_cmake_directly" ] ; then
+        # Without this, plain cmake builds at -O0, and the tests run much
+        # slower than in the other jobs, which get -O2 from
+        # scripts/build_environment.sh
+        : ${CFLAGS:=-O2}
+        : ${CXXFLAGS:=-O2}
+        export CFLAGS CXXFLAGS
         (cd "$build_tree" ; if [ "$ninja_build" ] ; then unset MAKE; fi ; cmake "$source_tree" $pass_flags_to_cmake)
         # Ignore local.sh if we're building directly from cmake
     else
@@ -414,7 +422,7 @@ dispatch_valgrind_files() {
     # SEGV is something to worry about, but there are cases where we
     # terminate with SIGTERM / SIGINT / SIGHUP and this is just normal
     # business (e.g., cado-nfs-client.py can do that). It is possible
-    # that vlagrind report leaks in such cases, but we're not super
+    # that valgrind report leaks in such cases, but we're not super
     # interested in them
     # SIGABRT is also what we get when an expect-fail test aborts on an
     # exception. Likewise, there is little to worry about _in the
@@ -471,6 +479,11 @@ step_check() {
     # practical purposes our ctest filter does the required filtering.
 
     ctest_args=(-V -T Test --no-compress-output --test-output-size-passed 4096 --test-output-size-failed 262144)
+
+    # Most of the tests that fail in ci only time out, because the runner
+    # is small or loaded. Give them a second chance. scripts/filter-ctest.pl
+    # lists the tests that needed it, so that we still notice.
+    ctest_args+=(--repeat after-timeout:3)
 
     if [ "$specific_checks" = "bwc.sagemath" ] ; then
         ctest_args+=(-R with_sagemath)

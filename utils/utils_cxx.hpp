@@ -59,7 +59,7 @@ public:
  */
 
 /* Generic tool to cause an arbitrary closure to be called at destructor
- * time. See detached_cofac for a use case.
+ * time. See las.cpp for a use case.
  */
 template<typename T> struct call_dtor_s {
     T x;
@@ -805,5 +805,21 @@ struct formatter<cado::string_literal<N>> : formatter<string_view>
 
 } /* namespace fmt */
 
+/* Our C++ wrappers of C types (cxx_mpz and friends) initialize in their
+ * ctor and clear in their dtor. Calling an init function on them leaks,
+ * calling a clear function double frees. This declares an overload of f
+ * that fails at compile time when its first argument is a T.
+ *
+ * All such poisoned declarations must be noexcept: clang ignores the
+ * error attribute on calls that may throw while an object with a dtor is
+ * live (the call becomes an llvm invoke), which is precisely the
+ * situation where these mistakes happen.
+ */
+#ifdef ATTRIBUTE_ERROR
+#define CXX_WRAPPER_POISON(T, f)                                        \
+    template<typename... Args> void f(T &, Args &&...) noexcept         \
+    ATTRIBUTE_ERROR(#f " must not be called on a " #T                   \
+            " -- it is the caller's business (via a ctor or dtor)")
+#endif
 
 #endif	/* CADO_UTILS_CXX_HPP */

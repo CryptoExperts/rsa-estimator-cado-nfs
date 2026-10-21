@@ -685,7 +685,7 @@ static void declare_usage(cxx_param_list & pl)
     pl.declare_usage("poly", "(required) poly file");
     pl.declare_usage("ell", "(required) group order");
     pl.declare_usage("nsm", "number of SMs to use per side");
-    pl.declare_usage("sm-mode", "SM mode (see sm-portability.h)");
+    pl.declare_usage("sm-mode", "SM mode (see sm_utils.hpp)");
     pl.declare_usage("in", "data input (defaults to stdin)");
     pl.declare_usage("out", "data output (defaults to stdout)");
     pl.declare_usage("b", "batch size for loop");

@@ -193,9 +193,9 @@ struct filter_galois_process {
         renumber_tab.read_from_file(renumberfilename, is_for_dl);
 
         if (action().get_order() > 2) {
-            std::cerr << "Error, Galois action of order > 2 are not supported "
+            std::cerr << "Error, Galois actions of order > 2 are not supported "
                          "yet. The missing piece of code is the one that takes "
-                         "care of computing the new valuation of the the "
+                         "care of computing the new valuation of the "
                          "rewritten ideals.\n";
             exit(EXIT_FAILURE);
         }
@@ -365,7 +365,8 @@ static int main_(int argc, char const * argv[])
     std::cout << "Rewriting relations files\n";
 
 
-    std::cout << "Reading files (using 1 auxiliary thread):\n";
+    std::cout << "Reading files (using " << fg.nthreads()
+              << " auxiliary threads):\n";
     timingstats_dict_t stats;
     timingstats_dict_init(stats);
 

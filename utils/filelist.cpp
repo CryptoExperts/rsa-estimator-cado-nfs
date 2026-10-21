@@ -147,7 +147,7 @@ filelist::filelist(cxx_param_list & pl, /* {{{ */
     if (basepath.is_provided() && my_files.is_default())
         throw parameter_error("-basepath only valid with -filelist");
     if (subdirlist.is_provided() && my_files.is_default())
-        throw parameter_error("-basepath only valid with -filelist");
+        throw parameter_error("-subdirlist only valid with -filelist");
     if (my_files.is_provided() + (argc != 0) != 1)
         throw parameter_error("provide either -filelist or freeform file names");
     if (path_antebuffer_loc.is_provided())

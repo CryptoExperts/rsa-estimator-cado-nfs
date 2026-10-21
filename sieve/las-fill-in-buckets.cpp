@@ -7,7 +7,9 @@
  * The WHERE_AM_I_UPDATE macro itself is defined in las-where-am-i.hpp
  */
 
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 
 #include <array>
 #include <functional>
@@ -141,7 +143,10 @@ void fill_in_buckets_prepare_plattices(
 
         nfs_work::side_data const & wss(ws.sides[side]);
         fb_factorbase::slicing::part const & P = wss.fbs->get_part(T::level);
-        V.clear();
+        /* Not cleared: make_lattice_bases() reuses the storage of the
+         * vectors of the previous special-q. Freeing it and allocating it
+         * again, in all threads, makes the allocator grow and shrink its
+         * heaps, which takes a process-wide lock (mprotect). */
         V.resize(P.nslices());
         P.slices.foreach([&](auto const & sl) {
                 for(auto const & s : sl) {
@@ -164,6 +169,29 @@ void fill_in_buckets_prepare_plattices(
     dispatch_sublat(Q.sublat, [&](auto sublat) {
             fill_in_buckets_prepare_plattices(ws, Q, sublat, pool, side, precomp_plattice);
     });
+}
+
+/* The number of top-level buckets that one pass of the fill covers, for
+ * this slice. See BUCKET_PASS_LOG_UPDATES in las-config.hpp.
+ */
+template <int LEVEL, class FB_ENTRY_TYPE>
+static uint32_t bucket_pass_window(nfs_work const & ws, int side,
+        fb_slice<FB_ENTRY_TYPE> const & slice)
+{
+    uint32_t nb = ws.nb_buckets[LEVEL];
+    if (!BUCKET_PASS_LOG_UPDATES || slice.begin() == slice.end())
+        return nb;
+    if (BUCKET_PASS_MAX_LOG_WINDOW > 0)
+        nb = std::min(nb, UINT32_C(1) << BUCKET_PASS_MAX_LOG_WINDOW);
+    else if (BUCKET_PASS_MAX_LOG_WINDOW < 0 && nb >= (UINT32_C(1) << 15))
+        nb /= 4;
+    double const p0 = ws.sides[side].fbK.thresholds[LEVEL - 1];
+    double const pmin = std::max(p0, double(slice.begin()->get_q()));
+    double const R = BUCKET_PASS_RATIO;
+    double const k = std::floor(std::log(pmin / p0) / std::log(R));
+    double const H = std::ldexp(p0 * std::pow(R, k),
+            BUCKET_PASS_LOG_UPDATES - LOG_BUCKET_REGIONS[LEVEL]);
+    return H >= nb ? nb : std::max(uint32_t(1), uint32_t(std::ceil(H)));
 }
 
 // At top level.
@@ -220,7 +248,8 @@ fill_in_buckets_toplevel_wrapper(worker_thread * worker,
 
         fill_in_buckets_toplevel<LEVEL, FB_ENTRY_TYPE, TARGET_HINT>(
                 acquired.access(),
-                ws, slice, Q, plattices_dense_vector, w);
+                ws, slice, Q, plattices_dense_vector,
+                bucket_pass_window<LEVEL>(ws, side, slice), w);
         return;
     } catch (buckets_are_full & e) {
         e.side = side;
@@ -273,8 +302,13 @@ static void fill_in_buckets_one_side(nfs_work & ws, nfs_aux & aux,
     if (Q.sublat.m > 1) {
         auto & Vpre_ref(wss.precomp_plattice_dense.get<LEVEL>());
         if (Q.sublat.is_first()) {
-            Vpre_ref.clear();
+            /* Vpre_ref is a vector of vectors: clear() on it would
+             * destroy the inner vectors and free their storage. Clearing
+             * each inner vector instead keeps its capacity for this
+             * special-q. See also precomp_plattice_dense_clear(). */
             Vpre_ref.resize(P.nslices());
+            for (auto & v : Vpre_ref)
+                v.clear();
         }
         ASSERT_ALWAYS(Vpre_ref.size() == P.nslices());
         Vpre = &Vpre_ref;

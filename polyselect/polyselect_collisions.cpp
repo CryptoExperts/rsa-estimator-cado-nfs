@@ -812,7 +812,7 @@ void polyselect_CCS_flat_subtask(polyselect_thread_ptr thread)
     pthread_mutex_lock(&thread->team->lock);
     polyselect_thread_team_leave_roaming(thread->team, thread);
 }/*}}}*/
-/* collision on each special-q, call collision_on_batch_p() */
+/* collision on each special-q */
 static inline void
 collision_on_each_sq(unsigned long q,
 		     mpz_srcptr rq,

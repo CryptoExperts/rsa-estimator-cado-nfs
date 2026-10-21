@@ -69,7 +69,9 @@ skew: 1.37
 #include <climits>
 #include <cstdio>
 #include <cstring>
+#include <vector>
 #include <gmp.h>
+#include "gmp_aux.h"
 #include "cado_poly.hpp"
 #include "macros.h"
 #include "omp_proxy.h"
@@ -99,7 +101,7 @@ unsigned long f_candidate = 0;   /* number of irreducibility tests */
 unsigned long f_irreducible = 0; /* number of irreducible polynomials */
 double max_guard = DBL_MIN;
 int skewed = 0;                 /* boolean (use skewed polynomial) */
-unsigned long *count = NULL;    /* use only with -skewed */
+static std::vector<unsigned long> count; /* use only with -skewed */
 int easySM = 0;                 /* see the -easySM option */
 int rrf = -1;                   /* see the -rrf option */
 int rrg = -1;                   /* see the -rrg option */
@@ -116,7 +118,7 @@ static double timer[4] = {0.0, };
 double Bf = 0.0, Bg = 0.0, Area = 0.0;
 double bestE = 0.0; /* best Murphy-E so far */
 int opt_flag = 0; /* 0: optimize "simple" E
-                     1: optimize Muprhy E */
+                     1: optimize Murphy E */
 
 #define TIMER_ROOTS 0
 #define TIMER_IRRED 1
@@ -157,10 +159,8 @@ check_SM (mpz_poly_srcptr ff, mpz_srcptr ell)
     }
     // in degree 3 and 4, the minimum number of SMs is 1. We
     // check that we have at least one root mod ell.
-    gmp_randstate_t rstate;
-    gmp_randinit_default(rstate);
+    cxx_gmp_randstate rstate;
     int nr = mpz_poly_roots_mpz(NULL, ff, ell, rstate);
-    gmp_randclear(rstate);
     return (nr >= 1);
 }
 
@@ -325,7 +325,7 @@ get_maxtries (unsigned int B, unsigned int d)
   ASSERT_ALWAYS(d >= 2);
 
   skew = pow ((double) B, 2.0 / (double) d);
-  count = new unsigned long[d + 1];
+  count.assign(d + 1, 0);
   for (i = 0; i <= d; i++)
     {
       if (i == d)
@@ -358,7 +358,7 @@ generate_f (mpz_poly_ptr ff, unsigned int d, unsigned long idx, unsigned int bou
   unsigned int i, j;
   int ok = 1;
 
-  long * a = new long[d + 1];
+  std::vector<long> a(d + 1);
 
   /* the coefficient of degree j can take count[j] different values */
   for (j = 0; j <= d; j++)
@@ -445,9 +445,7 @@ generate_f (mpz_poly_ptr ff, unsigned int d, unsigned long idx, unsigned int bou
     }
 
   if (ok)
-      mpz_poly_setcoeffs_si(ff, a, d);
-
-  delete[] a;
+      mpz_poly_setcoeffs_si(ff, a.data(), d);
 
   return ok;
 }
@@ -521,101 +519,65 @@ polygen_JL_f (int d, unsigned int bound, mpz_poly_ptr ff, unsigned long idx)
    lattice, but experimentally this does not give better results (probably
    because LLL is not very sensible to a small change of the skewness).
    kN is the product k*N, where k is the multiplier. */
-static void
-polygen_JL_g (mpz_t kN, int dg, mpz_mat_ptr g, mpz_t root, double skew_f)
+static cxx_mpz_mat
+polygen_JL_g (cxx_mpz const & kN, int dg, cxx_mpz const & root, double skew_f)
 {
-    int i, j;
-    mpz_t a, b, det, r;
-    unsigned long skew;
+    cxx_mpz_mat g(dg + 1, dg + 1);
+    cxx_mpz det, a = 1, b = 1, r = root;
 
-    skew = skew_f < 0.5 ? 1 : round (skew_f);
+    const unsigned long skew = skew_f < 0.5 ? 1 : round (skew_f);
 
-    mpz_init (det);
-    mpz_init_set_ui (a, 1);
-    mpz_init_set_ui (b, 1);
-    mpz_init_set (r, root);
-
-    mpz_mat_set_ui(g, 0);
-
+    /* row 0 is (kN, 0, ..., 0), row j > 0 is x^j - root^j, with the
+     * coefficient of x^i scaled by skew^i */
+    mpz_set (g(0, 0), kN);
     unsigned long skew_powi = 1;
-    for (int i = 0; i <= dg ; i++) {
-        for (int j = 0; j <= dg ; j++) {
-            if (i == 0)
-              {
-                if (j == 0)
-                    mpz_set (mpz_mat_entry(g, j, i), kN);
-                else
-                  {
-                    mpz_neg (mpz_mat_entry(g, j, i), r);
-                    mpz_mul (r, r, root);
-                  }
-              }
-            else if (i == j)
-	      {
-		ASSERT_ALWAYS((double) skew_powi * (double) skew < (double) ULONG_MAX);
-		skew_powi *= skew;
-		mpz_set_ui (mpz_mat_entry(g, j, i), skew_powi);
-	      }
-        }
+    for (int j = 1; j <= dg ; j++) {
+        mpz_neg (g(j, 0), r);
+        mpz_mul (r, r, root);
+        ASSERT_ALWAYS((double) skew_powi * (double) skew < (double) ULONG_MAX);
+        skew_powi *= skew;
+        mpz_set_ui (g(j, j), skew_powi);
     }
 
     START_TIMER;
     mpz_mat_LLL(det, g, NULL, a, b);
     END_TIMER (TIMER_LLL);
 
-    /* divide row i back by skew^i */
+    /* divide column i back by skew^i */
     skew_powi = 1;
-    for (i = 1;  i <= dg; i++)
-      {
-	skew_powi *= skew;
-	for (j = 0; j <= dg; j++)
-	  {
-	    ASSERT_ALWAYS (mpz_divisible_ui_p (mpz_mat_entry_const(g, j, i), skew_powi));
-	    mpz_divexact_ui (mpz_mat_entry(g, j, i), mpz_mat_entry_const(g, j, i), skew_powi);
-	  }
-      }
+    for (int i = 1;  i <= dg; i++) {
+        skew_powi *= skew;
+        for (int j = 0; j <= dg; j++) {
+            ASSERT_ALWAYS (mpz_divisible_ui_p (g(j, i), skew_powi));
+            mpz_divexact_ui (g(j, i), g(j, i), skew_powi);
+        }
+    }
 
-    mpz_clear (det);
-    mpz_clear (a);
-    mpz_clear (b);
-    mpz_clear (r);
+    return g;
 }
 
 /* JL method to generate degree d and d-1 polynomials.
    Given irreducible polynomial f of degree df, find roots of f mod n,
    and for each root, use Joux-Lercier method to find good polynomials g. */
 static void
-polygen_JL2 (mpz_t n,
+polygen_JL2 (cxx_mpz const & n,
              unsigned int df, unsigned int dg,
-	     unsigned long nb_comb, mpz_poly_srcptr f, long bound2, mpz_t ell)
+	     unsigned long nb_comb, cxx_mpz_poly const & f, long bound2,
+             cxx_mpz const & ell)
 {
-    unsigned int nr, format = 1;
-    mpz_t *rf, c;
-    mpz_poly u;
-    long *a;
+    const int format = 1;
     double alpha_f;
-    gmp_randstate_t rstate;
-    gmp_randinit_default(rstate);
+    cxx_gmp_randstate rstate;
 
     ASSERT_ALWAYS (df >= 3);
-    mpz_init (c);
-    rf = (mpz_t *) malloc (df * sizeof(mpz_t));
-    for (unsigned int i = 0; i < df; i ++)
-      mpz_init (rf[i]);
 
-    mpz_mat g;
-    mpz_mat_init(g, dg + 1, dg + 1);
-
-
-    mpz_poly_init (u, dg);
-    u->deg = dg;
-    a = new long[dg + 1];
+    std::vector<long> a(dg + 1);
 
     /* compute roots of the polynomial f */
     START_TIMER;
-    nr = mpz_poly_roots_mpz (rf, f, n, rstate);
+    auto const rf = mpz_poly_roots(f, n, rstate);
     END_TIMER (TIMER_ROOTS);
-    ASSERT(nr <= df);
+    ASSERT(rf.size() <= df);
 
     /* update the best and worst score for f (FIXME: even if f has no roots?) */
     double skew_f, lognorm_f, score_f;
@@ -649,9 +611,9 @@ polygen_JL2 (mpz_t n,
     }
 
     /* for each root of f mod n, generate the corresponding g */
-    for (unsigned int i = 0; i < nr; i ++) {
+    for (auto const & root : rf) {
         /* generate g of degree dg */
-        polygen_JL_g (n, dg, g, rf[i], skew_f);
+        auto const g = polygen_JL_g (n, dg, root, skew_f);
 
         /* we skip idx = 0 which should correspond to c[0] = ... = c[dg] = 0 */
         for (unsigned long idx = 1; idx < nb_comb; idx ++)
@@ -669,19 +631,8 @@ polygen_JL2 (mpz_t n,
               }
             ASSERT_ALWAYS(k == 0);
 
-            /* compute the linear combination of the rows
-             * \sum_{i=0}^{i=dg} a[i] * row[i]
-             */
-            mpz_poly_set_zero(u);
-            for(unsigned int i = 0 ; i <= dg ; i++) {
-                for(unsigned int j = 0 ; j <= dg ; j++) {
-                    mpz_addmul_si(mpz_poly_coeff(u, j),
-                            mpz_mat_entry_const(g, i, j),
-                            a[i]);
-                }
-            }
-
-            mpz_poly_cleandeg(u, dg);
+            /* the linear combination of the rows sum a[i] * row[i] */
+            cxx_mpz_poly const u(mpz_vec_mat_mul(a, g));
 
 #if 0
             /* If u is not square-free or irreducible, skip it. However, this
@@ -714,34 +665,18 @@ polygen_JL2 (mpz_t n,
               }
         }
     }
-
-    /* clear */
-    gmp_randclear(rstate);
-    delete[] a;
-
-    mpz_poly_clear (u);
-
-    for (unsigned int i = 0; i < df; i ++)
-      mpz_clear (rf[i]);
-    free (rf);
-
-    mpz_mat_clear(g);
-
-    mpz_clear (c);
 }
 
 /* JL method to generate d and d-1 polynomial.
    Generate polynomial f of degree df with |f[i]| <= bound and index 'idx'. */
 static void
-polygen_JL1 (mpz_t n,
+polygen_JL1 (cxx_mpz const & n,
              unsigned int df, unsigned int dg, unsigned int bound,
              unsigned long idx, unsigned long nb_comb, unsigned int bound2,
-             mpz_t ell)
+             cxx_mpz const & ell)
 {
-    mpz_poly ff;
+    cxx_mpz_poly ff;
     int irred;
-
-    mpz_poly_init(ff, df);
 
     ASSERT_ALWAYS (df >= 3);
 
@@ -749,8 +684,6 @@ polygen_JL1 (mpz_t n,
     irred = polygen_JL_f (df, bound, ff, idx);
     if (irred)
       polygen_JL2 (n, df, dg, nb_comb, ff, bound2, ell);
-
-    mpz_poly_clear(ff);
 }
 
 static void
@@ -759,7 +692,7 @@ declare_usage (cxx_param_list & pl)
     pl.declare_usage("N", "input number (mandatory)");
     pl.declare_usage("df", "degree of polynomial f (mandatory)");
     pl.declare_usage("dg", "degree of polynomial g (mandatory)");
-    pl.declare_usage("bound", "bound for absolute value of coefficients of f (mandatory)");
+    pl.declare_usage("bound", "bound for absolute value of coefficients of f (default 4)");
     pl.declare_usage("modr", "process only polynomials of index modr mod modm");
     pl.declare_usage("modm", "process only polynomials of index modr mod modm");
     pl.declare_usage("t", "number of threads to use");
@@ -783,8 +716,8 @@ int main(int argc, char const * argv[])
 
 static int main_(int argc, char const * argv[])
 {
-    mpz_t N;
-    mpz_t ell;
+    cxx_mpz N;
+    cxx_mpz ell;
     unsigned int df = 0, dg = 0;
     int nthreads = 1;
     unsigned int bound = 4; /* bound on the coefficients of f */
@@ -793,8 +726,6 @@ static int main_(int argc, char const * argv[])
     unsigned long modr = 0, modm = 1;
 
     t = seconds ();
-    mpz_init (N);
-    mpz_init (ell);
 
     cxx_param_list pl;
     int verbose = 0;
@@ -924,11 +855,6 @@ static int main_(int argc, char const * argv[])
     print_timings_pow_mod_f_mod_p();
 #endif
     printf ("\n");
-
-    mpz_clear (N);
-    mpz_clear (ell);
-    if (skewed)
-        delete[] count;
 
     return 0;
 }

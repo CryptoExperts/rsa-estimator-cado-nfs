@@ -7,6 +7,10 @@
 #include <string>
 #include <memory>
 #include <ios>
+#include <iterator>
+#include <limits>
+#include <locale>
+#include <streambuf>
 
 #include <gmp.h>
 #include "gmpxx.hpp"
@@ -59,11 +63,76 @@ ostream& operator<<(ostream& os, mpq_srcptr x)
     return os;
 }
 
+namespace {
+/* a stream buffer that reads from another one, without buffering, and
+ * keeps what it consumes */
+struct recording_streambuf : public std::streambuf {
+    std::streambuf * src;
+    string text;
+    explicit recording_streambuf(std::streambuf * src) : src(src) {}
+
+  protected:
+    int_type underflow() override { return src->sgetc(); }
+    int_type uflow() override
+    {
+        int_type const c = src->sbumpc();
+        if (!traits_type::eq_int_type(c, traits_type::eof()))
+            text.push_back(traits_type::to_char_type(c));
+        return c;
+    }
+};
+} // namespace
+
+/* We read exactly what is >> (long &) would read: the num_get facet of
+ * the stream decides which characters make the integer and sets the
+ * stream state.
+ * Only when the value does not fit in a long do we convert the
+ * characters that num_get consumed ourselves.
+ */
 istream& operator>>(istream& is, mpz_ptr x)
 {
-    string s;
-    is >> s;
-    mpz_set_str(x, s.c_str(), 0);
+    istream::sentry const s(is);
+    if (!s)
+        return is;
+    recording_streambuf rb(is.rdbuf());
+    ios_base::iostate err = ios_base::goodbit;
+    long v;
+    std::use_facet<std::num_get<char>>(is.getloc()).get(
+            std::istreambuf_iterator<char>(&rb), {}, is, err, v);
+    string const & text = rb.text;
+    if ((err & ios_base::failbit)
+            && (v == std::numeric_limits<long>::max()
+                || v == std::numeric_limits<long>::min())) {
+        /* overflow: text is a complete integer */
+        char const * t = text.c_str();
+        bool const neg = *t == '-';
+        if (neg || *t == '+')
+            t++;
+        int base = 0;
+        switch (is.flags() & ios_base::basefield) {
+            case ios_base::hex:
+                base = 16;
+                if (t[0] == '0' && (t[1] == 'x' || t[1] == 'X'))
+                    t += 2;
+                break;
+            case ios_base::oct:
+                base = 8;
+                break;
+            case ios_base::dec:
+                base = 10;
+                break;
+            default:
+                break;
+        }
+        if (mpz_set_str(x, t, base) == 0) {
+            err &= ~ios_base::failbit;
+            if (neg)
+                mpz_neg(x, x);
+        }
+    } else {
+        mpz_set_si(x, v);
+    }
+    is.setstate(err);
     return is;
 }
 

@@ -815,7 +815,7 @@ void parallelizing_info::declare_usage(cxx_param_list & pl)/*{{{*/
 #if defined(HAVE_HWLOC)
     cpubinding_decl_usage(pl);
 #else
-    pl.declare_usage("cpubinding", "(ignored, no sufficient sotftware support)");
+    pl.declare_usage("cpubinding", "(ignored, no sufficient software support)");
 #endif
 }
 /*}}}*/
@@ -1763,6 +1763,31 @@ static ssize_t pi_file_handle::read_leader(void * buf, size_t size)
 }
 */
 
+/* MPI counts are int. A message of more than INT_MAX bytes goes as a
+ * sequence of pieces, all with the same tag: MPI keeps the order of the
+ * messages from one sender to one receiver on one communicator. */
+static constexpr size_t mpi_piece_max = size_t(1) << 30;
+
+static void mpi_send_bytes(const void * buf, size_t size, int dest, int tag, MPI_Comm comm)
+{
+    size_t done = 0;
+    do {
+        size_t const n = MIN(size - done, mpi_piece_max);
+        MPI_Send(pointer_arith_const(buf, done), int(n), MPI_BYTE, dest, tag, comm);
+        done += n;
+    } while (done < size);
+}
+
+static void mpi_recv_bytes(void * buf, size_t size, int src, int tag, MPI_Comm comm)
+{
+    size_t done = 0;
+    do {
+        size_t const n = MIN(size - done, mpi_piece_max);
+        MPI_Recv(pointer_arith(buf, done), int(n), MPI_BYTE, src, tag, comm, MPI_STATUS_IGNORE);
+        done += n;
+    } while (done < size);
+}
+
 /* size is the chunk size on each core */
 size_t pi_file_handle::write(void * buf, size_t size, size_t totalsize)
 {
@@ -1847,9 +1872,8 @@ size_t pi_file_handle::write_chunk(void * buf, size_t size, size_t sizeondisk, s
                     if (!jm) {
                         /* leader node to receive data */
                         if (xj) {       /* except its own... */
-                            MPI_Recv(sbuf, loc_size * nci, MPI_BYTE,
-                                    xj, xj, pi.m.pals,
-                                    MPI_STATUS_IGNORE);
+                            mpi_recv_bytes(sbuf, loc_size * nci,
+                                    xj, xj, pi.m.pals);
                         }
                         if (!failed) {
                             size_t const wanna_write = MIN(nci * loc_size, loc_sizeondisk - res);
@@ -1866,7 +1890,7 @@ size_t pi_file_handle::write_chunk(void * buf, size_t size, size_t sizeondisk, s
                         }
                     } else if (jm == xj) {
                         /* my turn to send data */
-                        MPI_Send(sbuf, loc_size * nci, MPI_BYTE,
+                        mpi_send_bytes(sbuf, loc_size * nci,
                                 0, xj, pi.m.pals);
                     }
                 }
@@ -1950,14 +1974,13 @@ size_t pi_file_handle::read_chunk(void * buf, size_t size, size_t sizeondisk, si
                                 failed = errno ? errno : EIO;
                         }
                         if (xj) {       /* except to itself... */
-                            MPI_Send(sbuf, loc_size * nci, MPI_BYTE,
+                            mpi_send_bytes(sbuf, loc_size * nci,
                                     xj, xj, pi.m.pals);
                         }
                     } else if (jm == xj) {
                         /* my turn to receive data */
-                        MPI_Recv(sbuf, loc_size * nci, MPI_BYTE,
-                                0, xj, pi.m.pals,
-                                MPI_STATUS_IGNORE);
+                        mpi_recv_bytes(sbuf, loc_size * nci,
+                                0, xj, pi.m.pals);
                     }
                 }
                 if (jm == xj) {

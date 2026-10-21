@@ -1,5 +1,4 @@
 import os
-import platform
 import abc
 import inspect
 import hashlib
@@ -54,12 +53,7 @@ class Option(object, metaclass=abc.ABCMeta):
     Base class for command line options that may or may not take parameters
     """
 
-    # TODO: decide whether we need '-' or '/' as command line option prefix
-    # character under Windows. Currently: use "-'
-    if False and platform.system() == "Windows":
-        prefix = '/'
-    else:
-        prefix = '-'
+    prefix = '-'
 
     def __init__(self,
                  arg=None,
@@ -330,12 +324,6 @@ class ShaCache(object):
 shacache = {c: ShaCache(c) for c in 'sha1 sha256 sha3_256'.split()}
 
 
-if os.name == "nt":
-    defaultsuffix = ".exe"
-else:
-    defaultsuffix = ""
-
-
 class Program(object, metaclass=InspectType):
     """
     Base class that represents programs of the CADO suite
@@ -364,46 +352,52 @@ class Program(object, metaclass=InspectType):
       should map to an instance Toggle("v"), and "threads" should map to
       an instance Parameter("t")
 
+    NOTE: The tests below assume that `which ls` is one of /bin/ls or
+    /usr/bin/ls. This is usually the case, but obviously depends on
+    the testing machine.
     >>> p = Ls()
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
-    '/bin/ls'
+    >>> p.make_command_line()
+    'ls'
     >>> p = Ls(stdout='foo')
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
-    '/bin/ls > foo'
+    >>> p.make_command_line()
+    'ls > foo'
     >>> p = Ls(stderr='foo')
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
-    '/bin/ls 2> foo'
+    >>> p.make_command_line()
+    'ls 2> foo'
     >>> p = Ls(stdout='foo', stderr='bar')
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
-    '/bin/ls > foo 2> bar'
+    >>> p.make_command_line()
+    'ls > foo 2> bar'
     >>> p = Ls(stdout='foo', stderr='foo')
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
-    '/bin/ls > foo 2>&1'
+    >>> p.make_command_line()
+    'ls > foo 2>&1'
     >>> p = Ls(stdout='foo', append_stdout=True)
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
-    '/bin/ls >> foo'
+    >>> p.make_command_line()
+    'ls >> foo'
     >>> p = Ls(stderr='foo', append_stderr=True)
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
-    '/bin/ls 2>> foo'
+    >>> p.make_command_line()
+    'ls 2>> foo'
     >>> p = Ls(stdout='foo', append_stdout=True, stderr='bar',
     ...        append_stderr=True)
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
-    '/bin/ls >> foo 2>> bar'
+    >>> p.make_command_line()
+    'ls >> foo 2>> bar'
     >>> p = Ls(stdout='foo', append_stdout=True, stderr='foo',
     ...        append_stderr=True)
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
-    '/bin/ls >> foo 2>&1'
+    >>> p.make_command_line()
+    'ls >> foo 2>&1'
     >>> p = Ls('foo', 'bar')
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
-    '/bin/ls foo bar'
+    >>> p.make_command_line()
+    'ls foo bar'
     >>> p = Ls('foo', 'bar', long = True)
-    >>> p.make_command_line().replace("ls.exe", "/bin/ls")
-    '/bin/ls -l foo bar'
+    >>> p.make_command_line()
+    'ls -l foo bar'
     """
 
+    # Either find an executable by a specific path, or
+    # look it up in $PATH. These two options are exclusive.
     path = '.'
     subdir = ""
-    paramnames = ("execpath", "execsubdir", "execbin", "execsuffix",
+    lookup_PATH = False
+    paramnames = ("execpath", "execsubdir", "execbin",
                   "runprefix")
 
     # These should be abstract properties, but we want to reference them
@@ -419,8 +413,9 @@ class Program(object, metaclass=InspectType):
     def __init__(self, options, stdin=None,
                  stdout=None, append_stdout=False, stderr=None,
                  append_stderr=False, background=False, execpath=None,
-                 execsubdir=None, execbin=None, execsuffix=defaultsuffix,
-                 runprefix=None, skip_check_binary_exists=None):
+                 execsubdir=None, execbin=None,
+                 runprefix=None, lookup_PATH=None,
+                 skip_check_binary_exists=None):
         """
         Takes a dict of of command line options. Defaults are filled in
         from the cadoparams.Parameters instance parameters.
@@ -484,23 +479,56 @@ class Program(object, metaclass=InspectType):
 
         # Look for location of the binary executable at __init__, to avoid
         # calling os.path.isfile() multiple times
-        path = str(execpath or self.path)
+
+        # Most other options have reasonable defaults in the explicit
+        # arguments. However there's no one size fits all default for
+        # lookup_PATH, so we have it be three way: None keeps the
+        # behavior of the specific program subclass, overrides go both ways.
+        self.lookup_PATH = bool(lookup_PATH) \
+            if not (lookup_PATH is None) else self.lookup_PATH
+
+        exec_search_successful = False
         subdir = str(execsubdir or self.subdir)
-        binary = str(execbin or self.binary) + execsuffix
-        execfile = os.path.normpath(os.sep.join([path, binary]))
-        execsubfile = os.path.normpath(os.sep.join([path, subdir, binary]))
+        binary = str(execbin or self.binary)
         self.suggest_subdir = dict()
-        if execsubfile != execfile and os.path.isfile(execsubfile):
-            self.execfile = execsubfile
-        elif os.path.isfile(execfile):
-            self.execfile = execfile
+        if self.lookup_PATH:
+            # If this happens, it's probably an error on the programmer's part
+            if subdir:
+                raise Exception("Specifying a subdirectory when searching in"
+                                "$PATH is unsupported.")
+            lookupdirs = os.get_exec_path()
+            for execdir in lookupdirs:
+                execfile = os.path.normpath(os.sep.join([execdir, binary]))
+                if os.path.isfile(execfile):
+                    # Record binary instead of execfile, because we resolved
+                    # the binary on the local machine, whereas the command
+                    # might have to execute on a remote machine.
+                    self.execfile = binary
+                    exec_search_successful = True
+                    break
         else:
+            path = str(execpath or self.path)
+            execfile = os.path.normpath(os.sep.join([path, binary]))
+            execsubfile = os.path.normpath(os.sep.join([path, subdir, binary]))
+            if execsubfile != execfile and os.path.isfile(execsubfile):
+                self.execfile = execsubfile
+                exec_search_successful = True
+            elif os.path.isfile(execfile):
+                self.execfile = execfile
+                exec_search_successful = True
+
+        # These tests are a bit misleading: we check that we found the binary
+        # on the local machine, yet we may be preparing a command for a
+        # remote client... Since we expect all of them to have a working cado
+        # installation, it does work.
+        if not exec_search_successful:
             self.execfile = os.sep.join([self.subdir, binary])
             if not skip_check_binary_exists:
                 # Raising an exception here makes it impossible to run
                 # doctests for each Program subclass
                 raise Exception(f"Binary executable file {binary} not found"
                                 " (did you run \"make\" ?)")
+
         self.suggest_subdir[self.execfile] = subdir
 
     @classmethod
@@ -792,11 +820,11 @@ class Polyselect(Program):
     """
     >>> p = Polyselect(P=5, N=42, degree=4, verbose=True,
     ...                skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ", " ", 1)
+    >>> p.make_command_line()
     'polyselect/polyselect -P 5 -N 42 -degree 4 -v'
     >>> p = Polyselect(P=5, N=42, degree=4, verbose=True,
     ...                skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ", " ", 1)
+    >>> p.make_command_line()
     'polyselect/polyselect -P 5 -N 42 -degree 4 -v'
     """
     binary = "polyselect"
@@ -818,8 +846,6 @@ class Polyselect(Program):
                  # -out is filename for msieve-format output ; absolutely
                  # no reason to have it here.
                  # out: Parameter(is_output_file=True) = None,
-                 printdelay: Parameter("s",  # noqa: F821
-                                       checktype=int) = None,
                  keep: Parameter(checktype=int) = None,
                  sopteffort: Parameter(checktype=int) = None,
                  **kwargs):
@@ -830,7 +856,7 @@ class PolyselectRopt(Program):
     """
     >>> p = PolyselectRopt(ropteffort=5, inputpolys="foo.polys",
     ...                    verbose=True, skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ", " ", 1)
+    >>> p.make_command_line()
     'polyselect/polyselect_ropt -v -inputpolys foo.polys -ropteffort 5'
     """
     binary = "polyselect_ropt"
@@ -945,11 +971,11 @@ class Alpha(Program):
 class MakeFB(Program):
     """
     >>> p = MakeFB(poly="foo.poly", lim=1, skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ", " ", 1)
+    >>> p.make_command_line()
     'sieve/makefb -poly foo.poly -lim 1'
     >>> p = MakeFB(poly="foo.poly", lim=1, maxbits=5,
     ...            stdout="foo.roots", skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ", " ", 1)
+    >>> p.make_command_line()
     'sieve/makefb -poly foo.poly -lim 1 -maxbits 5 > foo.roots'
     """
     binary = "makefb"
@@ -972,15 +998,13 @@ class FreeRel(Program):
     >>> p = FreeRel(poly="foo.poly", renumber="foo.renumber",
     ...             lpb0=1, lpb1=2, out="foo.freerel",
     ...             skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ",
-    ...                               " ", 1)  # doctest: +NORMALIZE_WHITESPACE
+    >>> p.make_command_line() # doctest: +NORMALIZE_WHITESPACE
     'sieve/freerel -poly foo.poly -renumber foo.renumber
     -lpb0 1 -lpb1 2 -out foo.freerel'
     >>> p = FreeRel(poly="foo.poly", renumber="foo.renumber",
     ...             lpb0=1, lpb1=2, out="foo.freerel", pmin=123, pmax=234,
     ...             skip_check_binary_exists=True)
-    >>> p.make_command_line().replace(defaultsuffix + " ",
-    ...                               " ", 1)  # doctest: +NORMALIZE_WHITESPACE
+    >>> p.make_command_line() # doctest: +NORMALIZE_WHITESPACE
     'sieve/freerel -poly foo.poly -renumber foo.renumber
     -lpb0 1 -lpb1 2 -out foo.freerel -pmin 123 -pmax 234'
     """
@@ -999,6 +1023,19 @@ class FreeRel(Program):
                  pmax: Parameter(checktype=int) = None,
                  dl: Toggle() = None,
                  threads: Parameter("t", checktype=int) = None,  # noqa: F821
+                 **kwargs):
+        super().__init__(locals(), **kwargs)
+
+
+class IsSquareFreeUpTo(Program):
+    binary = "is_squarefree_up_to"
+    name = binary
+    subdir = "misc"
+
+    def __init__(self, *,
+                 N: Parameter(checktype=int),
+                 B: Parameter(checktype=int),
+                 skip2: Toggle() = None,
                  **kwargs):
         super().__init__(locals(), **kwargs)
 
@@ -1218,7 +1255,7 @@ class Purge(Program):
                  outdel: Parameter(is_output_file=True) = None,
                  keep: Parameter(checktype=int) = None,
                  threads: Parameter("t", checktype=int) = None,  # noqa: F821
-                 npass: Parameter(checktype=int) = None,
+                 nsteps: Parameter(checktype=int) = None,
                  force_posix_threads: Toggle(dash=True) = None,
                  required_excess: Parameter(checktype=float) = None,
                  **kwargs):
@@ -1236,6 +1273,7 @@ class Merge(Program):
                  skip: Parameter(checktype=int) = None,
                  target_density: Parameter(checktype=float) = None,
                  target_excess: Parameter(checktype=int) = None,
+                 incr: Parameter(checktype=int) = None,
                  threads: Parameter("t", checktype=int) = None,  # noqa: F821
                  force_posix_threads: Toggle(dash=True) = None,
                  **kwargs):
@@ -1253,6 +1291,7 @@ class MergeDLP(Program):
                  skip: Parameter(checktype=int) = None,
                  target_density: Parameter(checktype=float) = None,
                  target_excess: Parameter(checktype=int) = None,
+                 incr: Parameter(checktype=int) = None,
                  threads: Parameter("t", checktype=int) = None,  # noqa: F821
                  **kwargs):
         super().__init__(locals(), **kwargs)
@@ -1362,9 +1401,6 @@ class BWC(Program):
                  seed: ParameterEq() = None,
                  balancing_options: ParameterEq() = None,
                  **kwargs):
-        if os.name == "nt":
-            kwargs.setdefault("runprefix", "perl.exe")
-            kwargs.setdefault("execsuffix", "")
         super().__init__(locals(), **kwargs)
 
     def make_command_line(self, *args, **kwargs):
@@ -1547,15 +1583,13 @@ class CadoNFSClient(Program):
                  certsha1: DashParameter() = None,
                  wustatuscheck_interval: Parameter(prefix='--') = None,  # noqa
                  **kwargs):
-        if os.name == "nt":
-            kwargs.setdefault("runprefix", "python3.exe")
         super().__init__(locals(), **kwargs)
 
 
 class SSH(Program):
     binary = "ssh"
     name = binary
-    path = "/usr/bin"
+    lookup_PATH = True
 
     def __init__(self,
                  host: PositionalParameter(),
@@ -1574,7 +1608,7 @@ class SSH(Program):
 class RSync(Program):
     binary = "rsync"
     name = binary
-    path = "/usr/bin"
+    lookup_PATH = True
 
     def __init__(self,
                  sourcefile: PositionalParameter(),
@@ -1586,7 +1620,7 @@ class RSync(Program):
 class Ls(Program):
     binary = "ls"
     name = binary
-    path = "/bin"
+    lookup_PATH = True
 
     def __init__(self,
                  *args: PositionalParameter(),
@@ -1598,7 +1632,7 @@ class Ls(Program):
 class Kill(Program):
     binary = "kill"
     name = binary
-    path = "/bin"
+    lookup_PATH = True
 
     def __init__(self,
                  *args: PositionalParameter(),

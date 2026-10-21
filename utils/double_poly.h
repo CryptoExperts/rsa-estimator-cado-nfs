@@ -17,6 +17,7 @@
 #include "fmt/ostream.h"
 
 #include "named_proxy.hpp"
+#include "utils_cxx.hpp"
 #endif
 
 #include "macros.h"    // for GNUC_VERSION_ATLEAST
@@ -45,7 +46,7 @@ typedef struct double_poly_s * double_poly_ptr;
 typedef const struct double_poly_s * double_poly_srcptr;
 #endif
 
-/* double_poly.c */
+/* double_poly.cpp */
 void double_poly_init (double_poly_ptr, int deg);
 void double_poly_realloc (double_poly_ptr, unsigned int nc);
 void double_poly_clear (double_poly_ptr);
@@ -57,7 +58,6 @@ void double_poly_set_xi(double_poly_ptr s, int i);
 
 void double_poly_cleandeg(double_poly_ptr f, int deg);
 
-int double_poly_cmp(double_poly_srcptr a, double_poly_srcptr b);
 int double_poly_has_inf(double_poly_srcptr f);
 int double_poly_has_nan(double_poly_srcptr f);
 double double_poly_lc(double_poly_srcptr f);
@@ -161,9 +161,9 @@ namespace fmt {
     template <> struct formatter<cxx_double_poly>: ostream_formatter {};
 }
 
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void double_poly_init(cxx_double_poly & pl, int) __attribute__((error("double_poly_init must not be called on a double_poly reference -- it is the caller's business (via a ctor)")));
-extern void double_poly_clear(cxx_double_poly & pl) __attribute__((error("double_poly_clear must not be called on a double_poly reference -- it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+CXX_WRAPPER_POISON(cxx_double_poly, double_poly_init);
+CXX_WRAPPER_POISON(cxx_double_poly, double_poly_clear);
 #endif
 
 #endif

@@ -427,4 +427,4 @@ class ResidueStdOp : public layer::Residue
 
 } /* namespace arithxx_details */
 
-#endif	/* UTILS_ARITHXX_RESIDUE_STD_OP_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_RESIDUE_STD_OP_HPP */

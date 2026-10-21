@@ -7,6 +7,7 @@
  * The WHERE_AM_I_UPDATE macro itself is defined in las-where-am-i.hpp
  */
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -44,7 +45,13 @@
 
 static size_t bucket_misalignment(size_t const sz, size_t const sr MAYBE_UNUSED)
 {
-    size_t size = sz;
+    /* A bucket array may receive so few updates that the expected
+     * number per bucket rounds down to zero, and then so does the room
+     * we would allow for its deviation. Any update is then an overflow,
+     * and no multiplier can fix it. This happens with a nearly empty part
+     * of the factor base, for instance with an ad hoc factor base made
+     * of a few large primes. */
+    size_t size = std::max<size_t>(sz, 16);
 #ifdef HAVE_SSE2
     /* Round up to a multiple of CACHELINESIZE to make SSE2 aligned accesses
        work */
@@ -66,8 +73,8 @@ void bucket_array_t<LEVEL, HINT>::reset_pointers()
         r.clear();
 }
 
-/* Allocate enough memory to be able to store _n_bucket buckets, each of at
-   least min_bucket_size entries. If enough (or more) memory was already
+/* Allocate enough memory to be able to store new_n_bucket buckets, each
+   sized according to fill_ratio. If enough (or more) memory was already
    allocated, does not shrink the allocation. */
 template <int LEVEL, hint_type HINT>
 void bucket_array_t<LEVEL, HINT>::allocate_memory(
@@ -98,7 +105,7 @@ void bucket_array_t<LEVEL, HINT>::allocate_memory(
      * right by a few bits (logI - LOG_BUCKET_REGIONS[LEVEL]).
      * Bucket regions for which this line ordinate is even will receive
      * updates for 50% of the locations only, in contrast to 100% when the
-     * ordinate is even.
+     * ordinate is odd.
      *
      * All of this is only true if parity_skip is set. Under sublattices,
      * the fill does not skip anything, and all locations receive
@@ -174,7 +181,12 @@ void bucket_array_t<LEVEL, HINT>::allocate_memory(
                 LEVEL, HINT::rtti[0], new_big_size * sizeof(update_t),
                 new_n_bucket, bs_even, sizeof(update_t));
         }
-        big_data = memory.make_unique_physical_array<update_t>(new_big_size, true);
+        /* We cannot use this call to do the allocation+touch in an
+         * way that keeps RSS to the max (vs the sum). touching the area
+         * must come next.
+         */
+        big_data = memory.make_unique_physical_array<update_t>(new_big_size);
+        memory.touch(big_data.get(), new_big_size);
     }
 
     if (!big_data)
@@ -518,7 +530,7 @@ void downsort(fb_factorbase::slicing const & fbs MAYBE_UNUSED,
     BA_out.add_slice_index(0);
 
     /* Time recording for this function is done by the caller
-     * (downsort_wrapper)
+     * (downsort_object::ds() in las-downsort.cpp)
      */
     /* Rather similar to purging, except it doesn't purge */
     int logB = LOG_BUCKET_REGIONS[INPUT_LEVEL - 1];
@@ -623,7 +635,7 @@ void downsort(fb_factorbase::slicing const & fbs,
     BA_out.add_slice_index(0);
 
     /* Time recording for this function is done by the caller
-     * (downsort_wrapper)
+     * (downsort_object::ds() in las-downsort.cpp)
      */
 
     int logB = LOG_BUCKET_REGIONS[INPUT_LEVEL - 1];

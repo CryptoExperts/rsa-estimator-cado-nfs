@@ -411,8 +411,7 @@ static void declare_usage(cxx_param_list & pl)
   snprintf(str, 200, "size-optimization effort (default %d)",
 	   SOPT_DEFAULT_EFFORT);
   pl.declare_usage("sopteffort", str);
-  pl.declare_usage("s", str);
-  pl.declare_usage("t", "number of threads to use (default 1)");
+  pl.declare_usage("t", "number of threads to use, or 'auto' (default: auto if hwloc is available, else 1)");
   pl.declare_usage("F", "number of finer-grain threads to use (default 1)");
   pl.declare_usage("v", "verbose mode");
   pl.declare_usage("q", "quiet mode");

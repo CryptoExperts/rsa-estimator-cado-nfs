@@ -111,7 +111,7 @@ class nfs_work {
     uint32_t J = 0;
 
     /* This is used only in batch mode. The list of cofactorization
-     * candidates will be transfered to the main list when we're done
+     * candidates will be transferred to the main list when we're done
      * with this special-q */
     lock_guarded_container<std::list<cofac_candidate>> cofac_candidates;
 
@@ -176,44 +176,31 @@ class nfs_work {
          * unfortunately.
          */
         template<sieve_method Algo>
-        side_data(int multiplex, int nr_workspaces, Algo)
-            : group(multiplex, nr_workspaces)
+        side_data(int nr_workspaces, Algo)
+            : group(nr_workspaces)
             , ssd(std::make_unique<typename Algo::smallsieve>())
         {
         }
 
-        template <int LEVEL, hint_type HINT>
-        void reset_all_pointers(int slot = 0)
+        template <int LEVEL, hint_type HINT> void reset_all_pointers()
         {
-            if constexpr (LEVEL == 1)
-                group.get<LEVEL, HINT>(slot).reset_all_pointers();
-            else
-                group.get<LEVEL, HINT>().reset_all_pointers();
+            group.get<LEVEL, HINT>().reset_all_pointers();
         }
         template <int LEVEL, hint_type HINT>
             requires (!HINT::is_long_v)
-            auto reserve_BA(int slot = 0) {
-                if constexpr (LEVEL == 1)
-                    return group.get<LEVEL, HINT>(slot).reserve();
-                else
-                    return group.get<LEVEL, HINT>().reserve();
+            auto reserve_BA() {
+                return group.get<LEVEL, HINT>().reserve();
             }
         template <int LEVEL, hint_type HINT>
             requires HINT::is_long_v
             bucket_array_t<LEVEL, HINT> &
-            acquire_BA(size_t rank, int slot = 0) {
-                if constexpr (LEVEL == 1)
-                    return group.get<LEVEL, HINT>(slot).acquire(rank);
-                else
-                    return group.get<LEVEL, HINT>().acquire(rank);
+            acquire_BA(size_t rank) {
+                return group.get<LEVEL, HINT>().acquire(rank);
             }
 
         template <int LEVEL, hint_type HINT>
-            size_t rank_BA(bucket_array_t<LEVEL, HINT> const & BA, int slot = 0) {
-                if constexpr (LEVEL == 1)
-                    return group.get<LEVEL, HINT>(slot).rank(BA);
-                else
-                    return group.get<LEVEL, HINT>().rank(BA);
+            size_t rank_BA(bucket_array_t<LEVEL, HINT> const & BA) {
+                return group.get<LEVEL, HINT>().rank(BA);
             }
 
         /*
@@ -225,11 +212,8 @@ class nfs_work {
 
         template <int LEVEL, hint_type HINT>
             std::vector<bucket_array_t<LEVEL, HINT>> const &
-            bucket_arrays(int slot = 0) const {
-                if constexpr (LEVEL == 1)
-                    return group.get<LEVEL, HINT>(slot).bucket_arrays();
-                else
-                    return group.get<LEVEL, HINT>().bucket_arrays();
+            bucket_arrays() const {
+                return group.get<LEVEL, HINT>().bucket_arrays();
             }
 
         dumpfile_t dumpfile;
@@ -257,7 +241,7 @@ class nfs_work {
     struct thread_data {
         struct side_data {
             /* The real array where we apply the sieve.
-             * This has size BUCKET_REGION_0 and should be close to L1
+             * This has size BUCKET_REGION and should be close to L1
              * cache size. */
             unsigned char *bucket_region = nullptr;
         };
@@ -270,7 +254,7 @@ class nfs_work {
 
         /* A note on SS versus sides[side].bucket_region.
          *
-         * All of this in only used in process_bucket_region. However, as
+         * All of this is only used in process_bucket_region. However, as
          * these are pretty hammered areas, we prefer to have them
          * allocated once and for all.
          *
@@ -345,6 +329,13 @@ class nfs_work_cofac {
     special_q doing;
 
     facul_strategies const * strategies;
+
+    /* When a strategy file leaves some pairs of cofactor sizes out,
+     * survivors whose estimated sizes (from the sieve) cannot be near
+     * any accepted pair are dropped before any work is done on them.
+     * accept_estimate[e0 * 256 + e1] says whether estimated sizes
+     * (e0,e1), in bits, are kept. Empty when there is no such filter. */
+    std::vector<uint8_t> accept_estimate;
 
     /* yes, the ctor takes a non-const reference, but this->las is const.
      * This is because the ctor wants to access the cache in the las

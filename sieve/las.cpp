@@ -52,8 +52,10 @@
 #include "las-downsort.hpp"
 #include "las-duplicate.hpp"
 #include "las-fill-in-buckets.hpp"
+#include "las-forwardtypes.hpp"
 #include "las-globals.hpp"
 #include "las-info.hpp"
+#include "las-memory.hpp"
 #include "las-multiobj-globals.hpp"
 #include "las-norms.hpp"
 #include "las-output.hpp"
@@ -64,6 +66,7 @@
 #include "las-side-config.hpp"
 #include "las-sieve-shared-data.hpp"
 #include "las-siever-config.hpp"
+#include "las-special-markers.hpp"
 #include "las-special-q-task-collection.hpp"
 #include "las-special-q-task.hpp"
 #include "las-threads-work-data.hpp"
@@ -99,7 +102,7 @@ static void configure_aliases(cxx_param_list & pl)
 {
     pl.configure_alias("log-bucket-region", "B");
     pl.configure_alias("log-bucket-region-step", "Bi");
-    pl.configure_alias("bucket-batch-size", "bbs");
+    pl.configure_alias("bucket-pass-log-updates", "bkpass");
     pl.configure_alias("nr-workspaces", "nw");
     las_output::configure_aliases(pl);
     tdict::configure_aliases(pl);
@@ -139,7 +142,10 @@ static void declare_usage(cxx_param_list & pl)/*{{{*/
     pl.declare_usage("sublat", "modulus for sublattice sieving");
 
     pl.declare_usage("log-bucket-region", "set bucket region to 2^x");
-    pl.declare_usage("log-bucket-region-step", "set the number of level-(n-1) buckets inside a level-n bucket to 2^x");
+    pl.declare_usage("log-bucket-region-step", "set the number of level-(n-1) buckets inside a level-n bucket to 2^x (default 8, or 12 with two bucket levels)");
+    pl.declare_usage("bucket-pass-log-updates", "fill the top-level buckets in windows sized so that each prime writes about 2^x updates per window (default 7; 0 = one pass over all buckets)");
+    pl.declare_usage("bucket-pass-ratio", "ratio between the primes that get two consecutive window sizes with -bucket-pass-log-updates (default 2)");
+    pl.declare_usage("bucket-pass-max-window", "cap the windows of -bucket-pass-log-updates at 2^x buckets (default -1: a quarter of the buckets when there are at least 2^15; 0: no cap)");
 
     siever_config::declare_usage<ALGO>(pl);
 
@@ -147,7 +153,7 @@ static void declare_usage(cxx_param_list & pl)/*{{{*/
     pl.declare_usage("file-cofact", "provide file with strategies for the cofactorization step");
     pl.declare_usage("prepend-relation-time", "prefix all relation produced with time offset since beginning of special-q processing");
     pl.declare_usage("sync", "synchronize all threads at each special-q");
-    pl.declare_usage("sync-thread-pool", "synchronize the thread pool (implies -t 1 !!)");
+    pl.declare_usage("sync-thread-pool", "synchronize the thread pool (requires -t 1 !!)");
     where_am_I::decl_usage(pl);
     if (dlp_descent) {
         pl.declare_usage("recursive-descent", "descend primes recursively");
@@ -286,6 +292,19 @@ static size_t expected_memory_usage_per_binding_zone(siever_config const & sc,/*
     }
     return memory;
 }/*}}}*/
+/* What narrays bucket arrays that hold `bytes` of updates in total
+ * occupy: each has some slack at its end (see
+ * bucket_array_t::allocate_memory), and is rounded up to large pages.
+ * With many threads, there are many small arrays, and this is far from
+ * negligible. */
+static size_t bucket_arrays_footprint(double bytes, size_t narrays)/*{{{*/
+{
+    if (!narrays || bytes <= 0)
+        return 0;
+    size_t const per_array = bytes / narrays + (1 << 20);
+    return narrays * las_memory_accessor::physical_footprint(per_array);
+}/*}}}*/
+
 /* This does not count the footprint per binding zone */
 static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
         las_info const & las,
@@ -501,7 +520,8 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
                         fib_level, side, nprimes, nupdates,
                         fib_level, fib_level,
                         nba,
-                        size_disp(more = ms[fib_level] * nupdates * ss[fib_level]));
+                        size_disp(more = bucket_arrays_footprint(
+                                ms[fib_level] * nupdates * ss[fib_level], nba)));
                 memory += more;
             }
             if (use_precomputed_lattices) {
@@ -566,7 +586,8 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
                             level,
                             side, nupdates_D,
                             level, level,
-                            size_disp(more = ml[level] * nupdates_D * sl[level]));
+                            size_disp(more = bucket_arrays_footprint(
+                                    ml[level] * nupdates_D * sl[level], nba)));
                     memory += more;
                 }
                 {
@@ -598,6 +619,38 @@ static size_t expected_memory_usage_per_subjob(siever_config const & sc,/*{{{*/
         }
     }
 
+    return memory;
+}/*}}}*/
+/* The small sieve start positions: one per region and per prime below
+ * the first threshold, for the regions of one level-2 bucket
+ * (2^LOG_BUCKET_REGION_step of them, or all the sieve area if it is
+ * smaller), plus w more, in two sets (the second is filled while pbr
+ * uses the first). See small_sieve_prepare_many_start_positions.
+ * siqs_pos_t has the same size as spos_t.
+ */
+static size_t expected_memory_usage_start_positions(siever_config const & sc,/*{{{*/
+        las_info const & las,
+        int print)
+{
+    int const hush = print ? 0 : 3;
+    size_t memory = 0;
+    size_t more;
+    for(int side = 0 ; side < las.cpoly.nsides() ; side++) {
+        if (!sc.sides[side].lim) continue;
+        size_t const nsmall = nprimes_interval(2,
+                sc.instantiate_thresholds(side).thresholds[0]);
+        size_t const nregions = std::min(
+                size_t(1) << LOG_BUCKET_REGION_step,
+                iceildiv(size_t(1) << sc.logA, BUCKET_REGIONS[1]));
+        int const v = sc.logI - LOG_BUCKET_REGION;
+        size_t const w = v > 0 ? size_t(1) << v : 1;
+        verbose_fmt_print(0, 3 + hush,
+                "# side {}: small sieve start positions"
+                " for {} primes in {} regions: {}\n",
+                side, nsmall, nregions + w,
+                size_disp(more = 2 * (nregions + w) * nsmall * sizeof(spos_t)));
+        memory += more;
+    }
     return memory;
 }/*}}}*/
 static size_t expected_memory_usage_per_subjob_worst_logI(siever_config const & sc0, las_info const & las, int nthreads, int print, bkmult_specifier const * hypothetical_bkmult = nullptr)/*{{{*/
@@ -638,6 +691,14 @@ static size_t expected_memory_usage_per_subjob_worst_logI(siever_config const & 
             max_memory = memory;
         }
     }
+    /* The start positions are allocated anew for each special-q, but
+     * what they take at the largest logI stays with the process, next
+     * to the bucket arrays of the logI that needs the most. */
+    sc.logI = logImax;
+    verbose_fmt_print(0, 3 + hush,
+            "# Expected memory usage per subjob for logI={},"
+            " small sieve start positions:\n", sc.logI);
+    max_memory += expected_memory_usage_start_positions(sc, las, print);
     if (logImin != logImax || main_output->verbose < 2 + hush)
         verbose_fmt_print(0, 0 + hush,
                 "# Expected memory use per subjob (max reached for logI={}):"
@@ -744,7 +805,8 @@ static void per_special_q_banner(special_q const & doing)
     // arrange so that we don't have the same header line as the one
     // which prints the q-lattice basis
     verbose_fmt_print(0, 2, "#\n");
-    verbose_fmt_print(0, 1, "# Now sieving {}\n", doing);
+    verbose_fmt_print(0, 1, "{}\n",
+            cado::special_markers::begin_special_q { doing });
 }
 
 /* This is the core of the sieving routine. We do fill-in-buckets,
@@ -773,7 +835,11 @@ static void do_one_special_q_sublat(nfs_work & ws, std::shared_ptr<nfs_work_cofa
 
     /* TODO: is there a way to share this in sublat mode ? */
 
-    std::vector<cado::multityped_array<precomp_plattice_t, 1, FB_MAX_PARTS - 1>> precomp_plattices(nsides);
+    /* This lives as long as the thread of the subjob, so that the
+     * storage of the lattices is reused from one special-q to the next
+     * (see fill_in_buckets_prepare_plattices()). */
+    static thread_local std::vector<cado::multityped_array<precomp_plattice_t, 1, FB_MAX_PARTS - 1>> precomp_plattices;
+    precomp_plattices.resize(nsides);
 
     {
         {
@@ -938,14 +1004,11 @@ do_one_special_q(
 
         std::string extra;
         if (ws.task->depth())
-            extra = fmt::format(" # within descent, currently at depth ", ws.task->depth());
+            extra = fmt::format(" # within descent, currently at depth {}", ws.task->depth());
 
-        /* should stay consistent with DUPECHECK line printed in
-         * sq_finds_relation() */
-        verbose_fmt_print(0, 2,
-                "# Sieving {}; I={}; J={};{}\n",
-                Q,
-                1U << ws.conf.logI, ws.J, extra);
+        verbose_fmt_print(0, 2, "{}\n",
+                cado::special_markers::sieving<ALGO::special_q_data> {
+                    Q, 1U << ws.conf.logI, ws.J, extra });
 
         if (!las.tree->todo->allow_composite_special_q()
                 && !Q.doing.is_prime()){
@@ -958,7 +1021,8 @@ do_one_special_q(
     for (auto const & ij: Q.sublat.sublattices()) {
         Q.sublat = ij;
         if (Q.sublat.m > 1)
-            verbose_fmt_print(0, 1, "# Sublattice {}\n", Q.sublat);
+            verbose_fmt_print(0, 1, "{}\n",
+                    cado::special_markers::begin_sublattice { Q.sublat });
         do_one_special_q_sublat(ws, wc_p, aux_p, Q, pool);
     }
 
@@ -1117,7 +1181,7 @@ static void las_subjob(las_info & las, int subjob, report_and_timer & global_rt)
         nfs_work ws(las, ALGO{});
 
         /* {{{ Doc on todo list handling
-         * The function las_todo_feed behaves in different
+         * todo_list_base::feed_and_pop() behaves in different
          * ways depending on whether we're in q-range mode or in q-list mode.
          *
          * q-range mode: the special-q's to be handled are specified as a
@@ -1354,8 +1418,9 @@ static void quick_subjob_loop_using_cache(las_info & las)/*{{{*/
         if (!choose_sieve_area(las, *task, conf, Q, J)) continue;
         check_whether_q_above_large_prime_bound(conf, doing);
 
-        verbose_fmt_print(0, 2, "# Sieving {}; I={}; J={};\n",
-                Q, 1U << conf.logI, J);
+        verbose_fmt_print(0, 2, "{}\n",
+                cado::special_markers::sieving<ALGO::special_q_data> {
+                    Q, 1U << conf.logI, J });
 
         std::string const filepath = las.rel_cache.find_filepath(doing.p);
 
@@ -1384,7 +1449,8 @@ static void quick_subjob_loop_using_cache(las_info & las)/*{{{*/
             verbose_fmt_print(0, 1, "{}{}\n", prefix, rel);
         }
         
-        verbose_fmt_print (0, 1, "# Time for {}: [not reported in relation-cache mode]\n", Q.doing);
+        verbose_fmt_print (0, 1, "{} [not reported in relation-cache mode]\n",
+                cado::special_markers::end_special_q { Q.doing });
     }
 
     ct0 = seconds() - ct0;
@@ -1450,7 +1516,24 @@ static int las_main (int argc0, char const * argv0[])/*{{{*/
     if (dlp_descent)
         pl.parse("grace-time-ratio", general_grace_time_ratio);
     pl.parse("log-bucket-region", LOG_BUCKET_REGION);
+    /* With two bucket levels, the level-1 primes are filled once per
+     * level-2 bucket, so that the size of a level-2 bucket is also the
+     * window of the level-1 fill. With the default step of 8, that is
+     * 256 level-1 buckets, over which the primes near bkthresh1 write a
+     * fraction of an update, and the fixed cost of each pass dominates.
+     * With a step of 12, two-level sieving costs about half as much with
+     * the RSA-240 and RSA-250 parameters. With three levels, level-3
+     * buckets would then be 2^40 positions, so the default stays there.
+     */
+    if (!pl.lookup_old("log-bucket-region-step")
+            && pl.lookup_old("bkthresh1") && !pl.lookup_old("bkthresh2"))
+        LOG_BUCKET_REGION_step = 12;
     pl.parse("log-bucket-region-step", LOG_BUCKET_REGION_step);
+    pl.parse("bucket-pass-log-updates", BUCKET_PASS_LOG_UPDATES);
+    pl.parse("bucket-pass-ratio", BUCKET_PASS_RATIO);
+    pl.parse("bucket-pass-max-window", BUCKET_PASS_MAX_LOG_WINDOW);
+    if (BUCKET_PASS_RATIO <= 1)
+        throw cado::error("-bucket-pass-ratio must be > 1");
     set_LOG_BUCKET_REGION();
 
     tdict::interpret_parameters(pl);
@@ -1593,11 +1676,11 @@ static int las_main (int argc0, char const * argv0[])/*{{{*/
         }
 
         std::vector<std::thread> subjobs;
-        /* In theory we would be able to to multiple descents in parallel, of
-         * course, but how we should proceed with the todo list, our brace
-         * mechanism, and the descent tree thing is altogether not obvious
+        /* In the descent case, all subjobs share the descent forest (see
+         * special_q_task_collection_tree), so that several descents, and
+         * several special-q's within a descent, proceed in parallel.
          */
-        const int nsubjobs = /* dlp_descent ? 1 : */ las.number_of_subjobs_total();
+        const int nsubjobs = las.number_of_subjobs_total();
         subjobs.reserve(nsubjobs);
         for(int subjob = 0 ; subjob < nsubjobs ; ++subjob) {
             /* when references are passed through variadic template arguments
@@ -1707,13 +1790,24 @@ static int las_main (int argc0, char const * argv0[])/*{{{*/
             verbose_fmt_print (0, 1, "# batch reported time for additional threads: {:.2f}\n", extra_time);
             batch_timer.add_foreign_time(extra_time);
 
+            /* -dup: as for the relations that do not go through the
+             * batch, mark those that a smaller special-q would find
+             * too. This is done before the output is locked below,
+             * since the check may print things of its own. */
+            std::vector<bool> dupe;
+            if (las.suppress_duplicates)
+                for(auto const & rq : rels)
+                    for(auto const & rel : rq.second)
+                        dupe.push_back(relation_is_duplicate(rel, rq.first, las));
+
             verbose_output_start_batch();
             nfs_aux::rel_hash_t rel_hash;
             size_t nondup = 0;
+            size_t k = 0;
             for(auto const & rq : rels) {
-                verbose_fmt_print(0, 1, "# {} relations for {}\n",
-                        rq.second.size(),
-                        rq.first);
+                verbose_fmt_print(0, 1, "{}\n",
+                        cado::special_markers::batch_relations {
+                            rq.second.size(), rq.first });
                 for(auto const & rel : rq.second) {
                     nfs_aux::abpair_t const ab(rel.a, rel.b);
                     bool const is_new_rel = rel_hash.insert(ab).second;
@@ -1722,9 +1816,12 @@ static int las_main (int argc0, char const * argv0[])/*{{{*/
                      * that was aborted because of an exception. (occurs
                      * only with 2-level sieving)
                      */
-                    nondup += is_new_rel;
+                    bool const is_dupe = is_new_rel && !dupe.empty() && dupe[k];
+                    k++;
+                    nondup += is_new_rel && !is_dupe;
                     verbose_fmt_print(0, 1, "{}{}\n",
-                            is_new_rel ? "" : "# DUP ", rel);
+                            !is_new_rel ? "# DUP " : (is_dupe ? "# DUPE " : ""),
+                            rel);
                 }
             }
             verbose_output_end_batch();

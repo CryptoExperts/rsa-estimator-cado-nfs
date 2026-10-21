@@ -123,7 +123,7 @@ struct polymat {
  * At the moment there is no additional table designed to improve the
  * choice.
  *
- * Cutoffs are used only by lingen-polymat.c and lingen-bigpolymat.c -- however
+ * Cutoffs are used only by lingen_polymat.cpp -- however
  * the tuning program also uses it, so we expose it here too.
  */
 /* Such a cutoff structure is used for finding which algorithm to used

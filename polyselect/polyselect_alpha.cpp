@@ -264,7 +264,7 @@ double get_alpha(mpz_poly_srcptr f, unsigned long B)
     return alpha;
 }
 
-/* affine part of the special valution for polynomial f over p. */
+/* affine part of the special valuation for polynomial f over p. */
 double special_valuation_affine(mpz_poly_srcptr f, unsigned long p,
                                 mpz_srcptr disc, gmp_randstate_ptr rstate)
 {
@@ -492,7 +492,7 @@ unsigned long get_alpha_bound(void)
     return a;
 }
 
-/* mu and sigma in function exp_alpha() */
+/* mu and sigma in function expected_alpha() */
 #define MU 0.0
 
 #define SIGMA 0.824

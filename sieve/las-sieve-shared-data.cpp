@@ -50,7 +50,7 @@ sieve_shared_data::side_data::side_data(int side,
 
 /* FIXME: get_trialdiv_data is currently in las-trialdiv.cpp ; it belongs
  * here (that is, the bulk should stay there, but the interaction with
- * the cache mechanism should be be here instead).
+ * the cache mechanism should be here instead).
  */
 
 /* The fb_factorbase ctor parses the lim[01] and powlim[01] directly from

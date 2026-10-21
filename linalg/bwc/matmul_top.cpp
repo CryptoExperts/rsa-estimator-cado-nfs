@@ -904,7 +904,7 @@ static std::string matrix_get_derived_cache_filename_stem(std::string const & ma
         pos[d] = wr.jrank * wr.ncores + wr.trank;
     }
     std::string const dn = matrix_get_derived_cache_subdir(matrixname, pi);
-    return fmt::format("{}/{}.{}.h{}.v{}", dn, dn, checksum, pos[1], pos[0]);
+    return fmt::format("{}/{}.{:08x}.h{}.v{}", dn, dn, checksum, pos[1], pos[0]);
 }
 
 static std::string matrix_get_derived_submatrix_filename(std::string const & matrixname, parallelizing_info & pi)
@@ -941,7 +941,7 @@ static void matmul_top_init_fill_balancing_header(matmul_top_data & mmt, int i, 
                     mba.rectangular = 0;
                     mba.skip_decorrelating_permutation = 0;
                     mba.do_perm[0] = mf_bal_args::MF_BAL_PERM_AUTO;
-                    mba.do_perm[0] = mf_bal_args::MF_BAL_PERM_AUTO;
+                    mba.do_perm[1] = mf_bal_args::MF_BAL_PERM_AUTO;
                     mf_bal_adjust_from_option_string(&mba, pl.lookup_old("balancing_options"));
                     /* withcoeffs being a switch for param_list, it is
                      * clobbered by the configure_switch mechanism */
@@ -1030,13 +1030,13 @@ static void matmul_top_init_prepare_local_permutations(matmul_top_data & mmt, in
             ASSERT_ALWAYS(rowperm_items == Mloc.bal.trows);
             if (mmt.pi.m.jrank != 0)
                 bal_tmp.rowperm = (uint32_t *) malloc(Mloc.bal.trows * sizeof(uint32_t));
-            MPI_Bcast(bal_tmp.rowperm, Mloc.bal.trows * sizeof(uint32_t), MPI_BYTE, 0, mmt.pi.m.pals);
+            MPI_Bcast(bal_tmp.rowperm, Mloc.bal.trows, CADO_MPI_UINT32_T, 0, mmt.pi.m.pals);
         }
         if (colperm_items) {
             ASSERT_ALWAYS(colperm_items == Mloc.bal.tcols);
             if (mmt.pi.m.jrank != 0)
                 bal_tmp.colperm = (uint32_t *) malloc(Mloc.bal.tcols * sizeof(uint32_t));
-            MPI_Bcast(bal_tmp.colperm, Mloc.bal.tcols * sizeof(uint32_t), MPI_BYTE, 0, mmt.pi.m.pals);
+            MPI_Bcast(bal_tmp.colperm, Mloc.bal.tcols, CADO_MPI_UINT32_T, 0, mmt.pi.m.pals);
         }
     }
     mmt.pi.m.serialize_threads(__FILE__, __LINE__);      /* important ! */
@@ -1413,8 +1413,6 @@ static void matmul_top_read_submatrix(matmul_top_data & mmt, int midx, cxx_param
     pl.parse("sequential_cache_build", sqb);
 
     std::unique_ptr<matrix_u32> m;
-    /* see remark in raw_matrix_u32.h about data ownership for type
-     * matrix_u32 */
 
     if (!cache_loaded) {
         // the mm layer is informed of the higher priority computations

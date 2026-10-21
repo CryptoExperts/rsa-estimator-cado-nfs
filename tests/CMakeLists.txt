@@ -7,11 +7,11 @@ if(MAGMA)
 endif()
 find_program(SAGE sage HINTS ENV SAGE)
 if(SAGE)
-    # ugly workaround for $30126
+    # ugly workaround for #30126
     if (EXISTS /proc/cpuinfo AND ${CMAKE_HOST_SYSTEM_PROCESSOR} STREQUAL "x86_64")
         file(STRINGS /proc/cpuinfo has_adx_flags REGEX "^flags.* adx ")
         if(NOT has_adx_flags)
-            message(STATUS "sage program found, but this linux machine does not have adx isntructions, so we can't use sagemath. See #30126")
+            message(STATUS "sage program found, but this linux machine does not have adx instructions, so we can't use sagemath. See #30126")
             set(SAGE NOTFOUND)
         endif()
     endif()
@@ -27,6 +27,24 @@ include(cado_test.cmake)
 include(cado_define_test.cmake)
 include(cado_divert_test.cmake)
 include(predefined_primes.cmake)
+
+if(SAGE)
+    # The first sage process in a fresh container takes 20 seconds or
+    # more to start, and the next ones take a couple of seconds. Pay
+    # this once, here, rather than in whichever *_with_sagemath tests
+    # happen to start first, and which then run into their timeouts.
+    # All tests whose name has "with_sagemath" require this fixture (see
+    # cado_test.cmake), so that ctest -R with_sagemath runs it as well.
+    # We run a .sage file, as the tests do: "sage -c" goes through a
+    # different path, which we have seen broken on a machine where the
+    # tests work.
+    file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/sagemath_warmup.sage "print(1)\n")
+    add_test(NAME sagemath_warmup
+        COMMAND ${SAGE} ${CMAKE_CURRENT_BINARY_DIR}/sagemath_warmup.sage)
+    set_tests_properties(sagemath_warmup PROPERTIES
+        FIXTURES_SETUP sagemath_warmup)
+    cado_set_test_timeout(sagemath_warmup 300)
+endif()
 
 
 
@@ -162,7 +180,6 @@ if(pz IN_LIST BWC_GFP_ARITHMETIC_BACKENDS)
         ${CADO_NFS_BINARY_DIR}/cado-nfs.py
         -qs -t 2
         slaves.downloadretry=1
-        tasks.linalg.bwc.balancing_options=reorder=columns
         1513082186477365836608886586480243097453
         TARGET_DEPENDENCIES full_dependencies_base
         siqs
@@ -191,7 +208,7 @@ if(pz IN_LIST BWC_GFP_ARITHMETIC_BACKENDS)
             det_from_lingen
             bwc_full_gfp
             siqs lingen_pz merge-dl replay-dl filter_galois factor
-            cl_structure_from_group_order
+            cl_structure_from_group_order is_squarefree_up_to
             AVOID_CONCURRENT 16
             ENVIRONMENT OMP_DYNAMIC=true OMP_NUM_THREADS=16
                         OMP_THREAD_LIMIT=16

@@ -104,9 +104,9 @@ void cxx_param_list::add_key(
     ::add_key(*this, key, value, o);
 }
 
-/* If step_on_empty_line is non-zero, then this function reads the file until a
- * line containing only space caracters (check with isspace) is found. It allows
- * to read a file contaning more than one polynomial.
+/* If stop_on_empty_line is true, then this function reads the file until a
+ * line containing only space characters (check with isspace) is found. It allows
+ * to read a file containing more than one polynomial.
  * Otherwise the function reads the whole file.
  */
 int cxx_param_list::read(std::istream & is, bool stop_on_empty_line)
@@ -502,10 +502,6 @@ void cxx_param_list::print_command_line(FILE * stream) const
 ...
 */
 
-#if GNUC_VERSION_ATLEAST(4,1,2) && GNUC_VERSION_ATMOST(4,2,2) \
-        && ! (__llvm__ || __clang__)
-        fmt::print(stream, "# WARNING: this version of GCC is known to miscompile CADO-NFS. See https://gitlab.inria.fr/cado-nfs/cado-nfs/-/issues/14490\n");
-#endif
 #endif
         fmt::print(stream, "# Compilation flags (C) " CFLAGS "\n");
         fmt::print(stream, "# Compilation flags (C++) " CXXFLAGS "\n");

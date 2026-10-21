@@ -90,7 +90,14 @@ struct las_info : public las_parallel_desc, private NonCopyable {
 #ifdef HAVE_HWLOC
     mutable std::map<cxx_hwloc_nodeset, sieve_shared_data> shared_structure_cache;
     sieve_shared_data & local_cache() const {
-        return shared_structure_cache.at(current_memory_binding());
+        auto it = shared_structure_cache.find(current_memory_binding());
+        if (it != shared_structure_cache.end())
+            return it->second;
+        /* A thread that is not bound to one of the memory zones, such
+         * as the main thread when it prints the relations found by
+         * the batch cofactorization, may use any of the copies. */
+        ASSERT_ALWAYS(!shared_structure_cache.empty());
+        return shared_structure_cache.begin()->second;
     }
     std::map<cxx_hwloc_nodeset, las_memory_accessor> las_memory_accessor_cache;
     public:
@@ -162,19 +169,11 @@ struct las_info : public las_parallel_desc, private NonCopyable {
 
     std::vector<unsigned long> dupqmin;   /* smallest q sieved, for dupsup */
     std::vector<unsigned long> dupqmax;   /* largest q sieved, for dupsup */
-
-    /* bucket_batch_size:
-     *
-     * Specifies the target number of level-1 bucket regions to allocate slots for
-     * and process concurrently during the downsorting and sieving phases.
-     *
-     * This has to be a power of two. It's naturally multiplied by the
-     * natural number of level-1 regions contained within a single
-     * higher-level bucket. The default is 1.  Setting a larger value
-     * enables multi-bucket concurrency across higher levels of the
-     * downsort tree.
-     */
-    int bucket_batch_size = 1;
+    /* With composite special-q, a schedule may also have sieved prime
+     * special-q beyond qfac-max, in [dupqmin, dupqmax_prime); then the
+     * composite ones are in [dupqmin_composite, dupqmax). */
+    std::vector<unsigned long> dupqmax_prime;
+    std::vector<unsigned long> dupqmin_composite;
 
     /* nr_workspaces: number of bucket arrays per reservation array. 0
      * means "derive it from the number of threads". */
@@ -203,9 +202,8 @@ struct las_info : public las_parallel_desc, private NonCopyable {
 
     /* the batch_print_survivors holds several variables that are
      * attached to the process of printing the survivors to files. This
-     * is activated by the batch_print_survivors option, and only if the
-     * batch_print_survivors_filename option is set (otherwise printing
-     * just goes to stdout, period). Printing
+     * is activated by the -batch-print-survivors option, which gives the
+     * basename of the files. Printing
      * is typically handled by one or maybe several print-dedicated
      * threads. In most normal cases, one printing thread should be
      * enough. Most fields in here are accessed with mm acquired. cv is

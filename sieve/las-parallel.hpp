@@ -74,7 +74,7 @@ public:
     static void declare_usage(cxx_param_list & pl) {
         pl.declare_usage("t", "Number of threads and subjobs. Use -t help for extended documentation");
 #ifdef HAVE_HWLOC
-        pl.declare_usage("job-memory", "Estimated memory per subjobs, used for job placement (see -t help) (in gigabytes, floating point values allowed)");
+        pl.declare_usage("job-memory", "Estimated memory per subjob, used for job placement (see -t help) (in gigabytes, floating point values allowed)");
         pl.declare_usage("memory-margin", "Keep this amount of RAM free for the rest of the world (see -t help) (in gigabytes, floating point values allowed)");
 #else
         pl.declare_usage("job-memory", "(unused, needs hwloc)\n");

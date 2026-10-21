@@ -752,7 +752,7 @@ void dispatcher::reader_fill_index_maps()/*{{{*/
              *
              * TODO: I think that some text describing how this all works
              * should appear here, or maybe it appears elsewhere and we
-             * need a pointer. (there is some stuff in balancing.h)
+             * need a pointer. (there is some stuff in balancing.hpp)
              */
             xr = xc;
             for (uint32_t i = 0; i < xbal.tcols; i++) {
@@ -901,7 +901,7 @@ void dispatcher::endpoint_thread_data::enter_pass_two()
             for(auto & x : Cint) x = 1 + x * 2;
         else
             for(auto & x : Cint) x++;
-        uint32_t const w = integrate(Cint);
+        size_t const w = integrate(Cint);
 
         args_per_thread[i]->p.assign(w, 0);
         /* place markers for the row weights.  */

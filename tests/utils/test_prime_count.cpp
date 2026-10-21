@@ -114,9 +114,12 @@ int main()
         if (std::frexp(r, &rexp) == 0) rexp = INT_MIN;
         fmt::print("n={} b={} c={} r={}\n",
                 i, b7053[i], prime_pi_2exp(i), rexp);
-        /* the OSX math library is apparently getting it wrong for expint
-         */
-        ASSERT_ALWAYS(rexp <= -10);
+        /* li(2^n) is within 2^-22 of the real count for every n here,
+         * on every platform, since nprimes_interval() computes the same
+         * series everywhere. The bound used to be 2^-10, which was loose
+         * enough to hide the fact that a platform without std::expint
+         * was evaluating a different function altogether. */
+        ASSERT_ALWAYS(rexp <= -20);
     }
 }
 

@@ -209,6 +209,14 @@ class plattice_info
         // return !(get_inc_step() >> logI);
     }
 
+    /* Under sublattices, the other lattices (discarded, vertical,
+     * projective-like) have no point at all:
+     * plattice_enumerator_base::starting_point() gives up on them. */
+    bool can_hit_sublattice(int const logI) const
+    {
+        return mi0 && j1 && i1 && !(i1 >> logI);
+    }
+
   protected:
     plattice_info()
         : mi0(0)
@@ -382,8 +390,38 @@ struct plattice_enumerator_base {
         // Right now, we desactivate them, by putting a starting point
         // above the limit. This includes the vertical lines (i0 == 0,
         // and i1 >= I).
-        if ((i1 == 0) || (j1 == 0) || (i0 == 0) || (i1 >= I)) {
+        if (!pli.can_hit_sublattice(logI)) {
             return plattice_x_t(UMAX(plattice_x_t));
+        }
+
+        if constexpr (m == 2) {
+            /* Mod 2, det(a b) = 1, so the inverse of the matrix (a b)
+             * is its adjugate, and alpha and beta below are parities
+             * (the signs vanish mod 2). The point is then in the strip,
+             * with jj >= 0, and at most one step back along the chain
+             * gives the first one. */
+            int64_t const sj0 = sublat.j0;
+            int64_t const si0 = sublat.i0;
+            int64_t const al = ((j1 & si0) ^ (i1 & sj0)) & 1;
+            int64_t const be = ((j0 & si0) ^ (i0 & sj0)) & 1;
+            int64_t ii = (al * i0 + be * i1 - si0) / 2;
+            int64_t jj = (al * j0 + be * j1 - sj0) / 2;
+            int64_t pi, pj;
+            if (ii >= -I / 2 + i1) {
+                pi = ii - i1;
+                pj = jj - j1;
+            } else if (ii < I / 2 + i0) {
+                pi = ii - i0;
+                pj = jj - j0;
+            } else {
+                pi = ii - i0 - i1;
+                pj = jj - j0 - j1;
+            }
+            if (pj >= 0) {
+                ii = pi;
+                jj = pj;
+            }
+            return (ii + I / 2) + (jj << logI);
         }
 
         // Look for alpha and beta such that
@@ -451,8 +489,8 @@ struct plattice_enumerator_base {
         }
 
         // Otherwise, we may be past the first point of the chain with
-        // jj >= 0 (this does not happen for m == 2, but it does for m == 3
-        // and m == 6). The predecessor of a point in the strip is
+        // jj >= 0 (this happens for m == 3 and m == 6; m == 2 is handled
+        // above). The predecessor of a point in the strip is
         // obtained by subtracting b, a, or a+b, and exactly one of those
         // lands in the strip.
         for (;;) {
@@ -651,74 +689,59 @@ class plattice_enumerator_coprime : public plattice_enumerator
     }
 };
 
-/* Dense version of plattice_info and friends for long-term storage in
- * sublat mode. */
-
+/* Dense version of plattice_info for long-term storage in sublat mode:
+ * the Franke-Kleinjung bases of the first class, replayed for the
+ * others. Only the lattices that can have points in a class are stored
+ * (see plattice_info::can_hit_sublattice()).
+ */
 struct plattice_info_dense_t {
+    /* mi0 and i1 are below I = 2^logI for a lattice that can hit a
+     * sublattice (mi0 < I after reduction, and see
+     * can_hit_sublattice()), so they fit on max_logI bits as long as
+     * logI <= max_logI, which choose_sieve_area() checks under
+     * sublattices. */
+    static constexpr int max_logI = 20;
+
     uint32_t pack[3];
     // This pack of 96 bits holds, without any loss:
     //   mi0 and i1, as 20-bit unsigned integers,
     //   the hint, as a 16-bit integer,
-    //   a flag byte,
     //   j1, as a 32-bit integer.
     // j0 is not stored: it is recovered from the determinant
     // mi0*j1 + j0*i1, which is q (the caller knows q from the hint).
-    //
-    // For a reduced lattice, mi0 < I, and i1 < I unless the lattice is
-    // a vertical line, in which case mi0 == 0 and i1 may be as large as
-    // q. For those, we store j0 instead of j1, and recover i1 as q/j0.
-    // j1 is lost, but the step vector of a vertical line is never used.
+    // Since the lattice can hit a sublattice, i1 > 0.
     //
     // (This used to store j0 and j1 on 20 bits each, saturated. At
     // logI=15 and q around 2^31, that is wrong for about one lattice
     // in ten, and the replays for the sublattices other than the first
     // one lost a few percent of the relations.)
 
-    static constexpr uint32_t vertical_flag = 1;
-
     plattice_info_dense_t(plattice_info const & pli, uint16_t hint,
                           uint32_t MAYBE_UNUSED q)
     {
+        static_assert(max_logI == 20, "the packing below assumes 20 bits");
         constexpr uint32_t mask8 = (1 << 8) - 1;
-        constexpr uint32_t mask20 = (1 << 20) - 1;
 
         ASSERT(pli.determinant() == q);
+        ASSERT(pli.i1 > 0);
+        ASSERT(!(pli.mi0 >> max_logI) && !(pli.i1 >> max_logI));
 
-        uint32_t flags = 0;
-        uint32_t mi0 = pli.mi0;
-        uint32_t i1 = pli.i1;
-        uint32_t j = pli.j1;
-
-        if (mi0 == 0) {
-            flags |= vertical_flag;
-            i1 = 0;
-            j = pli.j0;
-        }
-        ASSERT_ALWAYS(mi0 <= mask20 && i1 <= mask20);
-
-        pack[0] = mi0 | (i1 << 20);
-        pack[1] = ((i1 >> 12) & mask8) | (uint32_t(hint) << 8) | (flags << 24);
-        pack[2] = j;
+        pack[0] = pli.mi0 | (pli.i1 << 20);
+        pack[1] = ((pli.i1 >> 12) & mask8) | (uint32_t(hint) << 8);
+        pack[2] = pli.j1;
     }
 
     plattice_info unpack(uint32_t const q) const
     {
         plattice_info pli;
         constexpr uint32_t mask8 = (1 << 8) - 1;
-        constexpr uint32_t mask20 = (1 << 20) - 1;
+        constexpr uint32_t mask20 = (1 << max_logI) - 1;
         pli.mi0 = pack[0] & mask20;
         pli.i1 = (pack[0] >> 20) | ((pack[1] & mask8) << 12);
-        if ((pack[1] >> 24) & vertical_flag) {
-            pli.j0 = pack[2];
-            pli.i1 = q / pli.j0;
-            pli.j1 = 0;
-        } else {
-            pli.j1 = pack[2];
-            /* i1 > 0, since i1 + mi0 >= I and mi0 < I. Everything fits
-             * in 32 bits, and a 32-bit division is notably cheaper than
-             * a 64-bit one on some microarchitectures. */
-            pli.j0 = (q - pli.mi0 * pli.j1) / pli.i1;
-        }
+        pli.j1 = pack[2];
+        /* Everything fits in 32 bits, and a 32-bit division is notably
+         * cheaper than a 64-bit one on some microarchitectures. */
+        pli.j0 = (q - pli.mi0 * pli.j1) / pli.i1;
         return pli;
     }
 

@@ -1,7 +1,7 @@
 ###########################################################################
 #     Parameter file for Cado-NFS ; DLP version in GF(p^2)
 ###########################################################################
-# See params/params.c90 for an example which contains some documentation.
+# See parameters/dlp/README and parameters/factor/params.c90 for documentation.
 
 ###########################################################################
 # General parameters
@@ -11,7 +11,7 @@ name = p2dd20
 
 # The followig two parameters tell the main script to do DL in GF(p^2)
 # They can also be given as command-line arguments to the main script
-dlp = true
+computation = DLP
 gfpext = 2
 
 # N is the prime p (inherited from factorization, sorry...)

@@ -7,7 +7,7 @@ class LogBase(object):
         self.general = general
         self.known = {}
         self.badideals = []
-        self.SMs = [ [], [] ]
+        self.SMs = [[], []]
         self.fullcolumn = None
         try:
             print("--- Reading %s to find which are the known logs ---"
@@ -68,9 +68,8 @@ class LogBase(object):
     def bad_ideal(self, i):
         return self.badideals[i]
 
-    def allSM(self, i):
-        SM = self.SMs[0] + self.SMs[1]
-        return SM[i]
+    def allSM(self):
+        return self.SMs[0] + self.SMs[1]
 
     def nSM(self, side):
         return len(self.SMs[side])

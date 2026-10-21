@@ -2,9 +2,9 @@
 // NOLINTBEGIN(bugprone-easily-swappable-parameters)
 
 /**
- * @file ropt_linear.c
+ * @file ropt_linear.cpp
  * Main function for linear rotation.
- * Called by ropt.c and call stage1.c and stage2.c.
+ * Called by ropt.cpp and calls ropt_stage1.cpp and ropt_stage2.cpp.
  *
  * This is description of the flow (for deg-5 polys):
  * - first ropt_linear_tune_stage1() tunes lognorm_incr and hence bounds;

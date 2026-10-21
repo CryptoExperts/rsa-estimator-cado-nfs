@@ -35,7 +35,7 @@ void mpz_vector_setcoordinate_int64 (mpz_vector_ptr, unsigned int, int64_t);
 int mpz_vector_is_coordinate_zero (mpz_vector_srcptr, unsigned int);
 /*
   Return 0 if a and b are equal,
-  -1 if a is smaller and 1 if a is bigger.
+  a negative value if a is smaller and a positive value if a is bigger.
 */
 int mpz_vector_cmp (mpz_vector_srcptr a, mpz_vector_srcptr b);
 void mpz_vector_fprintf(FILE * file, mpz_vector_srcptr v);

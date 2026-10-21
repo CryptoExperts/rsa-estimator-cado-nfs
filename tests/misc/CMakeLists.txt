@@ -175,7 +175,7 @@ cado_divert_test(misc_cl_structure p_div_conductor
     EXPECT_SHA1 6aadc1af4ab796da2e704a2969d26e4f3df3fed6
 )
 
-# Use only prime ideals below 100 (-B 100) to shorten the tests (the results is
+# Use only prime ideals below 100 (-B 100) to shorten the tests (the result is
 # still correct as it is enough to generate the complete class group)
 cado_divert_test(misc_cl_structure d130_2Sylow
     APPEND_ARGUMENTS
@@ -193,11 +193,11 @@ cado_divert_test(misc_cl_structure error3 EXPECT_FAIL APPEND_ARGUMENTS
 cado_divert_test(misc_cl_structure error4 EXPECT_FAIL APPEND_ARGUMENTS
     -poly "${D20_POLY_2}"
 )
-# fails because values in -exps should be positive
+# fails because exponents in -order should be positive
 cado_divert_test(misc_cl_structure error5 EXPECT_FAIL APPEND_ARGUMENTS
     -poly "${D20_POLY_2}" -order 2,3,3^-1
 )
-# fails because values in -exps should be positive
+# fails because exponents in -order should be positive
 cado_divert_test(misc_cl_structure error6 EXPECT_FAIL APPEND_ARGUMENTS
     -poly "${D20_POLY_2}" -order 2^2,3^0
 )

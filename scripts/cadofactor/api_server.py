@@ -112,7 +112,7 @@ class ApiServer(flask.Flask):
         connection to the database.
 
         dbdata is a wudb.DBFactory object, which is basically a wrapper
-        around an uri. Workers can use to make a fresh
+        around an uri. Workers can use it to make a fresh
         connection to the database by calling its connect() method. Note
         that dbdata itself is not a connection object!
 
@@ -350,7 +350,7 @@ recent than 3.1.3) fixes this.
         self.server = self._run_object.server
 
     def serve(self):
-        self.logger.info(f"Running on {self.url} (Press CTRL+C to quit))")
+        self.logger.info(f"Running on {self.url} (Press CTRL+C to quit)")
         self._run_object.run(*self._run_args, **self._run_kwargs)
         # document the connection procedure.
         connection_parameters = "--server=%s" % self.url
@@ -487,11 +487,11 @@ recent than 3.1.3) fixes this.
         This returns a fresh workunit.
         ---
         description: This returns a fresh workunit. The client must provide its
-                     name with the clientid parameter. A 404 is return is the
+                     name with the clientid parameter. A 404 is returned if the
                      server has not yet provisioned fresh workunits.
         parameters:
           - name: clientid
-            in: query
+            in: formData
             description: client-defined identifier
             required: true
             type: string

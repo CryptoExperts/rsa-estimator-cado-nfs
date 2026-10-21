@@ -691,7 +691,9 @@ void renumber_t::read_header(std::istream& is)
     getline(is, s);
     std::istringstream iss(s);
     int f = 0;
-    if (iss >> f && (f == format_flat || f == format_binary)) {
+    if (iss >> f && f == format_binary_misdated)
+        f = format_binary;
+    if (iss && (f == format_flat || f == format_binary)) {
         format = f;
     } else {
         throw cado::error(
@@ -893,7 +895,7 @@ std::string renumber_t::header_string_with_padding() const
      * fixed width, so the length of the line does not depend on it and
      * we can compute the one from the other.
      */
-    auto placement = [this](size_t off) {
+    auto placement = [](size_t off) {
         return fmt::format("{:016d} {} {}", off, sizeof(p_r_values_t),
                 std::endian::native == std::endian::little ? 'L' : 'B');
     };
@@ -1399,7 +1401,7 @@ void renumber_t::read_from_file(std::string const & filename, bool for_dl)
 
 void renumber_t::recompute_debug_number_theoretic_stuff()
 {
-    /* explain_indexed_relations really insists on having the ramified
+    /* explain_indexed_relation really insists on having the ramified
      * primes and the bad ideals computed anew, because that fills some
      * fields which are _not_ retrieved from the renumber output file
      */
@@ -1961,8 +1963,9 @@ renumber_t::p_r_side renumber_t::const_iterator::operator*() const {
     }
     if (i < table->above_bad) {
         /* annoying. we don't exactly have the pointer to the bad
-         * ideal, we have to recover it. */
-        index_t ii0 = i;
+         * ideal, we have to recover it. The bad ideals come after the
+         * additional columns, as in p_r_from_index(). */
+        index_t ii0 = i - table->above_add;
         for(auto const & I : table->bad_ideals) {
             if (ii0 < (index_t) I.second.nbad)
                 return I.first;

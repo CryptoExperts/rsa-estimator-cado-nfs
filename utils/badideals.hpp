@@ -14,7 +14,7 @@
  * -------------------------------------------
  *
  * given u with 0 <= u < p^k,  the integer u represents (u:1)
- * given u with p^k <= u < 2*p^k and p|u  the integer p^k+u represents (1:u)
+ * given u with 0 <= u < p^k and p|u,  the integer p^k+u represents (1:u)
  *
  */
 

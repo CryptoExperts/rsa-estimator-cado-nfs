@@ -17,7 +17,7 @@ are not exactly as below, though.
 
 These are fairly easy too.
  - `add`, `sub`: operators.
- - `mod`, `divexact`: `operator%` and `divexact.
+ - `mod`, `divexact`: `operator%` and `divexact`.
  - `bits`: same name. This returns bit length - ctz, aka sizeinbase(2)
 
 

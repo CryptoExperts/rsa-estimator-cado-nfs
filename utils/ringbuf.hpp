@@ -453,7 +453,7 @@ typedef const ringbuf * ringbuf_srcptr;
  * to be set to r_->rhead originally.
  *
  * n successive calls to RINGBUF_GET_ONE_BYTE must be followed by a call to
- * ringbug_skip_get(r_, n)
+ * r_->skip_get(n)
  */
 #define RINGBUF_GET_ONE_BYTE(c_, r_, s_) do {				\
     (c_) = (unsigned char) *(s_)++;					\

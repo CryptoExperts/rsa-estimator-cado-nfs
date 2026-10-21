@@ -36,9 +36,6 @@ The action to be performed is either:
   prepended by a colon.
     :complete -- do a complete linear system solving. The solution ends
                  up in \$wdir/W.
-    :bench    -- does prep, secure, and krylov with
-                 an exceedingly large finish bound in order to perform
-                 some timings.
 
 Parameters are specified in the form <key>=<value>.
 All parameters having a meaning for the bwc programs are accepted. Some

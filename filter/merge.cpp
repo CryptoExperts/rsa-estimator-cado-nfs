@@ -148,7 +148,11 @@ declare_usage(cxx_param_list & pl)
   pl.declare_usage("target_excess", "if given and excess is larger at "
                             "the end of merge, rows will be deleted to reach "
                             "this value (default: no value)");
+  pl.declare_usage("incr", "increment of the maximal merge cost at each step"
+                            " (default " CADO_STRINGIZE(CBOUND_INCR_DEFAULT) ")");
   pl.declare_usage("path_antebuffer", "path to antebuffer program");
+  pl.declare_usage("incr", "increment of the merge cost bound at each pass"
+                            " (default " CADO_STRINGIZE(CBOUND_INCR_DEFAULT) ")");
   pl.declare_usage("t", "number of threads");
   pl.declare_usage("v", "verbose mode");
 }
@@ -315,7 +319,7 @@ check_matrix (filter_matrix_t *mat)
     }
 }
 
-/* stack non-empty columns at the begining. Update mat->p (for DL) and jmin */
+/* stack non-empty columns at the beginning. Update mat->p (for DL) and jmin */
 static void recompress(filter_matrix_t *mat, index_t *jmin)
 {
         double cpu = seconds (), wct = wct_seconds ();
@@ -513,12 +517,9 @@ compute_jmin (filter_matrix_t *mat, index_t *jmin)
  * mat->rem_ncols
  * mat->tot_weight
  *
- * In the general case, column weights in mat->wt need only be computed
- * up to cwmax + 1 since we only need to know whether the weights are <=
- * cwmax or not).
- *
- * However, this is not true for the shrink case, where a full count is
- * needed in order to accurately compute the density.
+ * Column weights in mat->wt need only be computed up to cwmax + 1 since
+ * we only need to know whether the weights are <= cwmax or not. In
+ * fact, they are counted in full, saturating at 255.
  *
  */
 static void
@@ -689,7 +690,7 @@ static inline void
 decrease_weight (filter_matrix_t *mat, index_t j)
 {
   /* only decrease the weight if <= MERGE_LEVEL_MAX,
-     since we saturate to MERGE_LEVEL_MAX+1 */
+     since weights above MERGE_LEVEL_MAX are no longer tracked */
   if (mat->wt[j] <= MERGE_LEVEL_MAX) {
     /* update is enough, we do not need capture since we are not interested
        by the value of wt[j] */
@@ -705,7 +706,7 @@ static inline void
 increase_weight (filter_matrix_t *mat, index_t j)
 {
   /* only increase the weight if <= MERGE_LEVEL_MAX,
-     since we saturate to MERGE_LEVEL_MAX+1 */
+     since weights above MERGE_LEVEL_MAX are no longer tracked */
   if (mat->wt[j] <= MERGE_LEVEL_MAX) {
     #pragma omp atomic update
     mat->wt[j]++;
@@ -715,8 +716,8 @@ increase_weight (filter_matrix_t *mat, index_t j)
   }
 }
 
-/* doit == 0: return the weight of row i1 + row i2
-   doit <> 0: add row i2 to row i1.
+/* add_row: add row i2 to row i1 (for DL, with multipliers such that
+   ideal j cancels).
    New memory is allocated and the old space is freed */
 #define INT32_MIN_64 (int64_t) INT32_MIN
 #define INT32_MAX_64 (int64_t) INT32_MAX
@@ -1474,7 +1475,6 @@ static int main_(int argc, char const * argv[])
     FILE * history;
 
     int nthreads = 1, cbound_incr;
-    uint32_t skip = DEFAULT_MERGE_SKIP;
     double target_density = DEFAULT_MERGE_TARGET_DENSITY;
     int64_t target_excess = std::numeric_limits<int64_t>::max();
 
@@ -1543,7 +1543,7 @@ static int main_(int argc, char const * argv[])
     sanity_check_matrix_sizes(mat);
 
     /* initialize the matrix structure */
-    initMat (mat, skip);
+    initMat (mat, pf.skip);
 
     /* Read all rels and fill-in the mat structure */
     tt = seconds ();

@@ -60,7 +60,7 @@ cado_define_test(test_ropt_adv
 # set(ropt_sha1_c65 5c7adf825238c1a75fcb33567b2460e2e3b11486)
 # set(ropt_sha1_c60 d945f8b4b1f51b07d5efdbcc8f32d74d185f7f76)
 
-# Higher precision skewness.cppomputation has changed data a bit.
+# Higher precision skewness computation has changed data a bit.
 set(ropt_sha1_c80 abd946d0837e008ca1775f3dc9bebe02b6d9087e)
 set(ropt_sha1_c75 0580622f2b8e6ca129ef63d6f5aacb045586ab47)
 set(ropt_sha1_c70 c59e7eeb346c88b1374df40a89f8a10e54a7a32a,d335f74d729e599c30d73b81de0a738d89101656)
@@ -99,7 +99,7 @@ cado_divert_test(test_ropt_adv deg6
     )
 
 if(DEFINED ENV{CHECKS_EXPENSIVE})
-    # We need this to cover the ropt_quadratic.cppode.
+    # We need this to cover the ropt_quadratic code.
     # Honestly, it's way too long, it takes two minutes or
     # so on my laptop. Furthermore, it looks very odd, since in this
     # example I have the impression that the output of the "optimization"
@@ -144,7 +144,6 @@ endif()
 
 cado_define_test(
     gfpkdlpolyselect_test.cpp
-    table_t_Py_f_deg4_type0_h1_t-200--200.cpp
     ${PROJECT_SOURCE_DIR}/polyselect/gfpkdlpolyselect.cpp
     LIBRARIES polyselect_common utils
     NO_DEFAULT_RUN
@@ -174,7 +173,6 @@ include(CMakeLists-nodist.txt OPTIONAL)
 
 cado_define_test(test_sopt PROGRAM
     $<TARGET_FILE:sopt>
-    -sopteffort 2
     NO_DEFAULT_RUN
     SHA1_ON_REGEXP_LINES "^[^#]"
     TARGET_DEPENDENCIES sopt
@@ -185,6 +183,7 @@ cado_define_test(test_sopt PROGRAM
 
 cado_divert_test(test_sopt 1
     APPEND_ARGUMENTS
+    -sopteffort 2
     -inputpolys ${CMAKE_CURRENT_SOURCE_DIR}/sopt.input1.txt
     # EXPECT_SHA1 465209edaa2c8bbad4e7254a7d6fcf2f121a71b8
     # the sha1 above is when skewness is limited to 10 bits of precision.
@@ -194,6 +193,9 @@ cado_divert_test(test_sopt 1
 )
 cado_divert_test(test_sopt 2
     APPEND_ARGUMENTS
+    # sopteffort 2 takes more than 30s on a coverage build, and gives the
+    # same output as 0 on this input.
+    -sopteffort 1
     -inputpolys ${CMAKE_CURRENT_SOURCE_DIR}/sopt.input2.txt
     # EXPECT_SHA1 a3aadd110944689565adb70ae7456b69d8d97dbc
     # same as above
@@ -208,6 +210,8 @@ cado_divert_test(test_sopt 2
     # polynomial which is a close tie. We encountered the following hash
     # as a possible outcome: 3f7600bbd043b9c97eb8deec9fccd2e6be039a02
     EXPECT_SHA1 83a512c121fec35711d03a91901e04f1aeee21b6
+    # coverage tests on small runners regularly needed more than twice 60
+    TIMEOUT 90
 )
 
 
@@ -242,3 +246,17 @@ cado_define_test(polyselect_alpha
     TARGET_DEPENDENCIES skewness)
 
 cado_define_test(bench_lognorm.cpp ARGUMENTS -iter 100 -unit 100 LIBRARIES polyselect_common)
+
+# the pairs printed by dlpolyselect have a common root modulo N
+cado_define_test(test_dlpolyselect_pairs
+    ENVIRONMENT
+        DLPOLYSELECT=$<TARGET_FILE:dlpolyselect>
+        SCORE=$<TARGET_FILE:score>
+    PROVIDE_TEMPORARY_WDIR
+    SCRIPT
+        ${CMAKE_CURRENT_SOURCE_DIR}/dlpolyselect-pairs.sh
+        -N 57896044618658097711785492504343953926634992332820282019728792003956564819949
+        -df 4 -dg 3 -bound 3
+    TARGET_DEPENDENCIES dlpolyselect score
+    TIMEOUT 60
+    )

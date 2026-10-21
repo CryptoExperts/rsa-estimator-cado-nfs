@@ -11,8 +11,8 @@
 #
 # We also know of the CodeChecker tool: https://codechecker.readthedocs.io/en/latest/
 #
-# In both cases, the STATIC_ANALYSIS config flag is set in cado_config.h,
-# so that asserts such that ASSERT_FOR_STATIC_ANALYZER are expanded.
+# In all cases, the STATIC_ANALYSIS config flag is set in cado_config.h,
+# so that asserts such as ASSERT_FOR_STATIC_ANALYZER are expanded.
 
 message(STATUS "Are we running some kind of static analysis tool?")
 string(REGEX MATCH "scan-build" STATIC_ANALYSIS ${CMAKE_C_COMPILER})

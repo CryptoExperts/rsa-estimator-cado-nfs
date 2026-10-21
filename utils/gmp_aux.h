@@ -7,6 +7,10 @@
 #include <stdint.h>
 #include "macros.h"
 
+#ifdef __cplusplus
+#include "utils_cxx.hpp"
+#endif
+
 /* the following function are missing in GMP */
 #ifndef mpz_add_si
 CADO_INLINE void
@@ -153,8 +157,8 @@ extern int mpz_set_from_expression(mpz_ptr f, const char * value);
 #ifdef __cplusplus
 extern "C" {
 #endif
-/* Put in r the smallest legitimate value that it at least s + diff (note
-   that if s+diff is already legitimate, then r = s+diff will result.
+/* Put in r the smallest legitimate value that is at least s + diff (note
+   that if s+diff is already legitimate, then r = s+diff will result).
 
    Here, legitimate means prime or squarefree composite, with the constraint
    that all the prime factors must be in [pmin, pmax[ .
@@ -193,8 +197,6 @@ void mpn_copyd(mp_limb_t *rp, const mp_limb_t * up, mp_size_t n);
 int mpn_zero_p(const mp_limb_t *rp, mp_size_t n);
 #endif
 
-#ifndef HAVE_MPIR
-
 /* Yes, it's a bit ugly of course. */
 CADO_INLINE void mpn_rrandom (mp_limb_t *rp, gmp_randstate_t rstate, mp_size_t N)
 {
@@ -214,8 +216,6 @@ CADO_INLINE void mpn_randomb (mp_limb_t *rp, gmp_randstate_t rstate, mp_size_t N
     dummy->_mp_size = N;
     mpz_urandomb(dummy, rstate, (mp_bitcnt_t) N * GMP_LIMB_BITS);
 }
-
-#endif
 
 void memfill_random(void *p, size_t s, gmp_randstate_t rstate);
 
@@ -252,9 +252,14 @@ struct cxx_gmp_randstate {
     gmp_randstate_srcptr operator->() const { return x; }
 };
 
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void gmp_randinit_default(cxx_gmp_randstate & pl) __attribute__((error("gmp_randinit_default must not be called on a cxx_gmp_randstate reference -- it is the caller's business (via a ctor)")));
-extern void gmp_randclear(cxx_gmp_randstate & pl) __attribute__((error("gmp_randclear must not be called on a cxx_gmp_randstate reference -- it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit_default);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randclear);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit_mt);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit_set);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit_lc_2exp);
+CXX_WRAPPER_POISON(cxx_gmp_randstate, gmp_randinit_lc_2exp_size);
 #endif
 
 #endif

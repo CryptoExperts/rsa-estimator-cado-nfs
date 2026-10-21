@@ -60,11 +60,11 @@ void las_info::configure(cxx_param_list & pl)
     pl.declare_usage("dup", "suppress duplicate relations");
     pl.declare_usage("dup-qmin", "lower limit of global q-range for 2-sided duplicate removal");
     pl.declare_usage("dup-qmax", "upper limit of global q-range for 2-sided duplicate removal");
+    pl.declare_usage("dup-qmax-prime", "with -allow-compsq: prime special-q beyond qfac-max were also sieved, from dup-qmin up to this bound (default: none)");
+    pl.declare_usage("dup-qmin-composite", "with -allow-compsq: lower limit of the composite special-q (default: dup-qmin)");
     pl.configure_switch("-dup");
 
-    pl.declare_usage("nr-workspaces", "Number of bucket arrays per reservation array (default: one per thread, plus two)");
-
-    pl.declare_usage("bucket-batch-size", "Number of level-1 bucket regions to downsort/process simultaneously");
+    pl.declare_usage("nr-workspaces", "Number of bucket arrays per reservation array (default: one per thread, plus two; only one with a single thread)");
 
     pl.declare_usage("smallset-purge", "use experimental 'smallset' code in purge_buckets");
     pl.configure_switch("-smallset-purge");
@@ -166,6 +166,17 @@ las_info::las_info(cxx_param_list & pl, Algo)
         /* The command-line value 0 also means ULONG_MAX */
         for (auto & x : dupqmin) if (x == 0) x = ULONG_MAX;
     }
+    dupqmax_prime.assign(nsides, 0);
+    dupqmin_composite = dupqmin;
+    if (suppress_duplicates) {
+        std::vector<unsigned long> v;
+        if (pl.parse_per_side("dup-qmax-prime", v, nsides, 0UL))
+            dupqmax_prime = v;
+        if (pl.parse_per_side("dup-qmin-composite", v, nsides, ULONG_MAX))
+            dupqmin_composite = v;
+        /* as for dup-qmin, 0 means no special-q on that side */
+        for (auto & x : dupqmin_composite) if (x == 0) x = ULONG_MAX;
+    }
 
     /* }}} */
 
@@ -175,14 +186,6 @@ las_info::las_info(cxx_param_list & pl, Algo)
         verbose_fmt_print(0, 1,
                 "# Using {} bucket arrays per reservation array\n",
                 nr_workspaces);
-    }
-
-    if (pl.parse("bucket_batch_size", bucket_batch_size)) {
-        if (bucket_batch_size <= 0 || (bucket_batch_size & (bucket_batch_size - 1)))
-            pl.fail("bucket_batch_size must be a power of two");
-        verbose_fmt_print(0, 1,
-                "# Processing batches of {} sets of level-1 bucket regions simultaneously\n",
-                bucket_batch_size);
     }
 
     // ----- batch mode {{{

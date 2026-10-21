@@ -4,6 +4,7 @@
 #include <stdio.h>
 #ifdef __cplusplus
 #include <iosfwd>      // for ostream
+#include <vector>
 #endif
 
 #include <gmp.h>
@@ -12,6 +13,9 @@
 
 #ifdef __cplusplus
 #include "fmt_helper_sagemath.hpp"
+#include "cxx_mpz.hpp"
+#include "gmp_auxx.hpp"
+#include "macros.h"
 #endif
 
 #ifdef __cplusplus
@@ -156,9 +160,9 @@ void mpz_mat_divexact_mpz(mpz_mat_ptr B, mpz_mat_srcptr A, mpz_srcptr k);
 void mpz_mat_divexact_ui(mpz_mat_ptr B, mpz_mat_srcptr A, unsigned long k);
 void mpz_mat_mul_si(mpz_mat_ptr C, mpz_mat_srcptr A, long k);
 void mpz_mat_mul_ui(mpz_mat_ptr C, mpz_mat_srcptr A, unsigned long k);
-// Returns A^n for n >= 2 ; assume A is a square matrix ; it's possible to use the same variable for A and B, but you lose the contents of A
+// Returns A^n for n >= 0 ; assume A is a square matrix ; it's possible to use the same variable for A and B
 void mpz_mat_pow_ui(mpz_mat_ptr B, mpz_mat_srcptr A, unsigned long n);
-// Returns A^n mod p for n >= 2 ; assume A is a square matrix ; it's possible to use the same variable for A and B, but you lose the contents of A
+// Returns A^n mod p for n >= 0 ; assume A is a square matrix ; it's possible to use the same variable for A and B
 void mpz_mat_pow_ui_mod_mpz(mpz_mat_ptr B, mpz_mat_srcptr A, unsigned long n, mpz_srcptr p);
 void mpz_mat_pow_ui_mod_ui(mpz_mat_ptr B, mpz_mat_srcptr A, unsigned long n, unsigned long p);
 void mpq_mat_mul(mpq_mat_ptr D, mpq_mat_srcptr A, mpq_mat_srcptr B);
@@ -200,13 +204,6 @@ void mpq_mat_gauss_backend(mpq_mat_ptr M, mpq_mat_ptr T);
  */
 void mpz_mat_gauss_backend_mod_mpz(mpz_mat_ptr M, mpz_mat_ptr T, mpz_srcptr p);
 void mpz_mat_gauss_backend_mod_ui(mpz_mat_ptr M, mpz_mat_ptr T, unsigned long p);
-
-/* this computes the row hnf on a column C.
- * The result is always of the form C'=(gcd(C),0,0,...,0). The transform
- * matrix T such that C'=T*C is most interesting.  a is modified in
- * place.
- */
-void mpz_gcd_many(mpz_mat_ptr dT, mpz_ptr * a, unsigned int n);
 
 /* return +1 or -1, which is the determinant of the transformation matrix */
 int mpz_mat_hermite_form(mpz_mat_ptr M);
@@ -280,10 +277,29 @@ struct cxx_mpz_mat {
     mpz_ptr operator ()(unsigned int i, unsigned int j) { return mpz_mat_entry(x, i, j); }
     mpz_srcptr operator ()(unsigned int i, unsigned int j) const { return mpz_mat_entry_const(x, i, j); }
 };
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void mpz_mat_init(cxx_mpz_mat & pl, unsigned int, unsigned int) __attribute__((error("mpz_mat_init must not be called on a mpz_mat reference -- it is the caller's business (via a ctor)")));
-extern void mpz_mat_clear(cxx_mpz_mat & pl) __attribute__((error("mpz_mat_clear must not be called on a mpz_mat reference -- it is the caller's business (via a dtor)")));
+
+#ifdef ATTRIBUTE_ERROR
+CXX_WRAPPER_POISON(cxx_mpz_mat, mpz_mat_init);
+CXX_WRAPPER_POISON(cxx_mpz_mat, mpz_mat_clear);
 #endif
+
+/* The product a * M of the row vector a by M, that is, the combination
+ * of the rows of M with the coefficients a[i]. T is anything that
+ * gmp_auxx::mpz_addmul takes: integer types that fit in a long or an
+ * unsigned long, int64_t, uint64_t, or cxx_mpz.
+ */
+template<typename T>
+std::vector<cxx_mpz> mpz_vec_mat_mul(std::vector<T> const & a, cxx_mpz_mat const & M)
+    requires requires(mpz_ptr r, T const & c) { gmp_auxx::mpz_addmul(r, r, c); }
+{
+    ASSERT_ALWAYS(a.size() == M.nrows());
+    std::vector<cxx_mpz> w(M.ncols());
+    for (unsigned int i = 0; i < M.nrows(); i++)
+        for (unsigned int j = 0; j < M.ncols(); j++)
+            gmp_auxx::mpz_addmul(w[j], M(i, j), a[i]);
+    return w;
+}
+
 struct cxx_mpq_mat {
     using cxx_coeff_type = cxx_mpq;
     mpq_mat x;
@@ -339,9 +355,9 @@ struct cxx_mpq_mat {
 
 extern std::ostream& operator<<(std::ostream& os, cxx_mpz_mat const& M);
 extern std::ostream& operator<<(std::ostream& os, cxx_mpq_mat const& M);
-#if GNUC_VERSION_ATLEAST(4,3,0)
-extern void mpq_mat_init(cxx_mpq_mat & pl, unsigned int, unsigned int) __attribute__((error("mpq_mat_init must not be called on a mpq_mat reference -- it is the caller's business (via a ctor)")));
-extern void mpq_mat_clear(cxx_mpq_mat & pl) __attribute__((error("mpq_mat_clear must not be called on a mpq_mat reference -- it is the caller's business (via a dtor)")));
+#ifdef ATTRIBUTE_ERROR
+CXX_WRAPPER_POISON(cxx_mpq_mat, mpq_mat_init);
+CXX_WRAPPER_POISON(cxx_mpq_mat, mpq_mat_clear);
 #endif
 
 namespace fmt {

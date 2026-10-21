@@ -1,13 +1,15 @@
 
-# This is git grep -l '>>>' scripts/cadofactor/
+# This is git grep -l '>>>' scripts/cadofactor/ , minus
+# database/dictdb.py, whose doctests only pass when cadologger has been
+# imported first.
 set(PYTHON_DOCTEST_SOURCES
     scripts/cadofactor/cadoparams.py
     scripts/cadofactor/cadoprograms.py
     scripts/cadofactor/cadotask.py
     scripts/cadofactor/cadoutils.py
     scripts/cadofactor/workunit.py
-    scripts/cadofactor/wudb.py
     scripts/cadofactor/toplevel.py
+    scripts/cadofactor/database/misc.py
 )
 
 foreach (doctest_source ${PYTHON_DOCTEST_SOURCES})
@@ -32,6 +34,14 @@ cado_define_test(test_python_wudb_cmdline
     TIMEOUT 60
 )
 
+cado_define_test(test_python_client_upload_retry
+    PROVIDE_TEMPORARY_WDIR
+    PROGRAM
+    python3 ${CMAKE_CURRENT_SOURCE_DIR}/test_client_upload_retry.py
+    ${CADO_NFS_BINARY_DIR}/cado-nfs-client.py
+    TIMEOUT 60
+)
+
 if(DEFINED ENV{CHECKS_EXPENSIVE})
     cado_define_test(test_python_stress_test
         PROVIDE_TEMPORARY_WDIR
@@ -51,8 +61,8 @@ if(DEFINED ENV{CHECKS_EXPENSIVE})
         )
     endif()
 
-    # this one isn't really expensive, but it does pull
-    # full_F7_dependencies, which belong to an expensive test
+    # this one isn't really expensive. It pulls full_F7_dependencies,
+    # like the full_F7 test does.
     cado_define_test(test_python_resubmit
         PROVIDE_TEMPORARY_WDIR
         SCRIPT

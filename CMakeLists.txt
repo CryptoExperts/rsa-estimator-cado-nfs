@@ -18,7 +18,7 @@ endif()
 endmacro()
 
 # Syntax is (user-friendly name) (cmake name)
-# Make sure everything is exported from scripts/call_cmake.sh
+# Make sure everything is exported from scripts/build_environment.sh
 get_override(PREFIX               CMAKE_INSTALL_PREFIX)
 get_override(CFLAGS               CMAKE_C_FLAGS)
 get_override(CXXFLAGS             CMAKE_CXX_FLAGS)
@@ -72,7 +72,9 @@ set(CADO_VERSION_PATCHLEVEL 0)
 set(CADO_VERSION_STRING  "${CADO_VERSION_MAJOR}.${CADO_VERSION_MINOR}.${CADO_VERSION_PATCHLEVEL}")
 
 # CADO_DIST_ARCHIVE_NAME may be overridden by environment.
-set(CADO_DIST_ARCHIVE_NAME "cado-nfs-${CADO_VERSION_STRING}")
+if(NOT HAS_CADO_DIST_ARCHIVE_NAME_OVERRIDE)
+    set(CADO_DIST_ARCHIVE_NAME "cado-nfs-${CADO_VERSION_STRING}")
+endif()
 
 #####################################################################
 
@@ -92,6 +94,13 @@ cmake_policy(SET CMP0057 NEW)
 # if (NOT CMAKE_VERSION VERSION_LESS 3.8)
 #    cmake_policy(SET CMP1234 NEW)
 # endif()
+
+# expansion of backslashes in macro arguments.
+# Clearly the new behavior is better, but we're stuck with the old one
+# at least until 4.4 can be considered a baseline.
+if (CMAKE_VERSION VERSION_GREATER_EQUAL 4.4)
+cmake_policy(SET CMP0219 OLD)
+endif()
 
 set(CMAKE_REQUIRED_QUIET 0)
 
@@ -290,20 +299,11 @@ message(STATUS "CXXFLAGS=${CMAKE_CXX_FLAGS} (synthetized)")
 #####################################################################
 # Set dependencies for external software.
 
-set(some_mpir_variable "$ENV{MPIR}$ENV{MPIR_INCDIR}$ENV{MPIR_LIBDIR}")
-if(some_mpir_variable)
-# locates gmp. Obeys the env variables GMP GMP_LIBDIR GMP_INCDIR
-include(config/mpir.cmake)
-string(JOIN " " GF2X_C_FLAGS ${CMAKE_C_FLAGS} "-I${MPIR_INCDIR}" "-I${CADO_NFS_SOURCE_DIR}")
-string(JOIN " " GF2X_CXX_FLAGS ${CMAKE_CXX_FLAGS} "-I${MPIR_INCDIR}" "-I${CADO_NFS_SOURCE_DIR}")
-string(JOIN " " GF2X_LDFLAGS ${CMAKE_SHARED_LINKER_FLAGS} "-Wl,-rpath,${MPIR_LIBDIR}" "-L${MPIR_LIBDIR}")
-else()
 # locates gmp. Obeys the env variables GMP GMP_LIBDIR GMP_INCDIR
 include(config/gmp.cmake)
 string(JOIN " " GF2X_C_FLAGS ${CMAKE_C_FLAGS} "-I${GMP_INCDIR}" "-I${CADO_NFS_SOURCE_DIR}")
 string(JOIN " " GF2X_CXX_FLAGS ${CMAKE_CXX_FLAGS} "-I${GMP_INCDIR}" "-I${CADO_NFS_SOURCE_DIR}")
 string(JOIN " " GF2X_LDFLAGS ${CMAKE_SHARED_LINKER_FLAGS} "-Wl,-rpath,${GMP_LIBDIR}" "-L${GMP_LIBDIR}")
-endif()
 
 #####
 include(CheckTypeSize)
@@ -381,13 +381,13 @@ endif()
 include(config/glibc.cmake)
 include(config/musl.cmake)
 include(config/math.cmake)
-include(config/math-special.cmake)
 include(config/posix.cmake)
 include(config/bsd.cmake)
 include(config/rusage_thread.cmake)
 include(config/clock_gettime.cmake)
 include(config/sync_fetch.cmake)
 include(config/fenv.cmake)
+include(config/excess-precision.cmake)
 include(config/asprintf.cmake)
 include(config/test-rand.cmake)
 include(config/strlcpy.cmake)
@@ -470,7 +470,7 @@ get_override(GF2X_CONFIGURE_FLAGS GF2X_CONFIGURE_FLAGS)
 ######################################################################
 # Try to detect whether pthreads and/or MPI are available.
 # As a result:
-# - pthreads are mandatory, but we also check the avaibility of the
+# - pthreads are mandatory, but we also check the availability of the
 #   function pthread_barrier_wait, which is optional.
 # - If mpi is available:
 #   * WITH_MPI is defined to 1 as a cmake variable.
@@ -498,8 +498,8 @@ include(config/gmpecm.cmake)
 if (NOT "$ENV{IWYU}" MATCHES "^(0|NO|no|OFF|off|)$")
     message(STATUS "Enabling iwyu when compiling c++ code")
     set(findprog_flags)
-    if(ENV{IWYU} MATCHES "/")
-        # If MPI contains a /, then we assume it should be a path
+    if("$ENV{IWYU}" MATCHES "/")
+        # If IWYU contains a /, then we assume it should be a path
         list(APPEND findprog_flags HINTS "$ENV{IWYU}" "$ENV{IWYU}/bin")
     endif()
     find_program(iwyu_path NAMES include-what-you-use iwyu ${findprog_flags})

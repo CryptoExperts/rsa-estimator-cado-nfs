@@ -297,7 +297,7 @@ submod_u32(const uint32_t a, const uint32_t b, const uint32_t m)
 // Compute 2^32/a mod b for b odd,
 // and 1/a mod b for b even, by binary xgcd.
 // a must be less than b.
-// return result on succes (new a value), UINT32_MAX on failure
+// return result on success (new a value), UINT32_MAX on failure
 
 inline uint32_t // NO_INLINE
 invmod_redc_32(uint32_t a, const uint32_t orig_b, const uint32_t invb)
@@ -328,7 +328,9 @@ invmod_redc_32(uint32_t a, const uint32_t orig_b, const uint32_t invb)
     v += u;
     u <<= lsh;
     t += lsh;
-#if 1 && (defined(HAVE_GCC_STYLE_AMD64_INLINE_ASM) || defined(__i386__) && defined(__GNUC__))
+    /* No asm on i386: with 4 "+r" and 3 more operands, gcc 16 fails
+     * with "impossible constraints" once this is inlined. */
+#if defined(HAVE_GCC_STYLE_AMD64_INLINE_ASM)
     __asm__(
       "cmp %[b], %[a]\n"          // Compare b, a
       "cmovb %[diff1], %[b]\n"    // if a<b:  b = diff1 (= (b - a) >> lsh)
@@ -337,8 +339,6 @@ invmod_redc_32(uint32_t a, const uint32_t orig_b, const uint32_t invb)
       "cmovnb %[v2], %[v]\n"      // if a>=b: v = v2 (= v << lsh)
       : [a] "+r" (a), [b] "+r" (b), [u] "+r" (u), [v] "+r" (v)
       : [diff1] "rm" (diff1), [diff2] "rm" (diff2), [v2] "rm" (v2)
-      /* On 32-bit i386 there are not enough registers to use only "r" for
-       * all the inputs, hence "rm". */
       : "cc"
     );
 #else

@@ -3,6 +3,8 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include <ranges>
+#include <set>
 #include <vector>
 
 #include "facul_method.hpp"
@@ -56,8 +58,10 @@ facul_method::facul_method(parameters const & p, const int verbose)
 
             ecm_make_plan ((ecm_plan_t *) plan, B1, B2, p.parameterization, p.parameter, p.extra_primes, verbose);
             break;
-        case NO_METHOD:
         case MPQS_METHOD:
+            /* no plan, mpqs_doit() takes only the number */
+            return;
+        case NO_METHOD:
             ASSERT_ALWAYS(0);
     }
 
@@ -66,13 +70,8 @@ facul_method::facul_method(parameters const & p, const int verbose)
 
 void facul_method_side::fix_is_last(std::vector<facul_method_side> & v)
 {
-    int is_last[2] = {1,1};
-    /* The order of the loop is important, here. Until we have c++14, we
-     * have no langugage-level range-based for loop substitutes, so let's
-     * stay with iterators */
-    // NOLINTNEXTLINE(modernize-loop-convert)
-    for(auto it = v.rbegin() ; it != v.rend() ; ++it) {
-        it->is_last = is_last[it->side];
-        is_last[it->side] = 0;
-    }
+    /* the last method of each side, whatever the number of sides */
+    std::set<int> seen;
+    for (auto & m: std::ranges::reverse_view(v))
+        m.is_last = seen.insert(m.side).second;
 }

@@ -65,9 +65,13 @@ Thus the function to check for duplicates needs the following information:
 
 #include <cinttypes>
 #include <climits>
+#include <cmath>
 #include <cstdio>
+#include <algorithm>
 #include <array>
+#include <type_traits>
 #include <cstdint>
+#include <numeric>
 #include <vector>
 #include <gmp.h>
 
@@ -85,6 +89,7 @@ Thus the function to check for duplicates needs the following information:
 #include "las-side-config.hpp"
 #include "las-siever-config.hpp"
 #include "special-q.hpp"
+#include "las-special-markers.hpp"
 #include "las-special-q-task-simple.hpp"
 #include "macros.h"
 #include "mpz_poly.h"
@@ -222,27 +227,44 @@ sq_finds_relation(las_info const & las,
               " (a,b) = ({})"
               " is a dupe of sieving special-q {}\n",
               rel.ab(), doing);
-      // should stay consistent with "Sieving side" line printed in
-      // do_one_special_q()
-      verbose_fmt_print(0, VERBOSE_LEVEL,
-              "# DUPECHECK Trying {}; I={}; J={};\n",
-              Q, 1U << conf.logI, J);
+      /* the same text as the "# Sieving" line of las */
+      verbose_fmt_print(0, VERBOSE_LEVEL, "# DUPECHECK Trying {}\n",
+              cado::special_markers::sieving<
+                  std::remove_cvref_t<decltype(Q)>> {
+                  Q, 1U << conf.logI, J }.body());
   }
 
   /* Compute i,j-coordinates of this relation in the special-q lattice when
-     p was used as the special-q value. */
+     p was used as the special-q value. Under sublattices, these are the
+     real coordinates (the conversion of Q itself gives the coordinates
+     within the class Q.sublat), and the lognorms are evaluated there. */
   int i;
   unsigned int j;
   {
+    auto Qr = Q;
+    Qr.sublat = sublat_runtime_t();
     int ok;
-    ok = Q.convert_ab_to_ij(i, j, rel.a, rel.b);
+    ok = Qr.convert_ab_to_ij(i, j, rel.a, rel.b);
     if (!must && !ok) return false;
     ASSERT_ALWAYS(ok);
   }
 
+  /* The sieve covers every class (i0,j0) mod m with gcd(i0,j0,m) = 1, and
+     the region of a class is I x J in the coordinates ((i-i0)/m,
+     (j-j0)/m). The basis has determinant q, coprime to m, so gcd(i,j,m)
+     = gcd(a,b,m), which is 1 for a relation: its class is sieved. With
+     m = 1, the coordinates are (i,j). */
+  int64_t const m = Q.sublat.m;
+  ASSERT(mpz_gcd_ui(nullptr, Q.doing.p, m) == 1);
+  int64_t const im = ((int64_t(i) % m) + m) % m;
+  int64_t const jm = int64_t(j % m);
+  ASSERT(std::gcd(std::gcd(im, jm), m) == 1);
+  int64_t const il = (i - im) / m;
+  uint64_t const jl = (j - jm) / m;
+
   /* If the coordinate is outside the i,j-region used when sieving
      the special-q described in [doing], then it's not a duplicate */
-  if (j >= J || (i < -(1L << (logI-1))) || (i >= (1L << (logI-1))))
+  if (jl >= J || (il < -(1L << (logI-1))) || (il >= (1L << (logI-1))))
   {
     if (talk) verbose_fmt_print(0, VERBOSE_LEVEL,
         "# DUPECHECK (i,j) = ({}, {}) is outside sieve region\n", i, j);
@@ -284,6 +306,41 @@ sq_finds_relation(las_info const & las,
 
   if (!is_dupe) {
     return false;
+  }
+
+  if (las.batch) {
+    /* With batch cofactorization, a survivor yields this relation if,
+     * on each side, what remains once the primes below 2^batchlpb (and
+     * below lim) are taken out fits within batchmfb bits: the product
+     * tree finds the former, and ecm the latter. The relation is fully
+     * factored, so we can tell. (The emulation below would run facul
+     * on everything above lim, which on a side with no factor base is
+     * the whole norm, and fail.) */
+    for (int side = 0; side < nsides; side++) {
+      double const bound = std::max(double(conf.sides[side].lim),
+              ldexp(1.0, int(las.bsides[side].batchlpb)));
+      cxx_mpz rest = 1;
+      for (auto const & pe : rel.sides[side]) {
+        unsigned long const p = mpz_get_ui(pe.p);
+        int e = pe.e;
+        if (double(p) <= bound)
+          continue;
+        if (side == doing.side)
+          for (auto const & f : doing.prime_factors)
+            e -= (p == f);
+        for (int k = 0; k < e; ++k)
+          mpz_mul_ui(rest, rest, p);
+      }
+      if (rest.bits() > las.bsides[side].batchmfb) {
+        if (talk)
+          verbose_fmt_print(0, VERBOSE_LEVEL,
+              "# DUPECHECK side {}: {} bits left after the batch,"
+              " more than batchmfb={}\n",
+              side, rest.bits(), las.bsides[side].batchmfb);
+        return false;
+      }
+    }
+    return true;
   }
 
   /* Compute the exact cofactor on each side. This is similar to what we
@@ -397,7 +454,21 @@ sq_was_previously_sieved (las_info const & las, const uint64_t sq, int side, spe
     if (mpz_cmp_uint64(doing.p, sq) <= 0)
         return 0;
 
+    if (las.tree->todo->allow_composite_special_q())
+        return sq >= las.dupqmin_composite[side] && sq < las.dupqmax[side];
+
     return sq >= las.dupqmin[side] && sq < las.dupqmax[side];
+}
+
+/* With composite special-q: the prime special-q beyond qfac-max of a
+ * hybrid schedule (-dup-qmax-prime) */
+static int
+prime_sq_was_previously_sieved (las_info const & las, const uint64_t sq, int side, special_q const & doing)
+{
+    if (mpz_cmp_uint64(doing.p, sq) <= 0)
+        return 0;
+
+    return sq >= las.dupqmin[side] && sq < las.dupqmax_prime[side];
 }
 
 // Warning: this function works with side effects:
@@ -479,6 +550,8 @@ relation_is_duplicate(relation const& rel,
         // Step 1: prepare a list of potential special-q on this side.
         // They involve only prime factors within the allowed bounds
         std::vector<uint64_t> prime_list;
+        /* the prime special-q of a hybrid schedule */
+        std::vector<uint64_t> large_prime_list;
 
         for(unsigned int i = 0 ; i < rel.sides[side].size() ; i++) {
             uint64_t const p = mpz_get_uint64(rel.sides[side][i].p);
@@ -492,9 +565,11 @@ relation_is_duplicate(relation const& rel,
                 if ((p < las.dupqmin[side]) || (p >= las.dupqmax[side])) {
                     continue;
                 }
-            } else {
-                if (!las.tree->todo->is_in_qfac_range(p))
-                    continue;
+            } else if (!las.tree->todo->is_in_qfac_range(p)) {
+                if (p >= las.dupqmin[side] && p < las.dupqmax_prime[side]
+                        && !mpz_divisible_ui_p(mpz_poly_lc(las.cpoly[side]), p))
+                    large_prime_list.push_back(p);
+                continue;
             }
 
             /* projective primes are currently not allowed for composite
@@ -506,12 +581,25 @@ relation_is_duplicate(relation const& rel,
             prime_list.push_back(p);
         }
 
-        /* FIXME: For hybrid special-q's, this must be changed! */
+        /* a relation lists p twice when p^2 divides its norm, but the
+         * special-q are squarefree */
+        std::ranges::sort(prime_list);
+        prime_list.erase(std::ranges::unique(prime_list).begin(), prime_list.end());
+        std::ranges::sort(large_prime_list);
+        large_prime_list.erase(std::ranges::unique(large_prime_list).begin(), large_prime_list.end());
 
+        std::vector<sq_with_fac> candidates;
         for (auto const & sq : all_multiples(prime_list)) {
             // keep sq only if it was sieved before [doing]
-            if (!sq_was_previously_sieved(las, sq.q, side, doing))
-                continue;
+            if (sq_was_previously_sieved(las, sq.q, side, doing))
+                candidates.push_back(sq);
+        }
+        for (auto const p : large_prime_list) {
+            if (prime_sq_was_previously_sieved(las, p, side, doing))
+                candidates.push_back({ .q = p, .facq = { p } });
+        }
+
+        for (auto const & sq : candidates) {
 
             // emulate sieving for the valid sq, and check if it finds our
             // relation.

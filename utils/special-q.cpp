@@ -46,8 +46,7 @@ void special_q::find_prime_factors()
     mpz_sqrt(B, p);
     unsigned long const bound = mpz_get_ui(B);
 
-    cxx_mpz pp;
-    mpz_init_set(pp, p);
+    cxx_mpz pp = p;
     while ((f <= bound) && (mpz_cmp_ui(pp, 1) > 0)) {
         if (mpz_divisible_ui_p(pp, f)) {
             mpz_divexact_ui(pp, pp, f);
@@ -67,7 +66,8 @@ void special_q::find_prime_factors()
     ASSERT_ALWAYS(mpz_cmp_ui(pp, 1) == 0);
 }
 
-/* This format is also parsed by read_sq_comment in dupsup.cpp ! */
+/* This format is read back by operator>> below, which
+ * sieve/las-special-markers.hpp uses ! */
 std::ostream& operator<<(std::ostream& os, special_q const & doing)
 {
     os << "side-" << doing.side << " q=" << doing.p;

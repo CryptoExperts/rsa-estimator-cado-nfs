@@ -76,7 +76,7 @@ perhaps does not.
    image](https://hub.docker.com/r/intel/oneapi-hpckit).
 
  * Mac OS X is used for CI routine compilation checks, using the
-   default compiler from XCode. All version from 10.5 onwards were part
+   default compiler from XCode. All versions from 10.5 onwards were part
    of the CI routine checks at some point in time, and worked
    successfully. However we obviously do not commit to continued support
    for old versions. Since C++20 is required, you need a fairly recent
@@ -110,7 +110,7 @@ Required software tools
    - Apple Clang: the minimal required version is >= 16.0.0
    - Intel ICX: the minimal required version is >= 2023
  * GNU make and CMake (`cmake 3.18` or later) for building.
- * Python 3.8 or later is required, as well as a few fairly common
+ * Python 3.10.7 or later is required, as well as a few fairly common
    packages such as python3-requests and python3-flask. These are
    packaged with most software distributions, or alternatively you can
    install them via pip.  As a convenience means, we also provide the script
@@ -205,9 +205,10 @@ with the operating system's dynamic linker.
 * if `make` is directly called from the source directory `$SRCDIR`,
   then `make install` installs all programs and binaries in `$SRCDIR/installed`.
 
-* otherwise programs and binaries will be installed in
-  `/usr/local/share/cado-nfs-x.y.z`, and this default installation prefix
-  can be changed by one of the following commands:
+* otherwise programs and binaries will be installed below `/usr/local`
+  (in `bin/`, `lib/cado-nfs-x.y.z/`, and `share/cado-nfs-x.y.z/`), and this
+  default installation prefix can be changed by one of the following
+  commands:
 
 ```
 cmake .../cado-nfs -DCMAKE_INSTALL_PREFIX=/tmp/install
@@ -227,7 +228,7 @@ systems (which is mostly impacted by the shared library mechanism).
   `$SRCDIR/parameters/`
 
 * `$PREFIX/bin/cado-nfs.py`
-  This calls binaries from `$PREFIX/bin`, and loads parameter files from
+  This calls binaries from `$PREFIX/lib/cado-nfs-x.y.z`, and loads parameter files from
   `$PREFIX/share/cado-nfs-x.y.z/`
 
 * `$BUILDDIR/cado-nfs.py`
@@ -315,7 +316,7 @@ three modes as follows.
    [`scripts/cadofactor/parameters`](scripts/cadofactor/parameters)).
    See also [this thread](https://sympa.inria.fr/sympa/arc/cado-nfs/2020-03/msg00001.html)
    on the `cado-nfs` list. If you want to use cado-nfs even to a little
-   extent, we recomment that you familiarize with this mode of operation.
+   extent, we recommend that you familiarize with this mode of operation.
 
  * For much larger computations, the `cado-nfs.py` is only of moderate
    use. The individual cado-nfs binaries and internal scripts are the
@@ -350,7 +351,7 @@ key should be protected with a passphrase, which you can enter when you
 create the keys. Normally ssh will ask for the key's passphrase when you log
 on to a machine, but this can be avoided by using ssh-agent, see the man
 page `ssh-agent(1)`, and providing the passphrase to the agent with `ssh-add`.
-Public-key authenticaton together with an ssh-agent will allow `cadofactor`
+Public-key authentication together with an ssh-agent will allow `cado-nfs.py`
 to use ssh to run commands on slave machines automatically.
 
 Most of the recent Linux distributions will run an `ssh-agent` for you. But
@@ -428,14 +429,14 @@ The default square root algorithm does not work in some very rare cases
 that could possibly occur with SNFS polynomials (a degree 4 polynomial
 with Galois group $Z/2 \times Z/2$ is the only reasonable example, next
 case is for degree 8). The CRT approach is a workaround. See
-[`sqrt/crtaglsqrt.c`](sqrt/crtaglsqrt.c) .
+[`sqrt/crtalgsqrt.cpp`](sqrt/crtalgsqrt.cpp) .
 
 Big factorization (200 digits and more):
 ========================================
 
-By default, to decrease memory usage, it is assumed that less than $2^32$
+By default, to decrease memory usage, it is assumed that less than $2^{32}$
 (~ four billion) relations or ideals are needed and that the ideals will
-be less than $2^32$ (i.e., the `lpb0` and `lpb1` parameters are less or
+be less than $2^{32}$ (i.e., the `lpb0` and `lpb1` parameters are less or
 equal to 32). In the case of factorizations of numbers of 200 digits and
 more, these assumptions may not hold. In this case, you have to set some
 variables in your `local.sh` script (see Configure section above for more
@@ -527,8 +528,7 @@ prints the appropriate command-line to be copy-pasted on `machine2`).
   slave on `machine2` via SSH:
 
 ```
-./cado-nfs.py 90377629292003121684002147101760858109247336549001090677693
-slaves.hostnames=machine1,machine2
+./cado-nfs.py 90377629292003121684002147101760858109247336549001090677693 slaves.hostnames=machine1,machine2
 ```
 
 Note that, in that case, you have to specify `machine1` as well in the list
@@ -558,10 +558,10 @@ no longer supported by cado-nfs anyway)
   in GMP (<https://gmplib.org/list-archives/gmp-bugs/2015-March/003607.html>).
   Workaround: use tasks.sqrt.threads=1 or GMP >= 6.1.0.
 * GCC 4.1.2 is known to miscompile CADO-NFS (see
-  <https://gitlab.com/cado-nfs/cado-nfs/-/issues/14490>),
+  <https://gitlab.com/cado-nfs/cado-nfs/-/work_items/14490>)
   GCC 4.2.0, 4.2.1 and 4.2.2 are also affected.
 * under NetBSD 5.1 amd64, Pthreads in the linear algebra step seem not to
-  work, please use `-t 1` option in `cado-nfs.py` or `tasks.linalg.threads=1x1`.
+  work, please use `-t 1` option in `cado-nfs.py` or `tasks.linalg.bwc.threads=1x1`.
 * under AIX, if GMP is compiled in 64-bit mode, you should set the
   environment variable `OBJECT_MODE`, for example:
   export `OBJECT_MODE=64`
@@ -588,7 +588,7 @@ or
 ```
 git clone git@gitlab.com:cado-nfs/cado-nfs.git
 ```
-(use the latter if you have an account on Inria gitlab, and commit access
+(use the latter if you have an account on gitlab.com, and commit access
 to cado-nfs)
 
 There is now a unique mailing-list associated to Cado-nfs
@@ -605,6 +605,6 @@ the cado-nfs list is the right place to ask.
 On the <https://gitlab.com/cado-nfs/cado-nfs> web page you can also
 find the cado-nfs bug tracker (a.k.a project issues). The bug tracker is
 an important piece of the cado-nfs development cycle.  Submitting bugs
-and merge requests there is welcome (you need an Inria gitlab account),
+and merge requests there is welcome (you need a gitlab.com account),
 although if you are unsure, it might be better to speak up on the
 cado-nfs mailing list first.

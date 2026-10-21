@@ -51,9 +51,9 @@ done
 
 # The cofactors below are primes just above 2^41, 2^73, 2^103, 2^128.
 # Multiplied by the primes just above 2^21 that are in primes.txt, they
-# give numbers that are handled by the modredc_ul, modredc_15ul,
-# modredc_2ul2 and mpz layers respectively, close to the maximal size of
-# each layer.
+# give numbers that are handled by the modredc64, modredc96,
+# modredc126 and mod_mpz_new layers respectively, close to the maximal
+# size of each layer.
 declare -A cof=(
     [ul]=2199023255579
     [15ul]=9444732965739290427421

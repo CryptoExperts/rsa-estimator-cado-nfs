@@ -99,7 +99,7 @@ static void declare_usage(cxx_param_list & pl)
     pl.declare_usage("out", "output file (defaults to stdout)");
     pl.declare_usage("in", "input file (defaults to stdin)");
     pl.declare_usage("shrink-factor", "divide all column indices by n");
-    pl.declare_usage("shrink-threshold", "colums below threshold are not shrunk");
+    pl.declare_usage("shrink-threshold", "columns below threshold are not shrunk");
     pl.declare_usage("row-fraction", "ratio of rows to keep");
     pl.declare_usage("seed", "random seed");
     pl.declare_usage("dl", "DL mode (do not reduce valuations mod 2)");
@@ -144,7 +144,7 @@ static int main_ (int argc, char const *argv[])
 
     if (pl.parse("row-fraction", A.row_fraction)) {
         if (A.row_fraction < 0 || A.row_fraction > 1)
-            pl.fail("Error: row-fraction must be an real number in [0,1]\n");
+            pl.fail("Error: row-fraction must be a real number in [0,1]\n");
     } else {
         A.row_fraction = double_ratio(1, A.shrink_factor);
     }

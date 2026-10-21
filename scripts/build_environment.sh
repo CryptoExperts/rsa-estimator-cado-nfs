@@ -85,9 +85,11 @@ elif [ -f "${up_path}/local.sh" ] ; then
     . "${up_path}/local.sh"
 fi
 
-if [ "$MPI" ] && [ "$MPI" != 0 ] && ! [[ "$build_tree" =~ \.mpi ]] ; then
-    build_tree="$build_tree".mpi
-fi
+# (not a regexp with an empty alternative: BSD libcs reject them)
+case "$MPI" in
+    ""|0|NO|no|OFF|off) ;;
+    *) if ! [[ "$build_tree" =~ \.mpi ]] ; then build_tree="$build_tree".mpi ; fi ;;
+esac
 
 if [ "$force_build_tree" ] ; then
         build_tree="$force_build_tree"
@@ -120,15 +122,17 @@ CXXFLAGS
 FLAGS_SIZE
 LDFLAGS
 PREFIX
+MAKE
 CADO_DIST_ARCHIVE_NAME
 MPI
+GF2X
+GF2X_INCDIR
+GF2X_LIBDIR
+GF2X_CONFIGURE_FLAGS
 GF2X_CONFIGURE_EXTRA
 GMP
 GMP_INCDIR
 GMP_LIBDIR
-MPIR
-MPIR_INCDIR
-MPIR_LIBDIR
 PTHREADS
 HWLOC
 HWLOC_INCDIR
@@ -148,11 +152,19 @@ JEVENTS_LIBDIR
 NUMA
 NUMA_INCDIR
 NUMA_LIBDIR
+FMT
+FMT_INCDIR
+FMT_LIBDIR
 GF2X_CONFIGURE_EXTRA_FLAGS
+M4RI_CONFIGURE_FLAGS
+M4RI_CONFIGURE_EXTRA_FLAGS
+M4RIE_CONFIGURE_FLAGS
+M4RIE_CONFIGURE_EXTRA_FLAGS
 CMAKE_DUMP_VARIABLES
 ENABLE_SHARED
 NO_PYTHON_CHECK
 NO_SSE
+NO_NEON
 NO_INLINE_ASSEMBLY
 NO_GAS_ASSEMBLY
 CHECKS_EXPENSIVE
@@ -162,6 +174,9 @@ BWC_GF2_ARITHMETIC_BACKENDS
 BWC_GFP_ARITHMETIC_BACKENDS
 BWC_EXTRA_BACKENDS
 TIMEOUT_SCALE
+VALGRIND
+IWYU
+IWYU_FILTER
 )
 
 for e in "${passed_env[@]}" ; do export $e ; done

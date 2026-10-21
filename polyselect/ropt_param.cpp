@@ -1,5 +1,5 @@
 /**
- * @file ropt_param.c
+ * @file ropt_param.cpp
  * Holds extern vars. The customizable parameters 
  * are in ropt_param.h.
  */
@@ -100,7 +100,7 @@ s1_size_each_sublattice[NUM_SUBLATTICE_PRIMES][NUM_SUBLATTICE_PRIMES] = {
 
 
 /**
- * As above, but it's only used for tuning good w in 'ropt_quadratic.c'.
+ * As above, but it's only used for tuning good w in 'ropt_quadratic.cpp'.
  * Therefore, the values are much smaller than above.
  */
 const unsigned int
@@ -116,7 +116,7 @@ s1_size_each_sublattice_tune[NUM_SUBLATTICE_PRIMES] = {
 
 /**
  * Default parameters for sublattice p_i^e_i.
- * Non-decreasing due to ropt_s1param_setup() in ropt_str.c
+ * Non-decreasing due to ropt_s1param_setup() in ropt_str.cpp
  */
 const unsigned int 
 default_sublattice_pe[NUM_DEFAULT_SUBLATTICE][NUM_SUBLATTICE_PRIMES] = {

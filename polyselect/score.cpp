@@ -128,7 +128,7 @@ static int main_(int argc, char const * argv[])
 
     pl.declare_usage("Bf", "smoothness bound on f side");
     pl.declare_usage("Bg", "smoothness bound on g side");
-    pl.declare_usage("area", "estimate of sieve are");
+    pl.declare_usage("area", "estimate of sieve area");
     pl.declare_usage("full", "give full score");
     pl.configure_switch_old("--full", &fullscore);
     argv++,argc--;

@@ -37,7 +37,7 @@ extern "C" {
  * primes starting with 3. */
 extern void prime_info_init (prime_info_ptr);
 
-/* this second intialization function makes it possible to specify a
+/* this second initialization function makes it possible to specify a
  * lower bound that is different from 3. It is even possible to pass 2,
  * in which case getprime_mt(pi) will return 2, 3, 5, 7, 11, ...
  */
@@ -105,7 +105,7 @@ struct prime_range
             auto c = *this; ++*this; return c;
         }
         */
-        /* when the iteator reaches the range limit, it should stop there
+        /* when the iterator reaches the range limit, it should stop there
          * and no longer increase, and a priori we won't see it wrap
          * around.
          */

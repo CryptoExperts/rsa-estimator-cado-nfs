@@ -1,10 +1,5 @@
 #include "cado.h" // IWYU pragma: keep
 
-// NOLINTBEGIN(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp)
-#define __STDCPP_MATH_SPEC_FUNCS__ 201003L
-#define __STDCPP_WANT_MATH_SPEC_FUNCS__ 1       /* for expint() */
-// NOLINTEND(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp)
-
 #include <cmath>
 #include <cstddef>
 
@@ -20,33 +15,47 @@
 #include "runtime_numeric_cast.hpp"
 #include "random_distributions.hpp"
 
+/* The logarithmic integral li(p) = Ei(log p), which approximates the
+ * number of primes below p.
+ *
+ * We compute it here rather than call std::expint. The C++ mathematical
+ * special functions are an optional part of the standard library and
+ * libc++ does not provide them, so on a platform without them this used
+ * to fall back on a four-term asymptotic expansion -- a different
+ * function, low by about 1% for p in the thousands. Everything that
+ * sizes a structure from this estimate, and everything sieve/strategies
+ * prints, then came out differently there.
+ *
+ * The series below converges for every p > 1, its terms are all
+ * positive so nothing cancels, and it reaches the precision of a double
+ * in a few dozen terms. It needs exp(log p) = p worth of range
+ * internally, so it holds for any p a double can represent at all.
+ */
+static double logarithmic_integral(double p)
+{
+    if (p <= 1)
+        return 0;
+
+    constexpr double euler_gamma = 0.57721566490153286061;
+
+    /* Ei(x) = gamma + log(x) + sum_{k >= 1} x^k / (k * k!) */
+    const double x = log(p);
+    double sum = 0;
+    double term = 1;
+    for (int k = 1; k < 1000; k++) {
+        term *= x / k;
+        const double contribution = term / k;
+        sum += contribution;
+        if (contribution <= sum * 1.0e-17)
+            break;
+    }
+
+    return euler_gamma + log(x) + sum;
+}
+
 double nprimes_interval(double p0, double p1)
 {
-    double s0;
-    if (p0 <= 1) {
-        s0 = 0;
-    } else {
-        const double l0 = log(p0);
-#ifdef HAVE_STDCPP_MATH_SPEC_FUNCS
-        s0 = std::expint(l0);
-#else
-        s0 = p0*(1/l0+1/pow(l0,2)+2/pow(l0,3)+6/pow(l0,4));
-#endif
-    }
-
-    double s1;
-    if (p1 <= 1) {
-        s1 = 0;
-    } else {
-        const double l1 = log(p1);
-#ifdef HAVE_STDCPP_MATH_SPEC_FUNCS
-        s1 = std::expint(l1);
-#else
-        s1 = p1*(1/l1+1/pow(l1,2)+2/pow(l1,3)+6/pow(l1,4));
-#endif
-    }
-
-    return s1 - s0;
+    return logarithmic_integral(p1) - logarithmic_integral(p0);
 }
 
 /* returns the number of primes <= 2^n ; result is exact up to some
@@ -184,14 +193,3 @@ std::vector<std::pair<cxx_mpz, int> > trial_division(cxx_mpz const& n0, unsigned
     return res;
 }
 /*}}}*/
-
-/*
- * derived_filename as in misc.h has C linkage, so we can't have a C++
- * overload. OTOH, only replay.c uses the C version.
-std::string derived_filename(std::string const & s, const char * what, const char * ext)
-{
-    char * p = derived_filename(s.c_str(), what, ext);
-    std::string r(p);
-    p.clear();
-}
-*/

@@ -7,7 +7,7 @@
  * or in two steps:
 
    sqrt -poly cxxx.poly -prefix cxxx.dep.gz -purged cxxx.purged.gz -index cxxx.index.gz -ker cxxx.kernel -ab
-   sqrt -poly cxxx.poly -prefix cxxx.dep.gz -sqrt0 -sqrt1 -gcd
+   sqrt -poly cxxx.poly -prefix cxxx.dep.gz -side0 -side1 -gcd
  */
 
 #include "cado.h" // IWYU pragma: keep
@@ -159,7 +159,7 @@ template<typename M>
 static void accumulate(std::vector<typename M::T> & A, typename std::vector<typename M::T>::iterator vb, typename std::vector<typename M::T>::iterator ve, M const & m)
 {
     /* This is a single-threaded routine. We put the result in *vb, and
-     * the caller is reponsible of freeing the range [vb+1,ve[
+     * the caller is responsible for freeing the range [vb+1,ve[
      */
     if (ve - vb < 16) {
         /* Don't bother with very small vectors. Here we have a vector of
@@ -176,7 +176,7 @@ static void accumulate(std::vector<typename M::T> & A, typename std::vector<type
      * the i-th cell in the vector A[] contains the product of at most
      * ratio^i items in the original range [vb, ve[
      *
-     * Hence with n cells int the table A, we can have up to
+     * Hence with n cells in the table A, we can have up to
      * (ratio^n-1)/(ratio-1) values stored.
      */
     const size_t as = 1 + (ratio - 1) * (ve - vb);
@@ -249,7 +249,7 @@ static void accumulate_level00(std::vector<typename M::T> & v, M const & m, std:
     nthr = omp_get_num_threads (); /* total number of threads */
 
     size_t N = v.size();
-    /* We're going to split the input in that 1<<n pieces exacly
+    /* We're going to split the input in that 1<<n pieces exactly
      * -- we want a power of two, that is a strict condition. We'll
      *  strive to make pieces of balanced size.
      */
@@ -377,7 +377,7 @@ static typename M::T accumulate(std::vector<typename M::T> & v, M const & m, std
 	}
       else
 	{
-	  /* we have to set omp_set_nested here and not at the beginning of
+	  /* we have to set omp_set_max_active_levels here and not at the beginning of
 	     main(), since it seems that the pthreads reset OpenMP's "nested"
 	     value to 0 */
 	  omp_set_max_active_levels (INT_MAX);
@@ -583,11 +583,7 @@ static void bignum_banner()
 {
 #pragma omp critical
     {
-#ifdef __MPIR_VERSION
-        fmt::print (stderr, "Using MPIR {}\n", mpir_version);
-#else
         fmt::print (stderr, "Using GMP {}\n", gmp_version);
-#endif
         fflush (stderr);
     }
 }
@@ -1151,7 +1147,7 @@ FindSuitableModP (cxx_mpz_poly const & F, cxx_mpz const & N)
     return 0;
 }
 
-/* {{{ calculateSqrtAlg: process dependencies numdep to numdep + nthreads - 1 */
+/* {{{ calculateSqrtAlg: process dependency numdep */
 static int
 calculateSqrtAlg (std::string const & prefix, unsigned int numdep,
                   cxx_cado_poly const & cpoly, int side, cxx_mpz const & Np,
@@ -1198,7 +1194,7 @@ calculateSqrtAlg (std::string const & prefix, unsigned int numdep,
       ASSERT_ALWAYS ((nab & 1U) == 0);
       ASSERT_ALWAYS ((nfree & 1U) == 0);
       /* nfree being even is forced by a specific character column added
-       * by character.c. The correspond assert should not fail.
+       * by characters.cpp. The corresponding assert should not fail.
        *
        * nab being even is kind of a mystery. There is a character column
        * that gives the sign of the rational side. It could well be that
@@ -1609,7 +1605,7 @@ struct task_prepare_dependencies /* {{{ */
     static void declare_usage(cxx_param_list & pl)
     {
         pl.declare_usage("purged", "Purged relations file, as produced by 'purge'");
-        pl.declare_usage("index", "Index file, as produced by 'merge'");
+        pl.declare_usage("index", "Index file, as produced by 'replay'");
         pl.declare_usage("ker", "Kernel file, as produced by 'characters'");
         pl.declare_usage("large-ab", "enable support for a,b beyond 64 bits");
     }
@@ -1745,7 +1741,7 @@ struct task_prepare_dependencies /* {{{ */
         else
             filter<uint64_t>();
 
-        fmt::print(stderr, "Written {} dependencies files\n", deps.size());
+        fmt::print(stderr, "Wrote {} dependency files\n", deps.size());
         for(auto const & D : deps) {
             fmt::print(stderr, "{} : {} (a,b) pairs\n",
                     D.filename, D.count);
@@ -1953,7 +1949,14 @@ struct task_generic_context {
     template<typename F>
     void dispatch(F const & f) const
     {
-        omp_set_num_threads(iceildiv(omp_get_max_threads(), nthreads));
+        /* Each dependency gets its share of the cores. A new thread does
+         * not inherit the OpenMP thread count of this thread, so each
+         * one sets its own. */
+        int const share = iceildiv(omp_get_max_threads(), nthreads);
+        MAYBE_UNUSED auto g = [&f, share](int j) {
+            omp_set_num_threads(share);
+            f(j);
+        };
         std::vector<std::thread> threads;
         threads.reserve(nthreads);
         for(int j = 0 ; j < nthreads ; j++) {
@@ -1967,7 +1970,7 @@ struct task_generic_context {
              */
             f(j);
 #else
-            threads.emplace_back(f, j);
+            threads.emplace_back(g, j);
 #endif
         }
         for(auto & t : threads)

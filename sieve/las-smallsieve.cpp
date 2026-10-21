@@ -164,8 +164,10 @@ las_small_sieve_data::small_sieve_clear()
 {
     ssps.clear();
     ssp.clear();
-    ssdpos_many.clear();
-    ssdpos_many_next.clear();
+    /* keep the storage of ssdpos_many and ssdpos_many_next, see
+     * las_small_sieve_data */
+    ssdpos_rows = 0;
+    ssdpos_rows_next = 0;
     offsets.clear();
 }
 
@@ -174,13 +176,13 @@ las_small_sieve_data::small_sieve_clear()
 /* {{{ Sieve initialization: now the real stuff */
 
 using preferred_simd_type = sieve2357base::preferred_simd_type;
-#if GNUC_VERSION_ATLEAST(6,1,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 /* https://gcc.gnu.org/bugzilla/show_bug.cgi?id=69884 */
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wignored-attributes"
 #endif
 using preferred_sieve2357 = sieve2357<preferred_simd_type, uint8_t>;
-#if GNUC_VERSION_ATLEAST(6,1,0)
+#ifdef PRAGMA_GCC_DIAGNOSTIC
 #pragma GCC diagnostic pop
 #endif
 
@@ -229,15 +231,20 @@ ssp_t::ssp_t(
 // and even BUCKET_REGION
 // It could actually be larger than 32 bits when I > 16.
 
-/* Functor for sorting ssp_t in the order in which sieve2357 expects them */
+/* Functor for sorting ssp_t in the order in which sieve2357 expects them.
+ * The entries that are sieved row by row under sublattices go by their
+ * stride in the class, which is what the pattern sieve sees, see
+ * small_sieve_base::sublat_reduced_modulus(). */
 struct order_ssp_t {
+    unsigned int m;
+    fbprime_t key(const ssp_t &ssp) const {
+        fbprime_t const q = ssp.is_proj() ? ssp.get_q() : ssp.get_p();
+        return ssp.is_sublat_rowwise() ? q / gcd_ul(q, m) : q;
+    }
     bool operator()(const ssp_t &ssp1, const ssp_t &ssp2) const {
-        fbprime_t const q1 = ssp1.is_proj() ? ssp1.get_q() : ssp1.get_p();
-        fbprime_t const q2 = ssp2.is_proj() ? ssp2.get_q() : ssp2.get_p();
-        return sieve2357base::order_lt(q1, q2);
+        return sieve2357base::order_lt(key(ssp1), key(ssp2));
     }
 };
-static order_ssp_t order_ssp;
 
 void
 las_small_sieve_data::small_sieve_init(
@@ -392,6 +399,14 @@ las_small_sieve_data::small_sieve_init(
                     new_ssp.set_pow(pp);
 
                 if (new_ssp.is_sublat_rowwise()) {
+                    /* Under sublat=2, the powers of 2 go here, with
+                     * strides 2, 4, 8, ... in the class: the pattern
+                     * sieve does them much faster than
+                     * handle_sublat_rowwise() would, see do_pattern_sieve().
+                     */
+                    small_sieve_base const C(logI, 0, Q.sublat);
+                    if (preferred_sieve2357::can_sieve(C.sublat_rowwise_stride(new_ssp)))
+                        new_ssp.set_pattern_sieved();
                     ssp.push_back(new_ssp);
                     continue;
                 }
@@ -484,7 +499,7 @@ las_small_sieve_data::small_sieve_init(
     /* Sort general ssp vector in the order in which sieve2357::sieve expects
        them. small_sieve::do_pattern_sieve may drop some of these entries but
        preserves the ordering. */
-    std::ranges::sort(ssp, order_ssp);
+    std::ranges::sort(ssp, order_ssp_t { sublatm });
 }
 /* }}} */
 
@@ -618,6 +633,7 @@ void
 las_small_sieve_data::small_sieve_activate_many_start_positions()
 {
     std::swap(ssdpos_many, ssdpos_many_next);
+    std::swap(ssdpos_rows, ssdpos_rows_next);
 }
 
 /* Range worker for parallel small_sieve_prepare_many_start_positions */
@@ -654,7 +670,7 @@ las_small_sieve_data::small_sieve_prepare_many_start_positions_range(
             }
         }
     } else {
-        size_t const old_size = ssdpos_many.size();
+        size_t const old_size = ssdpos_rows;
         ASSERT_ALWAYS(old_size >= static_cast<size_t>(w));
         for (int i = 0; i < w; ++i) {
             size_t const src_k = old_size - w + i;
@@ -703,7 +719,7 @@ las_small_sieve_data::small_sieve_prepare_many_start_positions(
 {
     size_t const S = ssps.size();
     if (S == 0) {
-        ssdpos_many_next.clear();
+        ssdpos_rows_next = 0;
         return;
     }
 
@@ -713,15 +729,16 @@ las_small_sieve_data::small_sieve_prepare_many_start_positions(
     size_t const R = nregions + w;
 
     auto & res = ssdpos_many_next;
-    if (res.size() != R) {
+    if (res.size() < R) {
         res.resize(R);
     }
     for (size_t k = 0; k < R; ++k) {
         if (res[k].size() != S)
             res[k].resize(S);
     }
+    ssdpos_rows_next = R;
 
-    bool const is_first = ssdpos_many.empty();
+    bool const is_first = ssdpos_rows == 0;
 
     small_sieve_prepare_many_start_positions_range(
         nullptr, 0, S, first_region_index, nregions, logI, sl, is_first);
@@ -751,7 +768,7 @@ las_small_sieve_data::small_sieve_prepare_many_start_positions(
 
     size_t const S = ssps.size();
     if (S == 0) {
-        ssdpos_many_next.clear();
+        ssdpos_rows_next = 0;
         return;
     }
 
@@ -778,15 +795,16 @@ las_small_sieve_data::small_sieve_prepare_many_start_positions(
      */
 
     auto & res = ssdpos_many_next;
-    if (res.size() != R) {
+    if (res.size() < R) {
         res.resize(R);
     }
     for (size_t k = 0; k < R; ++k) {
         if (res[k].size() != S)
             res[k].resize(S);
     }
+    ssdpos_rows_next = R;
 
-    bool const is_first = ssdpos_many.empty();
+    bool const is_first = ssdpos_rows == 0;
 
     // 2. Determine chunk size (aligned to 16 primes = 64 bytes)
     constexpr size_t ALIGN_PRIMES = 16;
@@ -1122,6 +1140,13 @@ void small_sieve::do_pattern_sieve(where_am_I & w MAYBE_UNUSED)
             if (!ssp.is_pattern_sieved()) {
                 /* Nothing to do here */
                 continue;
+            } else if (ssp.is_sublat_rowwise()) {
+                /* see small_sieve_base::foreach_sublat_rowwise_row() */
+                int64_t const pos = super::sublat_rowwise_first_position(ssp, j);
+                if (pos < 0)
+                    continue;
+                WHERE_AM_I_UPDATE(w, p, super::sublat_rowwise_modulus(ssp));
+                psp[i++] = {super::sublat_rowwise_stride(ssp), (fbprime_t) pos, ssp.logp};
             } else if (ssp.is_proj()) {
                 if (jj % ssp.get_g() != 0) {
                     /* This projective root does not hit in this line */
@@ -1180,6 +1205,19 @@ void small_sieve::do_pattern_sieve(where_am_I & w MAYBE_UNUSED)
 /* }}} */
 
 
+/* The start positions of the ordinary small sieve primes in a bucket
+ * region. ssdpos_many is empty when there are no such primes, as with a
+ * factor base that has no small primes on this side. */
+static std::vector<spos_t> const & ssdpos_of_region(
+        std::vector<std::vector<spos_t>> const & ssdpos_many,
+        int const bucket_relative_index)
+{
+    static std::vector<spos_t> const none;
+    if (ssdpos_many.empty())
+        return none;
+    return ssdpos_many[bucket_relative_index];
+}
+
 /* {{{ Normal small sieve */
 // Sieve small primes (up to p < bucket_thresh) of the factor base fb in the
 // next sieve region S.
@@ -1192,7 +1230,8 @@ las_small_sieve_data::sieve_small_bucket_region(
         sublat_runtime_t const & sl,
         where_am_I & w) const
 {
-    std::vector<spos_t> const & ssdpos = ssdpos_many[bucket_relative_index];
+    std::vector<spos_t> const & ssdpos =
+        ssdpos_of_region(ssdpos_many, bucket_relative_index);
     small_sieve SS(ssdpos, ssps, ssp, S, logI, N, sl);
     SS.do_pattern_sieve(w);
     SS.exceptional_sieve(w);
@@ -1223,7 +1262,8 @@ las_small_sieve_data::resieve_small_bucket_region(
         sublat_runtime_t const & sl,
         where_am_I & w MAYBE_UNUSED)
 {
-    std::vector<spos_t> const & ssdpos = ssdpos_many[bucket_relative_index];
+    std::vector<spos_t> const & ssdpos =
+        ssdpos_of_region(ssdpos_many, bucket_relative_index);
     SMALLSIEVE_COMMON_DEFS();
     small_sieve_base const C(logI, N, sl);
 

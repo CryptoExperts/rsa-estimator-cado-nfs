@@ -43,7 +43,6 @@ void fprintRow(FILE * file, typerow_t * row)
 // i1 += i2
 // A row is row[0..max] where row[0] = max and the real components are
 // row[1..max].
-// If len != -1, then it is the real length of row[i1]+row[i2].
 //
 // If j is given, it is the index of the column that is used for
 // pivoting in the case of DL. Then, the operation is
@@ -52,7 +51,6 @@ void fprintRow(FILE * file, typerow_t * row)
 //
 // Also update the data for the index file, if needed (i.e. if the given
 // pointer is not NULL).
-// If rows = NULL, do not update the matrix.
 void addRowsUpdateIndex(typerow_t ** rows, index_data_t index_data, index_t i1,
                         index_t i2, MAYBE_UNUSED index_t j)
 {
@@ -307,7 +305,7 @@ index_t rowCell(index_t * row, int k)
 }
 
 /* this function is only used for factorization, when 5 <= SIZEOF_INDEX <= 7 */
-void setCell(index_t * row, int k, index_t j)
+void setCell(index_t * row, int k, index_t j, MAYBE_UNUSED exponent_t e)
 {
     uint8_t * ptr = ((uint8_t *)row) + k * SIZEOF_INDEX;
     index_t j0 = j;
@@ -326,7 +324,7 @@ void setCell(index_t * row, int k, index_t j)
 void compressRow(index_t * row, index_t * buf, int n)
 {
     for (int k = 0; k <= n; k++)
-        setCell(row, k, buf[k]);
+        setCell(row, k, buf[k], 0);
 }
 
 #endif

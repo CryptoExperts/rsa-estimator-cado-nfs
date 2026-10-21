@@ -4,7 +4,7 @@ set -e
 
 if [ "$CADO_DEBUG" ] ; then set -x ; fi
 
-# only arguments understood are mpi= thr= seed=
+# only arguments understood are mpi= thr= seed= nrows= density= bindir= hostfile=
 
 : ${bindir:=$PROJECT_BINARY_DIR}
 : ${bindir:?missing variable}

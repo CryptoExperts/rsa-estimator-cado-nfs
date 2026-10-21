@@ -6,6 +6,7 @@
 #include <istream>
 #include <ostream>
 #include <string>
+#include <vector>
 #include <ios>
 
 #include <gmp.h>
@@ -70,21 +71,70 @@ indexed_relation_tmpl<Storage>::shrink(double shrink_factor, index_t shrink_thre
 }
 
 template<typename Storage>
-void indexed_relation_tmpl<Storage>::compress(bool dl) {
+void indexed_relation_tmpl<Storage>::compress(bool dl)
+requires (!Storage::separates_sides)
+{
     /* sort() must be called first ! */
-    for(auto & s : Storage::containers()){
-        if (dl) continue;
-        auto jt = s.begin();
-        for(auto it = s.begin() ; it != s.end() ; ) {
-            int n = 0;
-            auto itx = it;
-            for(; itx != s.end() && *it == *itx ; ++itx, n++);
-            if (n & 1)
-                *jt++ = *it;
-            it = itx;
-        }
-        s.erase(jt, s.end());
+    if (dl) return;
+    auto & data = *Storage::containers().begin();
+    auto w = data.begin();
+    for(auto r = data.begin(), s = r ; r != data.end() ; r = s) {
+        for(++s ; s != data.end() && *r == *s ; ++s);
+        if ((s - r) & 1)
+            *w++ = *r;
     }
+    data.erase(w, data.end());
+}
+template<typename Storage>
+void indexed_relation_tmpl<Storage>::compress(bool dl)
+requires Storage::separates_sides
+{
+    auto & sides = Storage::containers();
+    static_assert(std::tuple_size_v<std::decay_t<decltype(sides)>> == 2);
+
+    /* sort() must be called first ! */
+    if (dl) {
+        /* Exponents are written in unary here, so a repeated index is
+         * legitimate. But filter/README.fileformat says that all
+         * appearances of an index must be contiguous, and the two sides
+         * are printed one after the other. Hence the merge. */
+        auto const n0 = std::ptrdiff_t(sides[0].size());
+        sides[0].insert(sides[0].end(), sides[1].begin(), sides[1].end());
+        std::inplace_merge(sides[0].begin(), sides[0].begin() + n0,
+                sides[0].end());
+        sides[1].clear();
+        return;
+    }
+
+    auto r0 = sides[0].begin(), w0 = r0;
+    auto r1 = sides[1].begin(), w1 = r1;
+    for( ; r0 != sides[0].end() || r1 != sides[1].end() ; ) {
+        if (r1 == sides[1].end() || (r0 != sides[0].end() && *r0 < *r1)) {
+            auto s0 = r0;
+            for(++s0 ; s0 != sides[0].end() && *s0 == *r0 ; ++s0);
+            if ((s0 - r0) & 1)
+                *w0++ = *r0;
+            r0 = s0;
+        } else if (r0 == sides[0].end() || *r1 < *r0) {
+            auto s1 = r1;
+            for(++s1 ; s1 != sides[1].end() && *s1 == *r1 ; ++s1);
+            if ((s1 - r1) & 1)
+                *w1++ = *r1;
+            r1 = s1;
+        } else {
+            ASSERT_ALWAYS(*r0 == *r1);
+            auto s0 = r0;
+            for(++s0 ; s0 != sides[0].end() && *s0 == *r0 ; ++s0);
+            auto s1 = r1;
+            for(++s1 ; s1 != sides[1].end() && *s1 == *r1 ; ++s1);
+            if (((s1 - r1) + (s0 - r0)) & 1)
+                *w0++ = *r0;
+            r0 = s0;
+            r1 = s1;
+        }
+    }
+    sides[0].erase(w0, sides[0].end());
+    sides[1].erase(w1, sides[1].end());
 }
 
 template<typename Storage>

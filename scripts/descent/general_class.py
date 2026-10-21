@@ -63,10 +63,6 @@ class GeneralClass(object):
         # the arguments below are really better fetched from the
         # database.
         parser.add_argument("--ell", help="Group order (a.k.a. ell)")
-        parser.add_argument("--nsm0",
-                            help="Number of Schirokauer maps on side 0")
-        parser.add_argument("--nsm1",
-                            help="Number of Schirokauer maps on side 1")
         # Those are used both for the middle and lower levels of the
         # descent.
         parser.add_argument("--lpb0",
@@ -76,11 +72,6 @@ class GeneralClass(object):
         parser.add_argument("--lpb1",
                             help="Default large prime bound on side 1",
                             required=True,
-                            type=int)
-        parser.add_argument("--memory-margin",
-                            help="Keep this amount of RAM free for"
-                            " the rest of the world (see -t help)"
-                            " (in gigabytes, floating point values allowed)",
                             type=int)
         parser.add_argument("--descent-max-increase-A", type=int, default=4)
         parser.add_argument("--descent-max-increase-lpb", type=int, default=0)

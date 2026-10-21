@@ -2,8 +2,7 @@
 #include "smallset.hpp" // IWYU pragma: keep
 #include "macros.h"
 
-#if defined(HAVE_SSE2) && GNUC_VERSION_ATLEAST(4,7,0)
-/* see utils/smallset.h */
+#if defined(HAVE_SSE2)
 
 template <int SIZE, typename ELEMENTTYPE>
 struct

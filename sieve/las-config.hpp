@@ -14,7 +14,8 @@
  * downsorting.
  * level-2 is for primes that are bucket sieved in a first phase, then
  * downsorted.
- * for level-3, downsorting is a bit more work, done in downsort_aux
+ * for level-3, downsorting is a bit more work, since the level-2 longhint
+ * updates must be downsorted too (see ds() in las-downsort.cpp)
  */
 #define FB_MAX_PARTS 4
 
@@ -31,6 +32,31 @@ extern size_t BUCKET_REGION;
 extern size_t BUCKET_REGIONS[FB_MAX_PARTS];
 
 extern int NB_DEVIATIONS_BUCKET_REGIONS;
+
+/* Top-level bucket fill in several passes. A prime p writes about
+ * 2^logB/p updates per bucket, so it takes p*2^(K-logB) buckets to write
+ * 2^K of them, at which point the per-prime cost of the loop is
+ * amortized. The slices whose smallest prime is in [p0*R^k, p0*R^(k+1))
+ * (p0 being the smallest bucket-sieved prime) are therefore filled in
+ * windows of p0*R^k*2^(K-logB) buckets, one window after the other,
+ * which keeps the set of buckets that are written to small. K ==
+ * BUCKET_PASS_LOG_UPDATES and R == BUCKET_PASS_RATIO; K == 0 disables
+ * this.
+ */
+extern int BUCKET_PASS_LOG_UPDATES;
+extern double BUCKET_PASS_RATIO;
+
+/* The windows above are capped at 2^BUCKET_PASS_MAX_LOG_WINDOW buckets,
+ * so that the largest primes, whose window would be the whole sieve
+ * area, write to fewer buckets at a time too, at the price of fewer
+ * than 2^K updates per window. The default (-1) caps the windows at a
+ * quarter of the buckets when there are at least 2^15 of them, which
+ * with one bucket level at -A 31 and -A 32 takes a fifth to a half off
+ * the cost of the fill on a dual EPYC 9754, and up to a tenth on a Xeon
+ * Gold 6130; with fewer buckets (the level-2 buckets of two-level sieving,
+ * small sieve areas) there is no cap. 0 means no cap.
+ */
+extern int BUCKET_PASS_MAX_LOG_WINDOW;
 
 #define DESCENT_DEFAULT_GRACE_TIME_RATIO 0.2 /* default value */
 
@@ -59,7 +85,6 @@ extern int NB_DEVIATIONS_BUCKET_REGIONS;
    zero due to roundoff errors. */
 #define LOGNORM_GUARD_BITS 1
 
-/* See PROFILE flag above */
 /* Some functions should not be inlined when we profile or it's hard or
    impossible to tell them apart from the rest in the profiler output */
 #ifdef PROFILE

@@ -28,4 +28,4 @@ arithxx_details::redc<layer>::batch_Q_to_Fp(std::span<uint64_t> r,
 }
 
 
-#endif	/* UTILS_ARITHXX_REDC_IMPL_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_REDC_IMPL_HPP */

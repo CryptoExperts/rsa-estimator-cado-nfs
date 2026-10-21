@@ -314,11 +314,6 @@ class Cado_NFS_toplevel(object):
             if first_attempt:
                 return int(first_attempt[0])
             return int(backquote("sysctl -n hw.ncpu")[0])
-        if platform.uname()[0] == "Windows":
-            # not clear whether it's physical or logical.
-            crap = backquote("wmic cpu get Caption")
-            return max(len(crap) - 1, 1)
-            # we don't believe mingw will support multithreading well.
         # this would work as well on linux and darwin, but pretty surely does
         # not count hyperthreading. Does not work on openbsd5.3
         return max(int(backquote("getconf _NPROCESSORS_ONLN")[0]), 1)
@@ -366,11 +361,6 @@ class Cado_NFS_toplevel(object):
             if first_attempt:
                 return int(first_attempt[0])
             return int(backquote("sysctl -n hw.ncpu")[0])
-        if platform.uname()[0] == "Windows":
-            # not clear whether it's physical or logical.
-            crap = backquote("wmic cpu get Caption")
-            return max(len(crap) - 1, 1)
-            # we don't believe mingw will support multithreading well.
         # this would work as well on linux and darwin, but pretty surely does
         # not count hyperthreading. Does not work on openbsd5.3
         return max(int(backquote("getconf _NPROCESSORS_ONLN")[0]), 1)
@@ -1203,7 +1193,7 @@ class Cado_NFS_toplevel(object):
                             default="INFO", metavar="LEVEL")
         parser.add_argument("--filelog",
                             help="Log file logging level,"
-                                 " e.g.,  INFO/COMMAND/DEBUG",
+                                 " e.g., INFO/COMMAND/DEBUG",
                             default="DEBUG", metavar="LEVEL")
         parser.add_argument("--parameters", "-p",
                             help="A file with the parameters to use")
@@ -1217,7 +1207,7 @@ class Cado_NFS_toplevel(object):
                  " For example,"
                  " cado-nfs.py 12345 -t 3 some.specific.arg=42"
                  " does *NOT* work, since 12345 and some.specific.arg=42"
-                 " must be put next to eachother in the command line.",
+                 " must be put next to each other in the command line.",
             nargs="*")
         parser.add_argument(
             "--workdir", "--wdir", "-w",
@@ -1238,8 +1228,8 @@ class Cado_NFS_toplevel(object):
             " of physical cores of the current node. Argument"
             " --client-threads may also be passed, leading to"
             " finer grain setting. When used to run the factorization"
-            " locally, set slaves.nrclient = tasks.threads /"
-            " max(task.sieve.las.threads, tasks.polyselect.threads)")
+            " locally, set slaves.nrclients = tasks.threads /"
+            " max(tasks.sieve.las.threads, tasks.polyselect.threads)")
         parser.add_argument(
             "--slaves", "-s",
             type=int,
@@ -1289,18 +1279,6 @@ class Cado_NFS_toplevel(object):
             dest='algo',
             action='store_const',
             const=Algorithm.QS)
-        parser.add_argument(
-            "--mysql", "-mysql",
-            help="Use a mysql db for tracking workunits etc",
-            action='store_true')
-        parser.add_argument(
-            "--mysql-user", "-mysql-user",
-            help="Use a mysql db for tracking workunits etc",
-            action='store')
-        parser.add_argument(
-            "--mysql-password", "-mysql-password",
-            help="Use a mysql db for tracking workunits etc",
-            action='store')
         parser.add_argument(
             "--verboseparam",
             help="Enable very verbose parameter parsing",

@@ -1,9 +1,9 @@
 #include "cado.h" // IWYU pragma: keep
 /*
   This binary allows to test our procedure choosing optimal
-  strategies. In fact, using the strategy of CADO, we can use it to
-  approximate the "theorical" number of relations found per second found
-  with certains parameters. Then, comparing the "theorical" value with the
+  strategies. In fact, using the cofactoring_strategy of CADO, we can use it to
+  approximate the "theoretical" number of relations found per second found
+  with certains parameters. Then, comparing the "theoretical" value with the
   real value, we could detect if a problem exists in our procedure.
 */
 
@@ -20,29 +20,28 @@
 #include <cstring>
 
 #include <array>
+#include <optional>
+#include <utility>
 #include <vector>
 
 #include <gmp.h>
 
 #include "cxx_mpz.hpp"
-#include "decomp.hpp"
+#include "factorization_pattern.hpp"
 #include "facul.hpp"
 #include "facul_ecm.h"
 #include "facul_method.hpp"
 #include "facul_strategies.hpp"
-#include "finding_good_strategy.hpp"
-#include "fm.hpp"
-#include "generate_factoring_method.hpp"
-#include "generate_strategies.hpp"
+#include "select_best_strategies.hpp"
+#include "cofactoring_method.hpp"
+#include "cofactoring_method_bench.hpp"
+#include "build_strategies.hpp"
 #include "gmp_aux.h"
 #include "macros.h"
 #include "misc.h"
 #include "arith/modredc_ul.h"
 #include "params.hpp"
-#include "strategy.hpp"
-#include "tab_decomp.hpp"
-#include "tab_fm.hpp"
-#include "tab_strategy.hpp"
+#include "cofactoring_strategy.hpp"
 #include "timing.h"
 #include "cado_main.hpp"
 #include "utils_cxx.hpp"
@@ -57,216 +56,91 @@
 
 // int CONST_TEST_R = 55;
 
-#ifdef COMPILE_DEAD_CODE
-static MAYBE_UNUSED tabular_fm_t * generate_methods_cado(unsigned int const lpb)
-{
-    /* we set mfb = 3*lpb to avoid the special case of 2 large primes */
-    int const n = nb_curves(lpb, 3 * lpb);
-    tabular_fm_t * res = tabular_fm_create();
-    fm_t * fm = fm_create();
-    unsigned long method[4];
-
-    /* run one P-1 curve with B1=315 and B2=2205 */
-    method[0] = PM1_METHOD; // method
-    method[1] = 0;          // curve
-    method[2] = 315;        // B1
-    method[3] = 2205;       // B2
-    fm_set_method(fm, method, 4);
-    tabular_fm_add_fm(res, fm);
-
-    /* run one P+1 curve with B1=525 and B2=3255 */
-    method[0] = PP1_27_METHOD; // method
-    method[1] = 0;             // curve
-    method[2] = 525;           // B1
-    method[3] = 3255;          // B2
-    fm_set_method(fm, method, 4);
-    tabular_fm_add_fm(res, fm);
-
-    /* run one ECM curve with Montgomery parametrization, B1=105, B2=3255 */
-    method[0] = EC_METHOD; // method
-    method[1] = MONTY12;   // curve
-    method[2] = 105;       // B1
-    method[3] = 3255;      // B2
-    fm_set_method(fm, method, 4);
-    tabular_fm_add_fm(res, fm);
-
-    if (n > 0) {
-        method[0] = EC_METHOD; // method
-        method[1] = BRENT12;   // curve
-        method[2] = 315;       // B1
-        method[3] = 5355;      // B2
-        fm_set_method(fm, method, 4);
-        tabular_fm_add_fm(res, fm);
-    }
-
-    /* heuristic strategy where B1 is increased by sqrt(B1) at each curve */
-    double B1 = 105.0;
-    for (int i = 4; i < n + 3; i++) {
-        double B2;
-        unsigned int k;
-        B1 += sqrt(B1); // TEst
-        B2 = 17.0 * B1;
-        /* we round B2 to (2k+1)*105, thus k is the integer nearest to
-           B2/210-0.5 */
-        k = B2 / 210.0;
-        method[0] = EC_METHOD; // method
-        method[1] = MONTY12;   // curve
-        method[2] = B1;
-        method[3] = (2 * k + 1) * 105; // B2
-        // printf ("B1 = %lf, %d\n", B1, (2 * k + 1) * 105);
-        // getchar();
-        fm_set_method(fm, method, 4);
-        tabular_fm_add_fm(res, fm);
-    }
-    fm_free(fm);
-    return res;
-}
-#endif /* COMPILE_DEAD_CODE */
 
 /*
-This function generates the strategy of cado and computes the
+This function generates the cofactoring_strategy of cado and computes the
   probability and the time to find a prime divisor in a cofactor of
-  'r' bits with the bound fbb and lpb.  This strategy is the
+  'r' bits with the bound fbb and lpb.  This cofactoring_strategy is the
   concatenation of all methods in 'methods'.
 */
-static tabular_strategy_t *
-generate_strategy_cado(tabular_fm_t * methods, tabular_decomp const & tab_dec,
+static cofactoring_strategy_list
+generate_strategy_cado(cofactoring_method_list const & methods, factorization_pattern_list const & tab_dec,
                        unsigned int fbb, unsigned int lpb, unsigned int r)
 {
-    tabular_strategy_t * tab_strat = tabular_strategy_create();
-    strategy_t * strat = strategy_create();
+    cofactoring_strategy strat;
 
     unsigned int const lim = 2 * fbb - 1;
 
     ASSERT_ALWAYS((tab_dec.empty()) == (r < lim));
 
     if (r < lim) {
-        fm_t * zero = fm_create();
-        unsigned long method[4] = {PM1_METHOD, 0, 0, 0};
-        fm_set_method(zero, method, 4);
-        strategy_add_fm(strat, zero);
-        strategy_set_time(strat, 0.0);
-
+        strat.add(cofactoring_method::from_fields(PM1_METHOD, 0, 0, 0));
+        strat.time = 0.0;
         if (r != 1 && (r < fbb || r > lpb))
-            strategy_set_proba(strat, 0.0);
+            strat.proba = 0.0;
         else // r==1 or fbb<= r0 <= lpb
-            strategy_set_proba(strat, 1.0);
-        fm_free(zero);
+            strat.proba = 1.0;
     } else {
         /* we set mfb = 3*lpb to avoid the special case of 2 large primes */
         unsigned int const len = 3 + nb_curves(lpb, 3 * lpb);
-        // printf ("len  = %d\n", len);
-        ASSERT(len <= methods->size);
+        ASSERT(len <= methods.size());
         for (unsigned int i = 0; i < len; i++)
-            strategy_add_fm(strat, methods->tab[i]);
+            strat.add(methods[i]);
 
         // eval
-        double const p = compute_proba_strategy(tab_dec, strat, fbb, lpb);
-
-        double const t = compute_time_strategy(tab_dec, strat, r);
-        /* if (r == CONST_TEST_R) */
-        /*   { */
-        /*     printf ("p =  %lf, t = %lf\n", p, t); */
-        /*     getchar(); */
-        /*   } */
-        strategy_set_proba(strat, p);
-        strategy_set_time(strat, t);
+        strat.proba = compute_proba_strategy(tab_dec, strat, fbb, lpb);
+        strat.time = compute_time_strategy(tab_dec, strat, r);
     }
 
-    tabular_strategy_add_strategy(tab_strat, strat);
-    strategy_free(strat);
-
+    cofactoring_strategy_list tab_strat;
+    tab_strat.push_back(std::move(strat));
     return tab_strat;
 }
 
 /*
-  generate the matrix with the strategy of CADO.
+  generate the matrix with the cofactoring_strategy of CADO.
 */
 
-static tabular_strategy_t ***
-generate_matrix_cado(char const * name_directory_decomp, tabular_fm_t * methods,
-                     unsigned long lim0, unsigned int lpb0, unsigned int mfb0,
-                     unsigned long lim1, unsigned int lpb1, unsigned int mfb1)
+static strategy_matrix
+generate_matrix_cado(std::string const & pattern_dir,
+                     cofactoring_method_list const & methods, unsigned long lim0,
+                     unsigned int lpb0, unsigned int mfb0, unsigned long lim1,
+                     unsigned int lpb1, unsigned int mfb1)
 {
-    /*
-       allocates the matrix which contains all optimal strategies for
-       each couple (r0, r1): r0 is the lenght of the cofactor in
-       the first side, and r1 for the second side.
-     */
-    tabular_strategy_t *** matrix =
-        (tabular_strategy_t ***)malloc(sizeof(*matrix) * (mfb0 + 1));
-    ASSERT(matrix != nullptr);
+    strategy_matrix matrix(mfb0 + 1);
+    for (auto & row: matrix)
+        row.resize(mfb1 + 1);
 
-    for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
-        matrix[r0] = (tabular_strategy_t **)malloc(
-            sizeof(tabular_strategy_t *) * (mfb1 + 1));
-        ASSERT(matrix[r0] != nullptr);
-    }
+    unsigned int const fbb0 = ceil(log2((double)(lim0 + 1)));
+    unsigned int const fbb1 = ceil(log2((double)(lim1 + 1)));
 
-    int const fbb0 = ceil(log2((double)(lim0 + 1)));
-    int const fbb1 = ceil(log2((double)(lim1 + 1)));
-
-    /*
-       For each r0 in [fbb0..mfb0], we precompute and strore the data
-       for all strategies.  Whereas, for each r1, the values will be
-       computed sequentially.
-     */
-    fm_t * zero = fm_create();
-    unsigned long method_zero[4] = {0, 0, 0, 0};
-    fm_set_method(zero, method_zero, 4);
-
-    tabular_strategy_t ** data_rat = (tabular_strategy_t **)malloc(
-        sizeof(tabular_strategy_t *) * (mfb0 + 1));
-    ASSERT(data_rat);
-
-    unsigned int lim = 2 * fbb0 - 1;
-    for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
-        tabular_decomp tab_decomp;
-        if (r0 >= lim) {
+    auto read_patterns = [&](unsigned long lim, unsigned int r,
+                           unsigned int lim_is_prime) {
+        factorization_pattern_list patterns;
+        if (r >= lim_is_prime) {
             auto filename =
-                fmt::format("{}/decomp_{}_{}", name_directory_decomp, lim0, r0);
+                fmt::format("{}/decomp_{}_{}", pattern_dir, lim, r);
             std::ifstream is(filename);
-            if (!(is >> tab_decomp)) {
+            if (!(is >> patterns))
                 throw cado::error("Cannot read {}", filename);
-            }
         }
-        data_rat[r0] =
-            generate_strategy_cado(methods, tab_decomp, fbb0, lpb0, r0);
-    }
+        return patterns;
+    };
 
-    /*
-       read good elements for r_2 in the array data_r1 and compute the
-       data for each r_1. So :
-     */
-    lim = 2 * fbb1 - 1;
-    for (unsigned int r1 = 0; r1 <= mfb1; r1++) {
-        tabular_decomp tab_decomp;
-        if (r1 >= lim) {
-            auto filename =
-                fmt::format("{}/decomp_{}_{}", name_directory_decomp, lim1, r1);
-            std::ifstream is(filename);
-            if (!(is >> tab_decomp)) {
-                throw cado::error("Cannot read {}", filename);
-            }
-        }
-
-        tabular_strategy_t * strat_r1 =
-            generate_strategy_cado(methods, tab_decomp, fbb1, lpb1, r1);
-
-        for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
-            tabular_strategy_t * res =
-                generate_strategy_r0_r1(data_rat[r0], strat_r1);
-            matrix[r0][r1] = res;
-        }
-        tabular_strategy_free(strat_r1);
-    }
-
-    // free
+    /* Side 0 is precomputed for every size; side 1 is computed as we go. */
+    std::vector<cofactoring_strategy_list> data_rat(mfb0 + 1);
     for (unsigned int r0 = 0; r0 <= mfb0; r0++)
-        tabular_strategy_free(data_rat[r0]);
-    free(data_rat);
+        data_rat[r0] = generate_strategy_cado(
+            methods, read_patterns(lim0, r0, 2 * fbb0 - 1), fbb0, lpb0, r0);
 
-    fm_free(zero);
+    for (unsigned int r1 = 0; r1 <= mfb1; r1++) {
+        cofactoring_strategy_list const strat_r1 = generate_strategy_cado(
+            methods, read_patterns(lim1, r1, 2 * fbb1 - 1), fbb1, lpb1, r1);
+
+        for (unsigned int r0 = 0; r0 <= mfb0; r0++)
+            matrix[r0][r1] = generate_strategy_r0_r1(data_rat[r0], strat_r1);
+    }
+
     return matrix;
 }
 
@@ -276,17 +150,32 @@ generate_matrix_cado(char const * name_directory_decomp, tabular_fm_t * methods,
 
 // problem if tab_edc == nullptr;
 static double
-compute_time_strategy_ileav(std::array<tabular_decomp, 2> const & init_tab,
-                            strategy_t * strat, unsigned int * fbb,
+compute_time_strategy_ileav(std::array<factorization_pattern_list, 2> const & init_tab,
+                            cofactoring_strategy * strat, unsigned int * fbb,
                             unsigned int * lpb, unsigned int * r)
 {
-    unsigned int const nb_fm = tabular_fm_get_size(strat->tab_fm);
-    tabular_fm_t * tab_fm = strat->tab_fm;
+    unsigned int const nb_fm = strat->steps.size();
+    auto const & tab_fm = strat->steps;
+
+    /* This model costs each method individually, so it needs the
+     * per-method timings. A strategy read back from a one-sided strategy
+     * file does not have them: that format keeps the chain and the
+     * strategy's own (probability, time), and drops the measurements of
+     * the methods it is made of. Say so rather than read past the end of
+     * an empty vector, which is what used to happen, and rather than
+     * charge nothing for every method, which would still print a figure
+     * of merit and would be worse. */
+    for (auto const & step: strat->steps) {
+        if (step.method.params.is_null() || !step.method.time.empty())
+            continue;
+        throw cado::error("the interleaved cost model needs per-method"
+                " timings, and the strategies it was given carry none");
+    }
 
     //{{
     unsigned int last_method_side[2] = {0, 0};
     for (unsigned int index_fm = 0; index_fm < nb_fm; index_fm++) {
-        int const side = strat->side[index_fm];
+        int const side = strat->steps[index_fm].side;
         last_method_side[side] = index_fm;
     }
     unsigned int const end_of_one_side = (last_method_side[0] < last_method_side[1])
@@ -298,8 +187,8 @@ compute_time_strategy_ileav(std::array<tabular_decomp, 2> const & init_tab,
     //{{
     /*
       We add 0.5 to the length of one word, because for our times the
-      lenght is inclusive. For example, if MODREDCUL_MAXBITS = 64
-      bits, a cofactor is in one word if is lenght is less OR equal to
+      length is inclusive. For example, if MODREDCUL_MAXBITS = 64
+      bits, a cofactor is in one word if its length is less OR equal to
       64 bits. So, if you don't add 0.5 to MODREDCUL_MAXBITS, you
       lost the equal and thus insert an error in your maths.
     */
@@ -308,7 +197,7 @@ compute_time_strategy_ileav(std::array<tabular_decomp, 2> const & init_tab,
         double const half_word = (MODREDCUL_MAXBITS + 0.5) / 2.0;
         int const number_half_wd = floor(r[side] / half_word);
         // the next computation is necessary in the relation with the
-        // benchmark in gfm!
+        // benchmark in survey_cofactoring_methods!
         ind_time[side] = (number_half_wd < 2) ? 0 : number_half_wd - 1;
     }
     //}}
@@ -325,15 +214,15 @@ compute_time_strategy_ileav(std::array<tabular_decomp, 2> const & init_tab,
             double proba_run_next_fm = 1;
 
             // to know if a side should be consider or not!
-            int const is_bad_dec[2] = {!is_good_decomp(D0, fbb[0], lpb[0]),
-                                       !is_good_decomp(D1, fbb[1], lpb[1])};
+            int const is_bad_dec[2] = {!all_sizes_within(D0, fbb[0], lpb[0]),
+                                       !all_sizes_within(D1, fbb[1], lpb[1])};
 
             double time_method = 0;
 
             // compute the time of each decomposition
             for (unsigned int index_fm = 0; index_fm < nb_fm; index_fm++) {
-                fm_t const * elem = tabular_fm_get_fm(tab_fm, index_fm);
-                int const side = strat->side[index_fm];
+                cofactoring_method const & elem = tab_fm[index_fm].method;
+                int const side = strat->steps[index_fm].side;
 
                 // probability to run the next method!
                 /*the next method is used if:
@@ -356,22 +245,24 @@ compute_time_strategy_ileav(std::array<tabular_decomp, 2> const & init_tab,
                 else
                     proba_run_next_fm = proba_fail_side[side];
 
-                unsigned int const len_time = fm_get_len_time(elem);
-                if (ind_time[side] >= len_time)
-                    time_method = elem->time[len_time - 1];
+                unsigned int const len_time = elem.time.size();
+                if (len_time == 0)
+                    time_method = 0;    /* a null method costs nothing */
+                else if (ind_time[side] >= len_time)
+                    time_method = elem.time[len_time - 1];
                 else
-                    time_method = elem->time[ind_time[side]];
+                    time_method = elem.time[ind_time[side]];
 
                 time_dec += time_method * proba_run_next_fm;
 
                 double const proba_fail_method =
-                    compute_proba_method_one_decomp(side ? D1 : D0, elem);
+                    compute_proba_method_one_pattern(side ? D1 : D0, elem);
 
                 proba_fail_side[side] *= proba_fail_method;
 
-                if (elem->method[0] == PM1_METHOD ||
-                    elem->method[0] == PP1_27_METHOD ||
-                    elem->method[0] == PP1_65_METHOD) {
+                if (elem.params.method == PM1_METHOD ||
+                    elem.params.method == PP1_27_METHOD ||
+                    elem.params.method == PP1_65_METHOD) {
                     // because if you chain PP1||PM1 to PM1||PP1-->they are
                     // not independant.
                     proba_fail_side[side] =
@@ -383,14 +274,14 @@ compute_time_strategy_ileav(std::array<tabular_decomp, 2> const & init_tab,
                         proba_fail_side[side] = 0;
                 }
             }
-            double const nb_elem = D1.nb_elem * D0.nb_elem;
-            time_average += time_dec * nb_elem;
-            /* int is_good[2] = {is_good_decomp (dec[0], fbb[0], lpb[0]), */
-            /* 		    is_good_decomp (dec[1], fbb[1], lpb[1])};	   */
+            double const count = D1.count * D0.count;
+            time_average += time_dec * count;
+            /* int is_good[2] = {all_sizes_within (dec[0], fbb[0], lpb[0]), */
+            /* 		    all_sizes_within (dec[1], fbb[1], lpb[1])};	   */
             /* prob += nb_elem * (1-proba_fail_side[0]) * is_good[0]* */
             /*   (1-proba_fail_side[1]) * is_good[1]; */
 
-            all += nb_elem;
+            all += count;
         }
     }
     // printf ("prob = %lf\n", prob/all);
@@ -401,16 +292,18 @@ compute_time_strategy_ileav(std::array<tabular_decomp, 2> const & init_tab,
     return time_average / all;
 }
 
-static strategy_t * gen_strat_r0_r1_ileav_st_rec(
-    strategy_t * strat_r0,
-    unsigned int index_r0, strategy_t * strat_r1, unsigned int index_r1,
-    std::array<tabular_decomp, 2> const & init_tab, unsigned int * fbb,
-    unsigned int * lpb, unsigned int * r, strategy_t * current_st,
+/* current_st is scratch space, indexed directly: it is filled in as the
+ * recursion goes down and only the prefix of length current_index is
+ * meaningful. */
+static cofactoring_strategy gen_strat_r0_r1_ileav_st_rec(
+    cofactoring_strategy const * strat_r0,
+    unsigned int index_r0, cofactoring_strategy const * strat_r1, unsigned int index_r1,
+    std::array<factorization_pattern_list, 2> const & init_tab, unsigned int * fbb,
+    unsigned int * lpb, unsigned int * r, cofactoring_strategy & current_st,
     int current_index)
 {
-    unsigned int const len_r0 = strat_r0->tab_fm->size;
-    unsigned int const len_r1 = strat_r1->tab_fm->size;
-    unsigned int const max_len = len_r0 + len_r1;
+    unsigned int const len_r0 = strat_r0->steps.size();
+    unsigned int const len_r1 = strat_r1->steps.size();
 
     /* if (index_r0 >= len_r0 && */
     /*     index_r1 >= len_r1) */
@@ -418,21 +311,12 @@ static strategy_t * gen_strat_r0_r1_ileav_st_rec(
     /* printf ("%d (max= %d), %d (max=%d)\n", index_r0, len_r0, */
     /* 	  index_r1, len_r1); */
 
-    if (current_st == nullptr) {
-        current_st = strategy_create();
-        current_index = 0;
-        current_st->len_side = max_len;
-        current_st->side = (int *)malloc(sizeof(int) * (current_st->len_side));
-    }
-
-    strategy_t *tmp0 = nullptr, *tmp1 = nullptr;
+    std::optional<cofactoring_strategy> tmp0, tmp1;
 
     if (index_r0 < len_r0) {
         if (index_r0 < 5) {
-            tabular_fm_set_fm_index(current_st->tab_fm,
-                                    strat_r0->tab_fm->tab[index_r0],
-                                    current_index);
-            current_st->side[current_index] = 0;
+            current_st.steps[current_index].method = strat_r0->steps[index_r0].method;
+            current_st.steps[current_index].side = 0;
             tmp0 = gen_strat_r0_r1_ileav_st_rec(
                 strat_r0, index_r0 + 1, strat_r1, index_r1, init_tab, fbb, lpb,
                 r, current_st, current_index + 1);
@@ -440,10 +324,8 @@ static strategy_t * gen_strat_r0_r1_ileav_st_rec(
         {
             int const len = len_r0 - index_r0;
             for (int i = 0; i < len; i++) {
-                tabular_fm_set_fm_index(current_st->tab_fm,
-                                        strat_r0->tab_fm->tab[index_r0 + i],
-                                        current_index + i);
-                current_st->side[current_index + i] = 0;
+                current_st.steps[current_index + i].method = strat_r0->steps[index_r0 + i].method;
+                current_st.steps[current_index + i].side = 0;
             }
             tmp0 = gen_strat_r0_r1_ileav_st_rec(
                 strat_r0, len_r0, strat_r1, index_r1, init_tab, fbb, lpb, r,
@@ -454,10 +336,8 @@ static strategy_t * gen_strat_r0_r1_ileav_st_rec(
 
     if (index_r1 < len_r1) {
         if (index_r1 < 5) {
-            tabular_fm_set_fm_index(current_st->tab_fm,
-                                    strat_r1->tab_fm->tab[index_r1],
-                                    current_index);
-            current_st->side[current_index] = 1;
+            current_st.steps[current_index].method = strat_r1->steps[index_r1].method;
+            current_st.steps[current_index].side = 1;
             tmp1 = gen_strat_r0_r1_ileav_st_rec(
                 strat_r0, index_r0, strat_r1, index_r1 + 1, init_tab, fbb, lpb,
                 r, current_st, current_index + 1);
@@ -465,10 +345,8 @@ static strategy_t * gen_strat_r0_r1_ileav_st_rec(
         {
             int const len = len_r1 - index_r1;
             for (int i = 0; i < len; i++) {
-                tabular_fm_set_fm_index(current_st->tab_fm,
-                                        strat_r1->tab_fm->tab[index_r1 + i],
-                                        current_index + i);
-                current_st->side[current_index + i] = 1;
+                current_st.steps[current_index + i].method = strat_r1->steps[index_r1 + i].method;
+                current_st.steps[current_index + i].side = 1;
             }
             tmp1 = gen_strat_r0_r1_ileav_st_rec(
                 strat_r0, index_r0, strat_r1, len_r1, init_tab, fbb, lpb, r,
@@ -478,26 +356,19 @@ static strategy_t * gen_strat_r0_r1_ileav_st_rec(
         // strategy_print (tmp1);
     }
 
-    if (current_index == 0) // it's the first round of our recursion!
-        strategy_free(current_st);
-
     // end of the recursion!
 
-    if (tmp0 == nullptr && tmp1 == nullptr) {
-        strategy_t * final_st = strategy_create();
-        final_st->len_side = max_len;
-        final_st->side = (int *)malloc(sizeof(int) * (final_st->len_side));
+    if (!tmp0 && !tmp1) {
+        cofactoring_strategy final_st;
         // copy the current strategy!
-        for (int i = 0; i < current_index; i++) {
-            strategy_add_fm(final_st, current_st->tab_fm->tab[i]);
-            final_st->side[i] = current_st->side[i];
-        }
+        for (int i = 0; i < current_index; i++)
+            final_st.add(current_st.steps[i].method, current_st.steps[i].side);
         double const prob = strat_r0->proba * strat_r1->proba;
-        strategy_set_proba(final_st, prob);
+        final_st.proba = prob;
 
         double const time =
-            compute_time_strategy_ileav(init_tab, final_st, fbb, lpb, r);
-        strategy_set_time(final_st, time);
+            compute_time_strategy_ileav(init_tab, &final_st, fbb, lpb, r);
+        final_st.time = time;
         /* printf ("final_st\n"); */
         /* strategy_print (final_st); */
         /* getchar (); */
@@ -505,67 +376,71 @@ static strategy_t * gen_strat_r0_r1_ileav_st_rec(
         return final_st;
     }
 
-    if (tmp0 == nullptr)
-        return tmp1;
-    else if (tmp1 == nullptr)
-        return tmp0;
-    else if (tmp0->time < tmp1->time) {
-        strategy_free(tmp1);
-        return tmp0;
-    } else //(tmp0->time > tmp1->time)
-    {
-        strategy_free(tmp0);
-        return tmp1;
-    }
+    if (!tmp0)
+        return std::move(*tmp1);
+    else if (!tmp1)
+        return std::move(*tmp0);
+    else if (tmp0->time < tmp1->time)
+        return std::move(*tmp0);
+    else //(tmp0->time > tmp1->time)
+        return std::move(*tmp1);
 }
 
-static MAYBE_UNUSED strategy_t *
-gen_strat_r0_r1_ileav_st(strategy_t * strat_r0, strategy_t * strat_r1,
-                         std::array<tabular_decomp, 2> const & init_tab,
+static cofactoring_strategy gen_strat_r0_r1_ileav_st_rec(
+    cofactoring_strategy const * strat_r0, cofactoring_strategy const * strat_r1,
+    std::array<factorization_pattern_list, 2> const & init_tab,
+    unsigned int * fbb, unsigned int * lpb, unsigned int * r)
+{
+    cofactoring_strategy scratch;
+    scratch.steps.resize(strat_r0->steps.size() + strat_r1->steps.size());
+    return gen_strat_r0_r1_ileav_st_rec(strat_r0, 0, strat_r1, 0, init_tab,
+                                        fbb, lpb, r, scratch, 0);
+}
+
+static MAYBE_UNUSED cofactoring_strategy
+gen_strat_r0_r1_ileav_st(cofactoring_strategy * strat_r0, cofactoring_strategy * strat_r1,
+                         std::array<factorization_pattern_list, 2> const & init_tab,
                          unsigned int * fbb, unsigned int * lpb,
                          unsigned int * r)
 {
-    unsigned int const len_r0 = strat_r0->tab_fm->size;
-    unsigned int const len_r1 = strat_r1->tab_fm->size;
+    unsigned int const len_r0 = strat_r0->steps.size();
+    unsigned int const len_r1 = strat_r1->steps.size();
     int const max_len = len_r0 + len_r1;
 
-    strategy_t * st = strategy_create();
-    st->len_side = max_len;
-    st->side = (int *)malloc(sizeof(int) * (st->len_side));
+    cofactoring_strategy st;
     unsigned int index_r0 = 0, index_r1 = 0;
     int i = 0;
     int sequence = 2;
     while (i < max_len) {
         int const test = sequence % 2;
         if (index_r0 < len_r0 && (test == 0 || index_r1 >= len_r1)) {
-            strategy_add_fm(st, strat_r0->tab_fm->tab[index_r0++]);
-            st->side[i++] = 0;
+            st.add(strat_r0->steps[index_r0++].method, 0);
+            i++;
         } else if (index_r1 < len_r1) {
-            strategy_add_fm(st, strat_r1->tab_fm->tab[index_r1++]);
-            st->side[i++] = 1;
+            st.add(strat_r1->steps[index_r1++].method, 1);
+            i++;
         } else if (index_r1 == len_r1 && index_r0 == len_r0)
             break;
         sequence = (sequence - test) / 2;
     }
     double const prob = strat_r0->proba * strat_r1->proba;
-    strategy_set_proba(st, prob);
+    st.proba = prob;
 
-    double const time = compute_time_strategy_ileav(init_tab, st, fbb, lpb, r);
-    strategy_set_time(st, time);
+    double const time = compute_time_strategy_ileav(init_tab, &st, fbb, lpb, r);
+    st.time = time;
 
     return st;
 }
 
-static tabular_strategy_t *
-gen_strat_r0_r1_ileav(tabular_strategy_t * strat_r0,
-                      tabular_strategy_t * strat_r1,
-                      std::array<tabular_decomp, 2> const & init_tab,
+static cofactoring_strategy_list
+gen_strat_r0_r1_ileav(cofactoring_strategy_list const & strat_r0,
+                      cofactoring_strategy_list const & strat_r1,
+                      std::array<factorization_pattern_list, 2> const & init_tab,
                       unsigned int * fbb, unsigned int * lpb, unsigned int * r)
 {
-    tabular_strategy_t * res = tabular_strategy_create(); // generate_strategy_r0_r1(strat_r0,
-                                                          // strat_r1);
-    unsigned int const len0 = strat_r0->size;
-    unsigned int const len1 = strat_r1->size;
+    cofactoring_strategy_list res;
+    unsigned int const len0 = strat_r0.size();
+    unsigned int const len1 = strat_r1.size();
     // printf ("r0 = %u, r1=%u\n", r[0], r[1]);
     // printf ("CLASSIC proba=%lf, time=%lf\n", res->tab[0]->proba,
     // res->tab[0]->time);
@@ -575,20 +450,19 @@ gen_strat_r0_r1_ileav(tabular_strategy_t * strat_r0,
             /* strategy_t* st1 = gen_strat_r0_r1_ileav_st(strat_r0->tab[r0], */
             /* 					   strat_r1->tab[r1], */
             /* 					   init_tab, fbb, lpb, r); */
-            strategy_t * st2 = gen_strat_r0_r1_ileav_st_rec(
-                strat_r0->tab[r0], 0, strat_r1->tab[r1], 0, init_tab, fbb, lpb,
-                r, nullptr, 0);
+            cofactoring_strategy st2 = gen_strat_r0_r1_ileav_st_rec(
+                &strat_r0[r0], &strat_r1[r1], init_tab, fbb, lpb, r);
             // printf ("INTERL proba=%lf, time=%lf\n", st->proba, st->time);
             // strategy_print (st);
-            tabular_strategy_add_strategy(res, st2);
+            res.push_back(std::move(st2));
             // Test entrelacement:
-            /* int current_side = st2->side[0]; */
+            /* int current_side = st2->steps[0].side; */
             /* int nb_chg = 0; */
             /* for (int i = 1; i < st2->len_side; i++) */
             /*   { */
-            /*     if (st2->side[i] != current_side) */
+            /*     if (st2->steps[i].side != current_side) */
             /*       nb_chg++; */
-            /*     current_side = st2->side[i]; */
+            /*     current_side = st2->steps[i].side; */
             /*   } */
             /* if (nb_chg > 1) */
             /*   { */
@@ -600,8 +474,6 @@ gen_strat_r0_r1_ileav(tabular_strategy_t * strat_r0,
             // getchar();
             //}
             // compare probabilities:
-            // strategy_free (st1);
-            strategy_free(st2);
         }
     return res;
 }
@@ -610,25 +482,15 @@ gen_strat_r0_r1_ileav(tabular_strategy_t * strat_r0,
 /*
   Test an interleaving with cado!!
  */
-static MAYBE_UNUSED tabular_strategy_t *** generate_matrix_cado_ileav(
-    char const * name_directory_decomp, tabular_fm_t * methods,
+static MAYBE_UNUSED strategy_matrix  generate_matrix_cado_ileav(
+    char const * pattern_dir, cofactoring_method_list methods,
     unsigned long lim0, unsigned int lpb0, unsigned int mfb0,
     unsigned long lim1, unsigned int lpb1, unsigned int mfb1)
 {
-    /*
-       allocates the matrix which contains all optimal strategies for
-       each couple (r0, r1): r0 is the lenght of the cofactor in
-       the first side, and r1 for the second side.
-     */
-    tabular_strategy_t *** matrix =
-        (tabular_strategy_t ***)malloc(sizeof(*matrix) * (mfb0 + 1));
-    ASSERT(matrix != nullptr);
-
-    for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
-        matrix[r0] = (tabular_strategy_t **)malloc(
-            sizeof(tabular_strategy_t *) * (mfb1 + 1));
-        ASSERT(matrix[r0] != nullptr);
-    }
+    /* all the optimal strategies for each pair (r0, r1) */
+    strategy_matrix matrix(mfb0 + 1);
+    for (auto & row: matrix)
+        row.resize(mfb1 + 1);
 
     unsigned int const fbb0 = ceil(log2((double)(lim0 + 1)));
     unsigned int const fbb1 = ceil(log2((double)(lim1 + 1)));
@@ -638,27 +500,21 @@ static MAYBE_UNUSED tabular_strategy_t *** generate_matrix_cado_ileav(
        for all strategies.  Whereas, for each r1, the values will be
        computed sequentially.
      */
-    fm_t * zero = fm_create();
-    unsigned long method_zero[4] = {0, 0, 0, 0};
-    fm_set_method(zero, method_zero, 4);
-
-    tabular_strategy_t ** data_rat = (tabular_strategy_t **)malloc(
-        sizeof(tabular_strategy_t *) * (mfb0 + 1));
-    ASSERT(data_rat);
+    std::vector<cofactoring_strategy_list> data_rat(mfb0 + 1);
 
     unsigned int lim = 2 * fbb0 - 1;
     for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
-        tabular_decomp tab_decomp;
+        factorization_pattern_list patterns;
         if (r0 >= lim) {
             auto filename =
-                fmt::format("{}/decomp_{}_{}", name_directory_decomp, lim0, r0);
+                fmt::format("{}/decomp_{}_{}", pattern_dir, lim0, r0);
             std::ifstream is(filename);
-            if (!(is >> tab_decomp)) {
+            if (!(is >> patterns)) {
                 throw cado::error("Cannot read {}", filename);
             }
         }
         data_rat[r0] =
-            generate_strategy_cado(methods, tab_decomp, fbb0, lpb0, r0);
+            generate_strategy_cado(methods, patterns, fbb0, lpb0, r0);
     }
 
     /*
@@ -668,34 +524,34 @@ static MAYBE_UNUSED tabular_strategy_t *** generate_matrix_cado_ileav(
     lim = 2 * fbb1 - 1;
     for (unsigned int r1 = 0; r1 <= mfb1; r1++) {
         printf("r1 = %u\n", r1);
-        tabular_decomp tab_decomp;
+        factorization_pattern_list patterns;
         if (r1 >= lim) {
             auto filename =
-                fmt::format("{}/decomp_{}_{}", name_directory_decomp, lim1, r1);
+                fmt::format("{}/decomp_{}_{}", pattern_dir, lim1, r1);
             std::ifstream is(filename);
-            if (!(is >> tab_decomp)) {
+            if (!(is >> patterns)) {
                 throw cado::error("Cannot read {}", filename);
             }
         }
 
-        tabular_strategy_t * strat_r1 =
-            generate_strategy_cado(methods, tab_decomp, fbb1, lpb1, r1);
+        cofactoring_strategy_list strat_r1 =
+            generate_strategy_cado(methods, patterns, fbb1, lpb1, r1);
 
         for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
             if (r0 < 2 * fbb0 - 1 || r1 < 2 * fbb1 - 1) {
                 matrix[r0][r1] =
                     generate_strategy_r0_r1(data_rat[r0], strat_r1);
             } else {
-                tabular_decomp tab_decomp_r0;
+                factorization_pattern_list patterns_r0;
                 auto filename = fmt::format("{}/decomp_{}_{}",
-                                            name_directory_decomp, lim0, r0);
+                                            pattern_dir, lim0, r0);
                 std::ifstream is(filename);
-                if (!(is >> tab_decomp_r0)) {
+                if (!(is >> patterns_r0)) {
                     throw cado::error("Cannot read {}", filename);
                 }
 
-                const std::array<tabular_decomp, 2> init_tab {tab_decomp_r0,
-                                                        tab_decomp};
+                const std::array<factorization_pattern_list, 2> init_tab {patterns_r0,
+                                                        patterns};
                 unsigned int fbb[2] = {fbb0, fbb1};
                 unsigned int lpb[2] = {lpb0, lpb1};
                 unsigned int r[2] = {r0, r1};
@@ -703,39 +559,22 @@ static MAYBE_UNUSED tabular_strategy_t *** generate_matrix_cado_ileav(
                                                        init_tab, fbb, lpb, r);
             }
         }
-        tabular_strategy_free(strat_r1);
     }
 
-    // free
-    for (unsigned int r0 = 0; r0 <= mfb0; r0++)
-        tabular_strategy_free(data_rat[r0]);
-    free(data_rat);
-
-    fm_free(zero);
     return matrix;
 }
 #endif /* COMPILE_DEAD_CODE */
 
-static tabular_strategy_t ***
-generate_matrix_ileav(const char * name_directory_decomp,
-                      const char * name_directory_str, unsigned long lim0,
+static strategy_matrix
+generate_matrix_ileav(std::string const & pattern_dir,
+                      std::string const & name_directory_str, unsigned long lim0,
                       unsigned int lpb0, unsigned int mfb0, unsigned long lim1,
                       unsigned int lpb1, unsigned int mfb1)
 {
-    /*
-       allocates the matrix which contains all optimal strategies for
-       each couple (r0, r1): r0 is the lenght of the cofactor in
-       the first side, and r1 for the second side.
-     */
-    tabular_strategy_t *** matrix =
-        (tabular_strategy_t ***)malloc(sizeof(*matrix) * (mfb0 + 1));
-    ASSERT(matrix != nullptr);
-
-    for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
-        matrix[r0] = (tabular_strategy_t **)malloc(
-            sizeof(tabular_strategy_t *) * (mfb1 + 1));
-        ASSERT(matrix[r0] != nullptr);
-    }
+    /* all the optimal strategies for each pair (r0, r1) */
+    strategy_matrix matrix(mfb0 + 1);
+    for (auto & row: matrix)
+        row.resize(mfb1 + 1);
 
     unsigned int const fbb0 = ceil(log2((double)(lim0 + 1)));
     unsigned int const fbb1 = ceil(log2((double)(lim1 + 1)));
@@ -745,27 +584,16 @@ generate_matrix_ileav(const char * name_directory_decomp,
        for all strategies.  Whereas, for each r1, the values will be
        computed sequentially.
      */
-    fm_t * zero = fm_create();
-    unsigned long method_zero[4] = {0, 0, 0, 0};
-    fm_set_method(zero, method_zero, 4);
-
-    tabular_strategy_t ** data_rat = (tabular_strategy_t **)malloc(
-        sizeof(tabular_strategy_t *) * (mfb0 + 1));
-    ASSERT(data_rat);
+    std::vector<cofactoring_strategy_list> data_rat(mfb0 + 1);
 
     unsigned int lim = 2 * fbb0 - 1;
     for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
-        char name_file_in[strlen(name_directory_str) + 64];
-        FILE * file_in;
         // get back the best strategies for r0!
-        snprintf(name_file_in, sizeof(name_file_in), "%s/strategies%lu_%u",
-                 name_directory_str, lim0, r0);
-        file_in = fopen(name_file_in, "r");
-        data_rat[r0] = tabular_strategy_fscan(file_in);
-        if (data_rat[r0] == nullptr) {
-            throw cado::error("Parser error: can't read the file '{}'", (char const *) name_file_in);
-        }
-        fclose(file_in);
+        auto const name = fmt::format("{}/strategies{}_{}",
+                                      name_directory_str, lim0, r0);
+        std::ifstream is(name);
+        if (!is || !(is >> data_rat[r0]))
+            throw cado::error("Parser error: can't read the file '{}'", name);
     }
 
     /*
@@ -775,27 +603,23 @@ generate_matrix_ileav(const char * name_directory_decomp,
     lim = 2 * fbb1 - 1;
     for (unsigned int r1 = 0; r1 <= mfb1; r1++) {
         printf("r1 = %u\n", r1);
-        tabular_decomp tab_decomp;
+        factorization_pattern_list patterns;
         if (r1 >= lim) {
             auto filename =
-                fmt::format("{}/decomp_{}_{}", name_directory_decomp, lim1, r1);
+                fmt::format("{}/decomp_{}_{}", pattern_dir, lim1, r1);
             std::ifstream is(filename);
 
-            if (!(is >> tab_decomp)) {
+            if (!(is >> patterns)) {
                 throw cado::error("Cannot read {}", filename);
             }
         }
-        char name_file_in[strlen(name_directory_str) + 64];
-        FILE * file_in;
-        // get back the best strategies for r0!
-        snprintf(name_file_in, sizeof(name_file_in), "%s/strategies%lu_%u",
-                 name_directory_str, lim1, r1);
-        file_in = fopen(name_file_in, "r");
-        tabular_strategy_t * strat_r1 = tabular_strategy_fscan(file_in);
-        if (strat_r1 == nullptr) {
-            throw cado::error("Parser error: can't read the file '{}'", (char const *) name_file_in);
-        }
-        fclose(file_in);
+        // get back the best strategies for r1!
+        auto const name = fmt::format("{}/strategies{}_{}",
+                                      name_directory_str, lim1, r1);
+        cofactoring_strategy_list strat_r1;
+        std::ifstream is2(name);
+        if (!is2 || !(is2 >> strat_r1))
+            throw cado::error("Parser error: can't read the file '{}'", name);
 
         for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
             if (r0 < 2 * fbb0 - 1 || r0 > 3 * fbb0 - 2 || r1 < 2 * fbb1 - 1 ||
@@ -803,16 +627,16 @@ generate_matrix_ileav(const char * name_directory_decomp,
                 matrix[r0][r1] =
                     generate_strategy_r0_r1(data_rat[r0], strat_r1);
             } else {
-                tabular_decomp tab_decomp_r0;
+                factorization_pattern_list patterns_r0;
                 auto filename = fmt::format("{}/decomp_{}_{}",
-                                            name_directory_decomp, lim0, r0);
+                                            pattern_dir, lim0, r0);
                 std::ifstream is(filename);
-                if (!(is >> tab_decomp_r0)) {
+                if (!(is >> patterns_r0)) {
                     throw cado::error("Cannot read {}", filename);
                 }
 
-                const std::array<tabular_decomp, 2> init_tab {tab_decomp_r0,
-                                                        tab_decomp};
+                const std::array<factorization_pattern_list, 2> init_tab {patterns_r0,
+                                                        patterns};
                 unsigned int fbb[2] = {fbb0, fbb1};
                 unsigned int lpb[2] = {lpb0, lpb1};
                 unsigned int r[2] = {r0, r1};
@@ -820,15 +644,8 @@ generate_matrix_ileav(const char * name_directory_decomp,
                                                        init_tab, fbb, lpb, r);
             }
         }
-        tabular_strategy_free(strat_r1);
     }
 
-    // free
-    for (unsigned int r0 = 0; r0 <= mfb0; r0++)
-        tabular_strategy_free(data_rat[r0]);
-    free(data_rat);
-
-    fm_free(zero);
     return matrix;
 }
 
@@ -837,18 +654,18 @@ generate_matrix_ileav(const char * name_directory_decomp,
 /************************************************************************/
 
 #ifdef COMPILE_DEAD_CODE
-static unsigned int select_random_index_dec(double sum_nb_elem, tabular_decomp const & t,
+static unsigned int select_random_index_dec(double total_count, factorization_pattern_list const & t,
                                    gmp_randstate_ptr state)
 {
     // 100000 to consider approximation of distribution
     double const alea = gmp_urandomm_ui(state, 10000);
     unsigned int i = 0;
-    double bound = (t[0].nb_elem / sum_nb_elem) * 10000;
+    double bound = (t[0].count / total_count) * 10000;
     unsigned int const len = (int)t.size();
     ASSERT_ALWAYS(len);
     while (i < (len - 1) && (alea - bound) >= 1) {
         i++;
-        bound += (t[i].nb_elem / sum_nb_elem) * 10000;
+        bound += (t[i].count / total_count) * 10000;
     }
     return i;
 }
@@ -863,8 +680,8 @@ tests/sieve/strategies/test_generate_strategies.cpp
  */
 #ifdef COMPILE_DEAD_CODE
 static MAYBE_UNUSED weighted_success bench_proba_time_st(
-    gmp_randstate_t state, facul_strategy_oneside const & strategy,
-    tabular_decomp const & init_tab, int r, MAYBE_UNUSED int lpb)
+    gmp_randstate_t state, facul_strategy_oneside const & cofactoring_strategy,
+    factorization_pattern_list const & init_tab, int r, MAYBE_UNUSED int lpb)
 {
     size_t nb_test = 0, nb_success = 0;
     int const nb_test_max = 100000;
@@ -872,7 +689,7 @@ static MAYBE_UNUSED weighted_success bench_proba_time_st(
 
     double sum_dec = 0;
     for (auto const & D: init_tab)
-        sum_dec += D.nb_elem;
+        sum_dec += D.count;
 
     std::vector<cxx_mpz> f;
 
@@ -890,7 +707,7 @@ static MAYBE_UNUSED weighted_success bench_proba_time_st(
 
         f.clear();
         time -= microseconds();
-        auto const res = facul(N, strategy);
+        auto const res = facul(N, cofactoring_strategy);
         time += microseconds();
 
         nb_success += res.status != FACUL_MAYBE;
@@ -902,24 +719,22 @@ static MAYBE_UNUSED weighted_success bench_proba_time_st(
 #endif /* COMPILE_DEAD_CODE */
 
 #ifdef COMPILE_DEAD_CODE
-// convert type: from strategy_t to facul_strategy_t.
+// convert type: from strategy to facul_strategy_t.
 static facul_strategy_oneside
-convert_strategy_to_facul_strategy(strategy_t * t, unsigned long lim,
+convert_strategy_to_facul_strategy(cofactoring_strategy * t, unsigned long lim,
                                    unsigned int lpb, int side)
 {
-    tabular_fm_t * tab_fm = strategy_get_tab_fm(t);
-
     std::vector<facul_method::parameters> mps;
 
-    for (unsigned int i = 0; i < tab_fm->size; i++) {
-        if (t->side[i] != side)
+    for (unsigned int i = 0; i < t->steps.size(); i++) {
+        if (t->steps[i].side != side)
             continue;
 
-        fm_t * fm = tab_fm->tab[i];
-        auto const method = facul_method_code(fm->method[0]);
-        auto const curve = ec_parameterization_t(fm->method[1]);
-        auto const B1 = fm->method[2];
-        auto const B2 = fm->method[3];
+        auto const & fm = t->steps[i].method;
+        auto const method = fm.params.method;
+        auto const curve = fm.params.parameterization;
+        auto const B1 = fm.params.B1;
+        auto const B2 = fm.params.B2;
 
         mps.emplace_back(method, B1, B2, curve, curve == MONTY16 ? 1UL : 4UL,
                          0 // extra_primes. It's 1 almost everywhere else, wtf?
@@ -932,7 +747,7 @@ convert_strategy_to_facul_strategy(strategy_t * t, unsigned long lim,
 
 #ifdef COMPILE_DEAD_CODE
 static facul_strategies convert_strategy_to_facul_strategies(
-    strategy_t * t, const unsigned int * r, const unsigned long * fbb,
+    cofactoring_strategy * t, const unsigned int * r, const unsigned long * fbb,
     const unsigned int * lpb, const unsigned int * mfb,
     gmp_randstate_ptr rstate)
 {
@@ -956,14 +771,13 @@ static facul_strategies convert_strategy_to_facul_strategies(
 
     std::vector<facul_method::parameters_with_side> mps;
 
-    tabular_fm_t * tab_fm = strategy_get_tab_fm(t);
-    for (unsigned int i = 0; i < tab_fm->size; i++) {
-        fm_t * fm = tab_fm->tab[i];
-        auto const method = facul_method_code(fm->method[0]);
-        auto const curve = ec_parameterization_t(fm->method[1]);
-        auto const B1 = fm->method[2];
-        auto const B2 = fm->method[3];
-        int const side = t->side ? t->side[i] : 0;
+    for (unsigned int i = 0; i < t->steps.size(); i++) {
+        auto const & fm = t->steps[i].method;
+        auto const method = fm.params.method;
+        auto const curve = fm.params.parameterization;
+        auto const B1 = fm.params.B1;
+        auto const B2 = fm.params.B2;
+        int const side = t->steps[i].side;
         unsigned long parameter = 1;
         if (method == EC_METHOD && curve != MONTY16) {
             for (; (parameter = u64_random(rstate)) < 2;)
@@ -981,8 +795,8 @@ static facul_strategies convert_strategy_to_facul_strategies(
 
 #ifdef COMPILE_DEAD_CODE
 static MAYBE_UNUSED weighted_success
-bench_proba_time_st_both(gmp_randstate_t state, strategy_t * t,
-                         std::array<tabular_decomp, 2> const & init_tab,
+bench_proba_time_st_both(gmp_randstate_t state, cofactoring_strategy * t,
+                         std::array<factorization_pattern_list, 2> const & init_tab,
                          const unsigned int * r, const unsigned long * fbb,
                          const unsigned int * lpb, const unsigned int * mfb)
 {
@@ -1001,7 +815,7 @@ bench_proba_time_st_both(gmp_randstate_t state, strategy_t * t,
     double sum_dec[2] = {0, 0};
     for (int side = 0; side < 2; side++)
         for (auto const & D: init_tab[side])
-            sum_dec[side] += D.nb_elem;
+            sum_dec[side] += D.count;
 
 #if 1
     // Classic: bench without interleaving
@@ -1088,12 +902,12 @@ bench_proba_time_st_both(gmp_randstate_t state, strategy_t * t,
 
 static void declare_usage(cxx_param_list & pl)
 {
-    pl.declare_usage_header("This binary allows to test the strategy of cado,"
-                            "and especially compute the theorical number of "
-                            "relations found per second by this strategy.\n");
+    pl.declare_usage_header("This binary allows to test the cofactoring_strategy of cado, "
+                            "and especially compute the theoretical number of "
+                            "relations found per second by this cofactoring_strategy.\n");
 
     pl.declare_usage("lim0",
-                          "set rationnal factor base bound to lim0\n");
+                          "set rational factor base bound to lim0\n");
     pl.declare_usage("lim1",
                           "set algebraic factor base bound to lim1\n");
     pl.declare_usage("lpb0",
@@ -1111,10 +925,16 @@ static void declare_usage(cxx_param_list & pl)
         "the pathname of our file which contains the distribution\n"
         "\t\t of our pairs of cofactors.");
     pl.declare_usage("t",
-        "specify the time (seconds) to optain cofactors in the file\n"
+        "specify the time (seconds) to obtain cofactors in the file\n"
         "\t\t given by the option 'dist'.");
     pl.declare_usage("out",
                           "the output file which contain our strategies\n");
+    pl.declare_usage("fm",
+        "the file of benched factoring methods that describes cado's\n"
+        "\t\t own cofactorization cofactoring_strategy (see bench_cofactoring_methods).");
+    pl.declare_usage("in",
+        "the directory of one-sided strategies precomputed by\n"
+        "\t\t build_cofactoring_strategies -oneside.");
 }
 
 /************************************************************************/
@@ -1159,31 +979,6 @@ static int main_(int argc, char const * argv[])
         exit(EXIT_FAILURE);
     }
 
-    //{{just to obtain our matrix
-    /* tabular_fm_t* methods = generate_methods_cado(lpb0); */
-    /* tabular_strategy_t* tab = tabular_strategy_create (); */
-    /* strategy_t* st = strategy_create (); */
-    /* int len = 3+nb_curves(lpb0); */
-    /* for (int i = 0; i < len; i++) */
-    /*   strategy_add_fm(st, methods->tab[i]); */
-    /* tabular_strategy_add_strategy (tab, st); */
-    /* tabular_strategy_t* res=  generate_strategy_r0_r1 (tab, tab); */
-    /* FILE* filee = fopen("strategy_check_28_33_66_99","w"); */
-    /* for (unsigned int r0 = 0; r0 <= mfb0; r0++) */
-    /*   for (unsigned int r1 = 0; r1 <= mfb1; r1++) */
-    /* 	{ */
-    /* 	  fprintf(filee, */
-    /* 		  "[r0=%d, r1=%d] : (p = %lf, t = %lf)\n", */
-    /* 		  r0, r1, 0.0,0.0); */
-    /* 	  strategy_fprint_design(filee, res->tab[0]); */
-    /* 	} */
-    /* tabular_strategy_free (res); */
-    /* tabular_strategy_free (tab); */
-    /* strategy_free (st); */
-    /* tabular_fm_free (methods); */
-    /* fclose (filee); */
-    /* exit(1); */
-    /* //}} */
 
     // int fbb0 = ceil (log2 ((double) (lim0+1)));
     // int fbb1 = ceil (log2 ((double) (lim1+1)));
@@ -1193,53 +988,26 @@ static int main_(int argc, char const * argv[])
     // compute their times in micro-s.
     C0 *= 1000000; // s-->micro-s
 
-    // option: tab decomp
-    char const * name_directory_decomp;
-    //  "/localdisk/trichard/results/decomp_cofactor/decomp_tmp";
-    if ((name_directory_decomp = pl.lookup_old("decomp")) ==
-        nullptr) {
-        fputs("Parser error: Please re-run with the option "
-              "-decomp and a valid directory name.\n",
-              stderr);
-        exit(EXIT_FAILURE);
-    }
-    // option: distribution cofactors
-    char const * name_file_cofactor;
-    //"/localdisk/trichard/cado768/cofactors";
-    if ((name_file_cofactor = pl.lookup_old("dist")) ==
-        nullptr) {
-        fputs("Parser error: Please re-run with the option -dist "
-              "followed by the pathname of the file which stores the "
-              "distribution of our cofactors.\n",
-              stderr);
-        exit(EXIT_FAILURE);
-    }
+    auto const pattern_dir = pl.parse_mandatory<std::string>("decomp");
+    auto const name_file_cofactor = pl.parse_mandatory<std::string>("dist");
 
-    FILE * file_C = fopen(name_file_cofactor, "r");
-    unsigned long ** distrib_C = extract_matrix_C(file_C, mfb0 + 1, mfb1 + 1);
-    if (distrib_C == nullptr) {
+    std::ifstream file_C(name_file_cofactor);
+    if (!file_C)
         throw cado::error("Error while reading file {}", name_file_cofactor);
-    }
-    fclose(file_C);
+    auto const distrib_C = extract_matrix_C(file_C, mfb0 + 1, mfb1 + 1);
 
     cxx_gmp_randstate state;
 
-    // select our methods
-    // tabular_fm_t *methods = generate_methods_cado(lpb);
-    // benchmark
-    // bench_proba(state, methods, fbb, 0, 0);
-    // bench_time(state, methods, 0);
-    // FILE* filee = fopen ("bench_data_cado","w");
-    // tabular_fm_fprint (filee, methods);
-    // fclose (filee);
-    FILE * file_in = fopen("/localdisk/trichard/cadoRSA155/data_fm_25", "r");
-    if (file_in == nullptr) {
-        throw cado::error("impossible to read:"
-                " /localdisk/trichard/cadoRSA155/data_fm_25");
+    auto const name_file_fm = pl.parse_mandatory<std::string>("fm");
+    cofactoring_method_list methods;
+    {
+        std::ifstream file_in(name_file_fm);
+        if (!file_in || !(file_in >> methods))
+            throw cado::error("Cannot read {}", name_file_fm);
     }
-    tabular_fm_t * methods = tabular_fm_fscan(file_in);
     /* we set mfb = 3*lpb0 to avoid the special-case of 2 large primes */
-    printf("len  = %u, (%d)\n", methods->size, 3 + nb_curves(lpb0, 3 * lpb0));
+    fmt::print("len  = {}, ({})\n", methods.size(),
+               3 + nb_curves(lpb0, 3 * lpb0));
 
     // test computation of probabilities
     //{tab_init
@@ -1251,7 +1019,7 @@ static int main_(int argc, char const * argv[])
     /* printf ("r0 = %u, r1= %u\n", r0, r1); */
     /* char name_file[200]; */
     /* snprintf(name_file, sizeof(name_file), */
-    /* 	    "%s/decomp_%lu_%u", name_directory_decomp, lim0, r0);//modify it!!
+    /* 	    "%s/decomp_%lu_%u", pattern_dir, lim0, r0);//modify it!!
      */
     /* printf ("%s\n", name_file); */
     /* fflush(stdout); */
@@ -1259,7 +1027,7 @@ static int main_(int argc, char const * argv[])
     /* tabular_decomp_t* init_tab0 = tabular_decomp_fscan (file); */
     /* fclose (file); */
     /* snprintf(name_file, sizeof(name_file), */
-    /* 	    "%s/decomp_%lu_%u", name_directory_decomp, lim1, r1);//modify it!!
+    /* 	    "%s/decomp_%lu_%u", pattern_dir, lim1, r1);//modify it!!
      */
     /* printf ("%s\n", name_file); */
     /* file = fopen(name_file, "r"); */
@@ -1271,7 +1039,7 @@ static int main_(int argc, char const * argv[])
     /* /\* tabular_decomp_print (init_tab0); *\/ */
     /* //}}} */
     /* //  } */
-    /* strategy_t* strat1 = strategy_create(); */
+    /* strategy* strat1 = strategy_create(); */
     /* for (int i = 0; i < methods->index; i++) */
     /*   strategy_add_fm (strat1, methods->tab[i]); */
     /* /\* strategy_add_fm (strat1, methods->tab[0]); *\/ */
@@ -1281,7 +1049,7 @@ static int main_(int argc, char const * argv[])
     /* /\* strategy_add_fm (strat1, methods->tab[4]); *\/ */
     /* /\* strategy_add_fm (strat1, methods->tab[5]); *\/ */
     /* /\* strategy_add_fm (strat1, methods->tab[6]); *\/ */
-    /* strategy_t* strat2 = strategy_create(); */
+    /* strategy* strat2 = strategy_create(); */
     /* for (int i = 0; i < methods->index; i++) */
     /*   strategy_add_fm (strat2, methods->tab[i]); */
 
@@ -1315,15 +1083,15 @@ static int main_(int argc, char const * argv[])
     /* //{ */
     /* strat1->len_side = 3; */
     /* strat1->side = malloc (sizeof (int) * strat1->len_side); */
-    /* strat1->side[0] = strat1->side[1] = strat1->side[2] =0; */
+    /* strat1->steps[0].side = strat1->steps[1].side = strat1->steps[2].side =0; */
     /* //  } */
     /* /\* double temps = compute_time_strategy_ileav(init_tab, strat1, fbb,
      * lpb, r); *\/ */
     /* /\* printf ("temps %lf\n", temps); *\/ */
-    /* /\* strategy_t *res = gen_strat_r0_r1_ileav_st(strat1, strat2, init_tab,
+    /* /\* strategy *res = gen_strat_r0_r1_ileav_st(strat1, strat2, init_tab,
      * *\/ */
     /* /\* 					       fbb, lpb, r); *\/ */
-    /* strategy_t* res = gen_strat_r0_r1_ileav_st_rec(strat1, 0, */
+    /* strategy* res = gen_strat_r0_r1_ileav_st_rec(strat1, 0, */
     /* 						   strat2, 0, */
     /* 						   init_tab, fbb, lpb, r, */
     /* 						   nullptr, 0); */
@@ -1345,42 +1113,41 @@ static int main_(int argc, char const * argv[])
 #ifndef CADO_INTERLEAVING
     // clear me!!!!
     // compute our strategy
-    tabular_strategy_t *** matrix_strat;
+    strategy_matrix  matrix_strat;
     if (0) // my classic matrix!
     {
-        char pathname_st[200] =
-            "../res_matrix"; /// localdisk/trichard/cado704_new/res_matrix/";
+        char const * pathname_st = "../res_matrix";
         matrix_strat = extract_matrix_strat(pathname_st, mfb0 + 1, mfb1 + 1);
     } else // compute interleaving strategies!
     {
-        char const name_directory_str[100] = "/tmp/res_precompt_st";
+        auto const name_directory_str = pl.parse_mandatory<std::string>("in");
         matrix_strat =
-            generate_matrix_ileav(name_directory_decomp, name_directory_str,
+            generate_matrix_ileav(pattern_dir, name_directory_str,
                                   lim0, lpb0, mfb0, lim1, lpb1, mfb1);
     }
     printf("our strategy_file!\n");
-    strategy_t *** matrix_strat_res =
+    auto const matrix_strat_res =
         compute_best_strategy(matrix_strat, distrib_C, mfb0 + 1, mfb1 + 1, C0);
 
     /* exit(1); */
     //}}
 
-    tabular_strategy_t *** matrix = generate_matrix_cado(
-        name_directory_decomp, methods, lim0, lpb0, mfb0, lim1, lpb1, mfb1);
+    strategy_matrix const matrix = generate_matrix_cado(
+        pattern_dir, methods, lim0, lpb0, mfb0, lim1, lpb1, mfb1);
 
     // eval our strategy!
     double Y = 0, T = C0;
     for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
         for (unsigned int r1 = 0; r1 <= mfb1; r1++) {
-            Y += distrib_C[r0][r1] * matrix[r0][r1]->tab[0]->proba;
-            T += distrib_C[r0][r1] * matrix[r0][r1]->tab[0]->time;
+            Y += double(distrib_C[r0][r1]) * matrix[r0][r1][0].proba;
+            T += double(distrib_C[r0][r1]) * matrix[r0][r1][0].time;
             // test: Add test with our strategy!
             if (0) // matrix_strat_res[r0][r1] != nullptr)
             {
-                printf("cado r0=%u, r1=%u, p =%lf, t = %lf\n", r0, r1,
-                       matrix[r0][r1]->tab[0]->proba,
-                       matrix[r0][r1]->tab[0]->time);
-                printf("file r0=%u, r1=%u, p =%lf, t = %lf\n", r0, r1,
+                fmt::print("cado r0={}, r1={}, p ={:f}, t = {:f}\n", r0, r1,
+                       matrix[r0][r1][0].proba,
+                       matrix[r0][r1][0].time);
+                fmt::print("file r0={}, r1={}, p ={:f}, t = {:f}\n", r0, r1,
                        matrix_strat_res[r0][r1]->proba,
                        matrix_strat_res[r0][r1]->time);
                 printf("number of pair: %lu\n", distrib_C[r0][r1]);
@@ -1395,11 +1162,11 @@ static int main_(int argc, char const * argv[])
     printf(" Y = %lf relations, T = %lf s., yt = %1.10lf s/rel\n", Y,
            T / 1000000, T / (Y * 1000000));
 
-    char const * pathname_output;
-    pathname_output = pl.lookup_old("out");
-    FILE * file_output = fopen(pathname_output, "w");
+    auto const pathname_output = pl.parse_mandatory<std::string>("out");
+    std::ofstream file_output(pathname_output);
+    if (!file_output)
+        throw cado::error("Cannot write {}", pathname_output);
     fprint_final_strategy(file_output, matrix_strat_res, mfb0 + 1, mfb1 + 1);
-    fclose(file_output);
     /* if (pathname_output != nullptr) { */
     /* 	FILE *file_output = fopen(pathname_output, "w"); */
     /* 	for (unsigned int r0 = 0; r0 <= mfb0; r0++) */
@@ -1416,10 +1183,10 @@ static int main_(int argc, char const * argv[])
     /* } */
 #else // interleaving!
 
-    tabular_strategy_t *** matrix = generate_matrix_cado_ileav(
-        name_directory_decomp, methods, lim0, lpb0, mfb0, lim1, lpb1, mfb1);
+    strategy_matrix  matrix = generate_matrix_cado_ileav(
+        pattern_dir, methods, lim0, lpb0, mfb0, lim1, lpb1, mfb1);
 
-    strategy_t *** matrix_strat_res =
+    cofactoring_strategy *** matrix_strat_res =
         compute_best_strategy(matrix, distrib_C, mfb0 + 1, mfb1 + 1, C0);
 
     char const * pathname_output;
@@ -1450,49 +1217,39 @@ static int main_(int argc, char const * argv[])
      * matrix[r0][r1]->tab[0]->time); */
     /* char name_file[200]; */
     /* snprintf(name_file, sizeof(name_file), */
-    /* 	    "%s/decomp_%u_%u", name_directory_decomp, fbb0, r0); */
+    /* 	    "%s/decomp_%u_%u", pattern_dir, fbb0, r0); */
     /* FILE *file = fopen(name_file, "r"); */
 
-    /* tabular_decomp_t* tab_decomp = tabular_decomp_fscan(file); */
+    /* tabular_decomp_t* patterns = tabular_decomp_fscan(file); */
 
-    /* tabular_decomp_print (tab_decomp); */
+    /* tabular_decomp_print (patterns); */
     /* fclose (file); */
 
     /* facul_strategy_t* facul_st = facul_make_strategy (fbb0, lpb0, 0, 0); */
 
-    /* double* res = bench_proba_time_st(state, facul_st, tab_decomp, r0, lpb0);
+    /* double* res = bench_proba_time_st(state, facul_st, patterns, r0, lpb0);
      */
     /* double p0 = res[0], t0 = res[1]; */
     /* printf ("side = 0, proba = %lf, time = %lf\n", res[0], res[1]); */
-    /* tabular_decomp_free (tab_decomp); */
+    /* tabular_decomp_free (patterns); */
     /* facul_clear_strategy(facul_st); */
     /* //r1 */
     /* snprintf(name_file, sizeof(name_file), */
-    /* 	    "%s/decomp_%u_%u", name_directory_decomp, fbb1, r1); */
+    /* 	    "%s/decomp_%u_%u", pattern_dir, fbb1, r1); */
     /* file = fopen(name_file, "r"); */
 
-    /* tab_decomp = tabular_decomp_fscan(file); */
+    /* patterns = tabular_decomp_fscan(file); */
     /* fclose (file); */
 
     /* facul_st = facul_make_strategy (fbb1, lpb1, 0, 0); */
-    /* res = bench_proba_time_st(state, facul_st, tab_decomp, r1, lpb1); */
+    /* res = bench_proba_time_st(state, facul_st, patterns, r1, lpb1); */
     /* printf ("side = 1, proba = %lf, time = %lf\n", res[0], res[1]); */
     /* printf ("two sides, proba = %lf, time = %lf\n", res[0]*p0, t0+p0*res[1]);
      */
-    /* tabular_decomp_free (tab_decomp); */
+    /* tabular_decomp_free (patterns); */
     /* //Free facil_st */
     /* facul_clear_strategy(facul_st); */
     //}}
-
-    // free
-    for (unsigned int r0 = 0; r0 <= mfb0; r0++) {
-        for (unsigned int r1 = 0; r1 <= mfb1; r1++)
-            tabular_strategy_free(matrix[r0][r1]);
-        free(distrib_C[r0]);
-        free(matrix[r0]);
-    }
-    free(distrib_C);
-    free(matrix);
 
     return EXIT_SUCCESS;
 }

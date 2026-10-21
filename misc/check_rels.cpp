@@ -163,8 +163,6 @@ static int both_equal_to_1(std::array<cxx_mpz, 2> const & norm)
  *  i = 3: the factorization of a norm is not complete
  *  i = 4: a factor is above a lpb
  *  i = 5: (only with fix_it != 0) non-prime factors were successfully factored
-/bin/bash: q: command not found
- *  i = 6: less than 2 sides are used
  */
 template <typename relation_type>
 static unsigned long process_one_relation(relation_type & rel)
@@ -294,7 +292,7 @@ static unsigned long process_one_relation(relation_type & rel)
         for (auto const & pes: rel.primes) {
             auto const & [p, e, side_index] = pes;
             auto side = rel.active_sides[side_index];
-            if (p > lpb[side]) {
+            if (lpb[side] && p > lpb[side]) {
                 err |= FACTOR_ABOVE_LPB;
                 if (verbose != 0)
                     print_error_line(rel, pes, norm, FACTOR_ABOVE_LPB, fix_it);
@@ -445,10 +443,12 @@ static int main_(int argc, char const * argv[])
     if (!cpoly.read(polyfilename))
         pl.fail("cannot read {}", polyfilename);
 
-    pl.parse_per_side("lpb", lpb, cpoly.nsides(),
-                      cado::params::copy_previous_side());
+    /* lpb=0 (or no lpb given at all) means no check on that side */
+    if (!pl.parse_per_side("lpb", lpb, cpoly.nsides(),
+                           cado::params::copy_previous_side()))
+        lpb.assign(cpoly.nsides(), 0);
     for (auto & x: lpb)
-        x = 1UL << x;
+        x = x ? 1UL << x : 0;
     lpb_max = *std::ranges::max_element(lpb);
 
     ofstream_maybe_compressed outfile;

@@ -67,7 +67,7 @@ done
 # This is related to the random matrix which gets automatically created
 # if no matrix was given on the cmdline.
 : ${random_matrix_size=1000}
-# there is no random_matrix_coeffs_per_row ; see random_matrix.c
+# there is no random_matrix_coeffs_per_row ; see random_matrix.cpp
 : ${random_matrix_maxcoeff=10}
 : ${random_matrix_minkernel=10}
 : ${mats=$HOME/Local/mats}
@@ -318,7 +318,7 @@ create_auxiliary_weight_files() {
             if [ "$rwfile" -nt "$matrix" ] && [ "$cwfile" -nt "$matrix" ] ; then
                 echo "Taking existing $rwfile, $cwfile as accompanying $matrix"
             else
-                $bindir/mf_scan2  $withcoeffs --mfile $matrix --freq
+                $bindir/mf_scan2 $withcoeffs --mfile $matrix
             fi
             ;;
     esac

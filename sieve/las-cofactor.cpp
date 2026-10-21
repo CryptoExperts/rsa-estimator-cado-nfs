@@ -20,11 +20,18 @@
 void cofactorization_statistics::declare_usage(cxx_param_list & pl)
 {
     pl.declare_usage("stats-cofact", "write statistics about the cofactorization step in file xxx");
+    pl.declare_usage("dump-cofactors", "write the pairs of cofactors that enter the cofactorization step to file xxx");
 }
 
 //  las_info::{init,clear,print}_cof_stats
 cofactorization_statistics::cofactorization_statistics(cxx_param_list & pl)
 {
+    const char * dumpfilename = pl.lookup_old("dump-cofactors");
+    if (dumpfilename) {
+        dumpfile = fopen (dumpfilename, "w");
+        if (dumpfile == nullptr)
+            throw cado::error("Error, cannot create file {}", dumpfilename);
+    }
     const char * statsfilename = pl.lookup_old("stats-cofact");
     if (!statsfilename) {
         file = nullptr;
@@ -56,13 +63,17 @@ void cofactorization_statistics::call(int bits0, int bits1)
     }
     ASSERT_ALWAYS((size_t) bits0 < s0);
     ASSERT_ALWAYS((size_t) bits1 < s1);
-    /* no need to use a mutex here: either we use one thread only
-       to compute the cofactorization data and if several threads
-       the order is irrelevant. The only problem that can happen
-       is when two threads increase the value at the same time,
-       and it is increased by 1 instead of 2, but this should
-       happen rarely. */
     cof_call[bits0][bits1]++;
+}
+
+void cofactorization_statistics::dump(int64_t a, uint64_t b, std::vector<cxx_mpz> const & norm)
+{
+    if (!dumpfile) return;
+    std::lock_guard<std::mutex> const dummy(lock);
+    fprintf(dumpfile, "%" PRId64 " %" PRIu64, a, b);
+    for(auto const & n : norm)
+        gmp_fprintf(dumpfile, " %Zd", (mpz_srcptr) n);
+    fprintf(dumpfile, "\n");
 }
 
 void cofactorization_statistics::print()
@@ -80,6 +91,7 @@ void cofactorization_statistics::print()
 
 cofactorization_statistics::~cofactorization_statistics()
 {
+    if (dumpfile) fclose(dumpfile);
     if (!file) return;
     fclose (file);
 }

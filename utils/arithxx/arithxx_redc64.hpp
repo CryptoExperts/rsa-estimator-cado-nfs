@@ -94,4 +94,4 @@ struct arithxx_details::redc64
 };
 
 
-#endif	/* UTILS_ARITHXX_REDC64_HPP_ */
+#endif	/* CADO_UTILS_ARITHXX_REDC64_HPP */

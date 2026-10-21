@@ -138,7 +138,7 @@ void balancing_write(balancing const & bal, std::string const & mfile, std::stri
             locfile.erase(it, locfile.size());
     }
 
-    locfile = fmt::format("{}.{}{}.{}.bin",
+    locfile = fmt::format("{}.{}x{}.{:08x}.bin",
                 locfile, bal.nh, bal.nv, bal.checksum);
 
     balancing_write_inner(bal, locfile);

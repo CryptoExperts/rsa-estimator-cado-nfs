@@ -553,7 +553,7 @@ read_heavyblock_matrix (unsigned int nrows, const char * heavyblockname)
 
 static int compute_transpose_of_blockmatrix_kernel(blockmatrix & kb, blockmatrix & t)
 {
-    /* gauss.c's kernel() function takes its input with a different ordering.
+    /* bblas_gauss.c's kernel() function takes its input with a different ordering.
      * It's tiny data anyway. */
 
     fprintf(stderr, "Computing left nullspace of %u x %u matrix\n",
@@ -584,7 +584,7 @@ static int compute_transpose_of_blockmatrix_kernel(blockmatrix & kb, blockmatrix
     ASSERT(myker != NULL);
     for (unsigned int i = 0; i < tiny_nrows; ++i)
         myker[i] = kerdata + i * tiny_limbs_per_col;
-    /* gauss.c knows about mp_limb_t's only */
+    /* bblas_gauss.c knows about mp_limb_t's only */
     ASSERT_ALWAYS(sizeof(uint64_t) % sizeof(mp_limb_t) == 0);
     blockmatrix::swap_words_if_needed (tiny, tiny_64bit_words);
     int const dim = kernel((mp_limb_t *) tiny,
@@ -661,7 +661,7 @@ declare_usage (cxx_param_list & pl)
   pl.declare_usage("ker",    "input kernel file");
   pl.declare_usage("nratchars", "number of characters on rational "
                                           "side");
-  pl.declare_usage("large-ab", "enable support for a and b larger than"
+  pl.declare_usage("large-ab", "enable support for a and b larger than "
                                         "64 bits");
   pl.declare_usage("only-sign-chars", "use only the sign character "
                                                 "on each side");
@@ -724,12 +724,12 @@ static int main_(int argc, char const * argv[])
     if (pl.parse("nchar", nchars) == 0)
         pl.fail("Error: parameter -nchar is mandatory\n");
 
+    pl.parse("only-sign-chars", only_sign_chars);
+
     if (only_sign_chars && nchars != cpoly.nsides()) {
         pl.fail("Error: with -only-sign-chars, -nchars should be equal to the number of sides ({}), got {}",
                 cpoly.nsides(), nchars);
     }
-
-    pl.parse("only_sign_chars", only_sign_chars);
 
     /* parse the optional -nratchars option */
     pl.parse("nratchars", nratchars);

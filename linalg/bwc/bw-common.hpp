@@ -11,7 +11,7 @@
 #include <stdint.h>  // for uint32_t
 #include "params.hpp"
 
-/* relevant to secure.c as well ; really, this is almost a hard-coded
+/* relevant to secure.cpp as well ; really, this is almost a hard-coded
  * constant.  Don't imagine it's easily tunable. If one really insists,
  * perhaps a b128/secure would work, but this has not been checked. */
 #define NCHECKS_CHECK_VECTOR_GF2    64
@@ -51,7 +51,7 @@ struct bw_params {
      */
     int interval;
 
-    /* defined, but unused */
+    /* set by -v ; only used to print the parameter list at startup */
     int verbose;
 
     /* Whether the current job/thread may print to stdout */
@@ -122,7 +122,7 @@ struct bw_params {
      * Note that krylov and mksol store only one vector for the check
      * stops, and do not afford storing many. This is of course to save
      * memory. The secure program computes all requested check vectors.
-     * The yet-to-be-written offline check program checks against
+     * The offline check program (bwccheck) checks against
      * everything it can.
      *
      * The interval specified by the interval parameter is automatically

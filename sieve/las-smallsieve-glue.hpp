@@ -249,20 +249,35 @@ struct small_sieve_base {/*{{{*/
      * do not bother with skipping the positions where ii and jj are both
      * even (the survivor search skips them anyway).
      *
-     * f is called with the row index relative to j0, the first position
-     * in that row, and the stride.
+     * sublat_rowwise_stride() gives the stride, and
+     * sublat_rowwise_first_position() the first position on row j (in
+     * [j0, j1)), or -1 if there is none. foreach_sublat_rowwise_row()
+     * calls f with the row index relative to j0, the first position in
+     * that row, and the stride, for the rows that have one.
      */
-    template<typename F>
-    void foreach_sublat_rowwise_row(ssp_t const & ssp, F && f) const
+    static fbprime_t sublat_rowwise_modulus(ssp_t const & ssp) {
+        return ssp.is_proj() ? ssp.get_q() : ssp.get_p();
+    }
+    fbprime_t sublat_rowwise_stride(ssp_t const & ssp) const {
+        return sublat_reduced_modulus(sublat_rowwise_modulus(ssp));
+    }
+    int64_t sublat_rowwise_first_position(ssp_t const & ssp, unsigned int j) const
     {
         bool const proj = ssp.is_proj();
-        uint64_t const q = proj ? ssp.get_q() : ssp.get_p();
+        uint64_t const q = sublat_rowwise_modulus(ssp);
         uint64_t const g = proj ? ssp.get_g() : 1;
         uint64_t const U = proj ? ssp.get_U() : ssp.get_r();
         uint64_t const m = sublat.m;
         uint64_t const d = gcd_ul(q, m);
         uint64_t const s = q / d;
         uint64_t const md = m / d;
+        uint64_t const jj = uint64_t(j) * m + sublat.j0;
+        if (jj % g)
+            return -1;
+        uint64_t const si0 = sublat.i0 % q;
+        uint64_t const c = ((jj / g) % q * U + q - si0) % q;
+        if (c % d)
+            return -1;
         /* (m/d)^-1 mod s. m/d is 1, 2 or 3, so one of s+1 and 2*s+1 is
          * a multiple of it. */
         uint64_t minv = 0;
@@ -272,19 +287,20 @@ struct small_sieve_base {/*{{{*/
                 break;
             }
         }
-        uint64_t const si0 = sublat.i0 % q;
+        int64_t const x = int64_t((c / d) * minv % s);
+        int64_t pos = (x - i0) % int64_t(s);
+        if (pos < 0)
+            pos += s;
+        return pos;
+    }
+    template<typename F>
+    void foreach_sublat_rowwise_row(ssp_t const & ssp, F && f) const
+    {
+        int64_t const s = sublat_rowwise_stride(ssp);
         for (unsigned int j = j0; j < j1; j++) {
-            uint64_t const jj = uint64_t(j) * m + sublat.j0;
-            if (jj % g)
-                continue;
-            uint64_t const c = ((jj / g) % q * U + q - si0) % q;
-            if (c % d)
-                continue;
-            int64_t const x = int64_t((c / d) * minv % s);
-            int64_t pos = (x - i0) % int64_t(s);
-            if (pos < 0)
-                pos += s;
-            f(j - j0, pos, (int64_t) s);
+            int64_t const pos = sublat_rowwise_first_position(ssp, j);
+            if (pos >= 0)
+                f(j - j0, pos, s);
         }
     }
     /* }}} */
@@ -983,7 +999,9 @@ struct small_sieve : public small_sieve_base {/*{{{*/
 
         for(auto const & ssp : not_nice_primes) {
             if (ssp.is_sublat_rowwise()) {
-                handle_sublat_rowwise(ssp, w);
+                /* unless the pattern sieve took it */
+                if (!ssp.is_pattern_sieved())
+                    handle_sublat_rowwise(ssp, w);
             } else if (ssp.is_pattern_sieved()) {
                 /* This ssp is pattern-sieved, nothing to do here */
             } else if (ssp.is_proj()) {

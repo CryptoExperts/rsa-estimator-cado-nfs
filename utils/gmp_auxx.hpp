@@ -185,6 +185,21 @@ mpz_sub (mpz_ptr a, uint64_t b, mpz_srcptr c) {
     mpz_uint64_sub(a, b, c);
 }
 
+/* a == c is fine */
+    template<typename T> inline void
+mpz_sub (mpz_ptr a, T b, mpz_srcptr c)
+    requires cado::integral_fits_v<T, long>
+{
+    mpz_neg(a, c);
+    mpz_add_si(a, a, b);
+}
+
+inline void
+mpz_sub (mpz_ptr a, int64_t b, mpz_srcptr c) {
+    mpz_neg(a, c);
+    mpz_add_int64(a, a, b);
+}
+
 inline int mpz_divisible_p (mpz_ptr a, mpz_srcptr c) {
     return ::mpz_divisible_p(a, c);
 }

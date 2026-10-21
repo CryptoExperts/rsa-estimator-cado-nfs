@@ -36,7 +36,7 @@ struct single_sublattice_info {
 /**
  * Priority queue for sublattices over a single p^e.
  * 
- * used in ropt_stage1.c
+ * used in ropt_stage1.cpp
  *
  */
 struct single_sublattice_priority_queue_s {

@@ -1,28 +1,27 @@
-# This is an example strategy file. The longer one is F9.st in the
-# directory above. This is deliberately tortured in order to exert some corner cases of the parser. All of this should parse successfully.
+# An example strategy file, which exercises corner cases of the parser.
+# The longer one is ../F9.st. Newlines are not significant.
 
-r0=10,r1=20]
-    [S0:PM1,200,2000
+a = { ECM-B12 50 5000 }     # a fragment without a side serves either
+b={ECM-B12 50 5000}
+A = { PP1-65 150 4500 a a a }
+B = {
+    PP1-65 150 4500
+    a b
+}
+C = { 1: PM1 200 2000 }     # a side inside a fragment stays inside
 
-define 0a [S0:ECM-B12,50,5000]
-define 0b [S0:ECM-B12,50,5000]
-define 0c S0: ECM-B12, 50, 5000
-
-define 0A [S0:PP1-65,150,4500]  use 0a use 0a use 0a
-define 0B S0:PP1-65,150,4500    use 0a use 0b
-define 0C S0: PP1-65, 150, 4500 use 0c use 0b
-
-[r0=1, r1=45] : (p = 1.000000, t = 13.149463)
-    use 0A
-[r0=1, r1=46] # comment at end of line
-    use 0B
-[r0=1, r1=47]
-    use 0C
-[r0=2, r1=47]
-        S0:ECM-B12,200,2000
-        S0:ECM-B12(12345),200,2000
-        S0:ECM-B12(6789),200,2000
-        S0:ECM-M12,200,2000
-        S0:ECM-M12(12345),200,2000
-        S0:ECM-M16,200,2000
-        S0:ECM-TM12(12345),200,2000
+10 20: { PM1 200 2000 }
+1 45: { A }
+1 46: { B }                 # comment at end of line
+1 47: { 0: A[1:3] 1: B[:1] C B[1:] }
+2 47: {
+    ECM-B12 200 2000
+    ECM-B12(12345) 200 2000
+    ECM-B12(6789) 200 2000
+    ECM-M12 200 2000
+    ECM-M12(12345) 200 2000
+    ECM-M16 200 2000
+    ECM-TM12(12345) 200 2000
+}
+3-5 40-42: { 1: PM1 315 2205 STOP MPQS 0: PM1 315 2205 }
+4 41: { }                   # rejects one cell of the range above

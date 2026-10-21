@@ -162,7 +162,8 @@ double_poly_eval (double_poly_srcptr p, const double x)
     }
 }
 
-/* divide f by x-r, and return the quotient (which is f(r)) */
+/* divide p by x-r, store the quotient in q, and return the remainder
+ * (which is p(r)) */
 double double_poly_div_linear(double_poly_ptr q, double_poly_srcptr p, const double r)
 {
     /* supports self-assignment */
@@ -261,7 +262,8 @@ double_poly_eval_safe (double_poly_srcptr p, double x)
 }
 
 /* assuming g(a)*g(b) < 0, and g has a single root in [a, b],
-   refines that root by dichotomy with n iterations.
+   refines that root by dichotomy until [a, b] can no longer be split
+   (n is unused).
    Assumes sa is of same sign as g(a).
 */
 double
@@ -272,7 +274,7 @@ double_poly_dichotomy (double_poly_srcptr p, double a, double b, double sa,
 
   for(;;) {
 #if defined(__i386)
-      /* See comment in utils/usp.c on this. We want to avoid comparison
+      /* See comment in utils/usp.cpp on this. We want to avoid comparison
        * involving an extended precision double ! */
       { volatile double ms = (a + b) * 0.5; s = ms; }
 #else
@@ -289,7 +291,7 @@ double_poly_dichotomy (double_poly_srcptr p, double a, double b, double sa,
 
 /* assuming g(a)*g(b) < 0, and g has a single root in [a, b],
    refines that root by the weighted false position method
-   Assumes sa is of same sign as g(a).
+   Assumes pa = g(a).
 */
 static double
 double_poly_falseposition (double_poly_srcptr p, double a, double b, double pa)
@@ -732,32 +734,6 @@ void double_poly_cleandeg(double_poly_ptr f, int deg)
 }
 
 /*
- * Compare two polynomials. Returns -1, 0, or 1 depending on whether a<b,
- * a==b, or a>b.
- *
- * Assume that the polynomials are both normalized.
- */
-int double_poly_cmp(double_poly_srcptr a, double_poly_srcptr b)
-{
-    ASSERT_ALWAYS(0);
-#ifndef NDEBUG
-    if (a->deg > -1) {
-        ASSERT(a->coeff[a->deg] != 0);
-    }
-    if (b->deg > -1) {
-        ASSERT(b->coeff[b->deg] != 0);
-    }
-#endif // NDEBUG
-
-    int r = (a->deg > b->deg) - (b->deg > a->deg);
-    for(int d = a->deg; !r && d >= 0 ; d--) {
-        double const s = a->coeff[d] - b->coeff[d];
-        r = (s >= 0) - (s <= 0);
-    }
-    return r;
-}
-
-/*
  * f = mul * g.
  */
 void double_poly_mul_double(double_poly_ptr f, double_poly_srcptr g,
@@ -841,8 +817,6 @@ double_poly_swap (double_poly_ptr f, double_poly_ptr g)
 
 /* Parse a space-separated string as polynomial coefficients.
  * Exactly one space between coefficients, none at start or end of string.
- * If poly is nullptr, nothing is written, but number of coefficients is
- * returned.
  */
 void double_poly_set_string(double_poly_ptr poly, const char *str)
 {

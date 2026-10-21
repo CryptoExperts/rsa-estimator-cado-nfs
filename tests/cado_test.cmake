@@ -64,8 +64,8 @@ endfunction()
 
 
 set(CADO_NFS_TEST_KEYWORDS_USUAL
-    # these args all thare the same kind of treatment in cado-nfs tests:
-    # only one argument are accepted, and they get propagated to diverted
+    # these args all share the same kind of treatment in cado-nfs tests:
+    # only one argument is accepted, and they get propagated to diverted
     # tests.
     EXPECT_SHA1
     REPEATS
@@ -392,6 +392,12 @@ macro(cado_epilogue_create_test)
             PROPERTY DEPENDS ${${TEST_NAME}_TEST_DEPENDENCIES})
 
         cado_nfs_test_forward_to_test_property()
+
+        # see sagemath_warmup in tests/CMakeLists.txt
+        if(SAGE AND TEST_NAME MATCHES "with_sagemath")
+            set_property(TEST ${TEST_NAME}
+                APPEND PROPERTY FIXTURES_REQUIRED sagemath_warmup)
+        endif()
 
         set_tests_properties(${TEST_NAME} PROPERTIES SKIP_RETURN_CODE 125)
         cado_nfs_test_process_keyword(EXPECT_FAIL)

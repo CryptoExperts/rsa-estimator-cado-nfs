@@ -1,6 +1,3 @@
-# CMake 2.8.4 and newer has a WORKING_DIRECTORY property, but we may want
-# to stay compatible with older versions
-
 # Build makefb and las before running check
 include_directories(.)
 include_directories(${PROJECT_SOURCE_DIR}/utils)
@@ -208,6 +205,23 @@ cado_divert_test(F9_sieve reuse_foreign_fbc
 )
 
 cado_divert_test(F9_sieve 2_levels APPEND_ARGUMENTS bkthresh1=600000)
+# With two levels, -Bi defaults to 12, so the test above has a single
+# level-2 bucket. Check the former default too, and a case with several
+# level-2 buckets (8 here), in which the level-1 fill goes through each
+# of them in turn, as it does on large sieve areas.
+cado_divert_test(F9_sieve 2_levels_Bi8 APPEND_ARGUMENTS
+    bkthresh1=600000 -Bi 8)
+cado_divert_test(F9_sieve 2_levels_multibucket APPEND_ARGUMENTS
+    bkthresh1=600000 -Bi 4)
+
+# The top-level fill goes in windows (-bucket-pass-log-updates), which
+# must not change the relations: check it without windows, and with all
+# windows capped at 4 buckets, which is below the smallest window of
+# this test (8 buckets), so that every slice goes through several
+# windows, and the largest primes through capped ones.
+cado_divert_test(F9_sieve no_windows APPEND_ARGUMENTS -bkpass 0)
+cado_divert_test(F9_sieve capped_windows APPEND_ARGUMENTS
+    -bucket-pass-max-window 2)
 cado_divert_test(F9_sieve 3_levels APPEND_ARGUMENTS
     bkthresh1=600000 bkthresh2=1100000 -Bi 5)
 
@@ -229,6 +243,38 @@ if(HAVE_SSE2)
     cado_divert_test(F9_sieve smallset_purge
         APPEND_ARGUMENTS -smallset-purge)
 endif()
+
+# Factor base primes up to 2^32-1. F9.fb32.roots has only a few primes,
+# around 2^31 and just below 2^32, and four above 2^32 that must be
+# discarded. We check that a known hit by a prime just below 2^32 is
+# bucket-sieved, at each bucket level, and under sublattices.
+cado_define_test(F9_fb32
+        ENVIRONMENT
+            poly=${F9_poly}
+            fb1=${CMAKE_CURRENT_SOURCE_DIR}/F9.fb32.roots
+            lim0=2300000 lim1=4294967295
+            las_I=12
+            lpb0=26 mfb0=52 lambda0=2.1
+            lpb1=26 mfb1=52 lambda1=2.2
+            q0=1200007 rho=554209
+            LAS_BINARY=$<TARGET_FILE:las_tracek>
+            traceab=1285049,538507
+            "TRACE_REGEX=Pushed.hit.*p=4294946749"
+            "REGEX=4 primes above limits.*were discarded"
+        PROVIDE_TEMPORARY_WDIR
+        SCRIPT
+            ${CMAKE_CURRENT_SOURCE_DIR}/sievetest.sh
+            -v -v --adjust-strategy 0
+        TARGET_DEPENDENCIES las_tracek
+        TIMEOUT 60
+        )
+cado_divert_test(F9_fb32 2_levels APPEND_ARGUMENTS bkthresh1=2147483648)
+cado_divert_test(F9_fb32 3_levels APPEND_ARGUMENTS
+    bkthresh1=1200000 bkthresh2=2147483648 -Bi 5)
+cado_divert_test(F9_fb32 sublat APPEND_ARGUMENTS -sublat 3)
+cado_divert_test(F9_fb32 2p31
+        APPEND_ENVIRONMENT
+            traceab=-575065,1168889 "TRACE_REGEX=Pushed.hit.*p=2148517199")
 
 # override all arguments for this one.
 cado_divert_test(F9 sieve_with_hints
@@ -318,6 +364,15 @@ cado_divert_test(F9 batch
         TIMEOUT 180
         )
 cado_divert_test(F9_batch 2_levels APPEND_ARGUMENTS bkthresh1=600000)
+# No factor base on side 0 (the batch takes it all), and a strategy file:
+# the filter on the cofactor sizes that strategy files enable must stay
+# out of the way.
+cado_divert_test(F9_batch lim0_0_with_strategies
+        APPEND_ENVIRONMENT
+            lim0=0 mfb0=90 lambda0=4.0 mfb1=48 lambda1=2.0 q1=1200050
+            REL_COUNT=45
+            REFERENCE_SHA1=
+        APPEND_ARGUMENTS -file-cofact ${F9_st})
 cado_divert_test(F9_batch 3_levels APPEND_ARGUMENTS
     bkthresh1=600000 bkthresh2=1100000 -Bi 5)
 
@@ -548,19 +603,62 @@ cado_define_test(F9_dupsup
         TIMEOUT 60
         )
 
+# Several special-q, with the relations of las arranged as with several
+# subjobs (all banners first): dupsup used to take the last banner as the
+# special-q of every relation.
+cado_divert_test(F9_dupsup interleaved
+        APPEND_ENVIRONMENT nq=4 INTERLEAVE=1 DUPE_COUNT=66
+        )
+
+# The same under sublattices, where las -dup used to stop. With I=2^11 per
+# class, the region is the same as with I=2^12 without sublattices, and so
+# are the duplicates.
+cado_divert_test(F9_dupsup sublat_2
+        APPEND_ARGUMENTS -sublat 2
+        APPEND_ENVIRONMENT las_I=11 SUBLAT=2
+        )
+
+# A hybrid schedule: prime special-q, then composite ones above
+cado_define_test(F9_dupsup_hybrid
+        ENVIRONMENT
+            poly=${F9_poly}
+            fb1=${F9_roots}
+            LAS_BINARY=$<TARGET_FILE:las>
+            DUPSUP_BINARY=$<TARGET_FILE:dupsup>
+        PROVIDE_TEMPORARY_WDIR
+        SCRIPT
+            ${CMAKE_CURRENT_SOURCE_DIR}/F9.dupsup-hybrid.sh
+        TARGET_DEPENDENCIES las dupsup makefb
+        FIXTURES_REQUIRED F9.fb
+        TIMEOUT 120
+        )
+
 # Try fake relation generation
 cado_define_test(F9_fakereltest
     PROVIDE_TEMPORARY_WDIR
     SCRIPT
     ${CMAKE_CURRENT_SOURCE_DIR}/F9.fakerels.sh
     ${F9_roots}
-    TARGET_DEPENDENCIES fake_rels freerel las
+    TARGET_DEPENDENCIES fake_rels freerel las debug_renumber
     FIXTURES_REQUIRED F9.fb
     TIMEOUT 120
 )
 # This really taking super long with valgrind in particular, so let's
 # bump the timeout. 60 seconds is generally ok for normal runs, but 60
 # times 8 for valgrind isn't.
+
+# Strategy files built from the trajectories of the default chain, then
+# refined, and what facul_all() finds with them
+cado_define_test(F9_strategies_pipeline
+    PROVIDE_TEMPORARY_WDIR
+    SCRIPT
+    ${CMAKE_CURRENT_SOURCE_DIR}/F9.strategies-pipeline.sh
+    ${F9_roots}
+    TARGET_DEPENDENCIES las cofactoring_trajectories
+        strategies_from_trajectories replay_cofactoring refine_strategy_file
+    FIXTURES_REQUIRED F9.fb
+    TIMEOUT 300
+)
 
 # Check a bug in fake_rels (see 9d52c08c)
 cado_define_test(c60_fakereltest
@@ -817,6 +915,13 @@ set_property(TARGET torture-redc+asm_cmov
 cado_define_test(test_fb_root.cpp
     LIBRARIES las_core_a utils tests)
 
+# root transform, p-lattice reduction and enumeration, against a direct
+# computation, for primes up to the top of the factor base range.
+cado_define_test(test-fb-large-primes.cpp LIBRARIES las_core_a utils
+    ARGUMENTS -ntests 50)
+cado_divert_test(test-fb-large-primes I15 APPEND_ARGUMENTS -I 15 -J 65536)
+cado_divert_test(test-fb-large-primes I17 APPEND_ARGUMENTS -I 17 -J 65536)
+
 cado_define_test(test_batchinv.cpp LIBRARIES utils tests)
 
 cado_define_test(test_invmod_redc_32.cpp LIBRARIES utils tests)
@@ -828,6 +933,22 @@ cado_define_test(test-reduce-plattice.cpp LIBRARIES utils ARGUMENTS
     -T
     )
 cado_divert_test(test-reduce-plattice seed APPEND_ARGUMENTS -seed 1)
+
+# The first point of each lattice in each sublattice class, against a
+# direct search (for m = 2, starting_point() has a closed form)
+cado_define_test(test-sublat-starting-point.cpp LIBRARIES utils)
+
+# the lines of las that other programs read back
+cado_define_test(test_special_markers.cpp LIBRARIES las_core_a utils)
+
+cado_define_test(test-fb-slicing.cpp
+    ${PROJECT_SOURCE_DIR}/sieve/fb.cpp
+    ${PROJECT_SOURCE_DIR}/sieve/las-config.cpp
+    $<TARGET_OBJECTS:las_core_0>
+    ARGUMENTS
+        -poly ${PROJECT_SOURCE_DIR}/parameters/polynomials/F9.poly
+        -lim0 4194304 -lim1 4194304
+    LIBRARIES utils tests)
 
 cado_define_test(test-inline-polynomials-and-expressions
     PROGRAM

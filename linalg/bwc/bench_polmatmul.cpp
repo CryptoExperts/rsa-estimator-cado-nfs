@@ -29,7 +29,8 @@
 
 static void usage()
 {
-    throw cado::error("Usage: ./bench_polmatmul [--nrep <k>] <N> <m> <n>");
+    throw cado::error("Usage: ./bench_polmatmul [--nrep <k>]"
+                      " [--bench-time <seconds>] <N> <m> <n>");
 }
 
 /* Counted in unsigned longs -- must exceed all caches by large, so as to
@@ -38,6 +39,9 @@ static void usage()
 
 /* handy globals */
 static unsigned int nrep = 10;
+/* each individual measurement is repeated until this much cpu time has
+ * elapsed (or NREPS_MAX is reached) */
+static double repeat_time_max = 0.1;
 
 #if 0
 void bench_polmul(unsigned int d1, unsigned int d2)
@@ -68,14 +72,13 @@ void bench_polmul(unsigned int d1, unsigned int d2)
 #endif
 
 #define NREPS_MAX 1000
-#define REPEAT_TIME_MAX 0.1
 
 template <typename F>
 static double one_bench(F const & f)
 {
     clock_t const tt = clock();
     unsigned int r;
-    clock_t const clocklim = tt + lround(REPEAT_TIME_MAX * CLOCKS_PER_SEC);
+    clock_t const clocklim = tt + lround(repeat_time_max * CLOCKS_PER_SEC);
     for (r = 0; r < NREPS_MAX && clock() < clocklim; r++) {
         f();
     }
@@ -991,6 +994,16 @@ static int main_(int argc, char const * argv[])
                 usage();
             char * p;
             nrep = strtol(argv[0], &p, 0);
+            ASSERT_ALWAYS(*p == '\0');
+            argc--, argv++;
+            continue;
+        }
+        if (strcmp(argv[0], "--bench-time") == 0) {
+            argc--, argv++;
+            if (!argc)
+                usage();
+            char * p;
+            repeat_time_max = strtod(argv[0], &p);
             ASSERT_ALWAYS(*p == '\0');
             argc--, argv++;
             continue;

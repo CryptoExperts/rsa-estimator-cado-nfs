@@ -606,7 +606,7 @@ add_bwc_test(mod2_8k bwc-ptrace.sh prime=2 nullspace=left random_matrix_size=800
     TIMEOUT 180
 )
 
-if (COMPILE_MPFQ_BINARY_FIELD_m128)
+if ("b128" IN_LIST BWC_GF2_ARITHMETIC_BACKENDS)
     add_bwc_test(mod2_8k_simd128 bwc-ptrace.sh prime=2 nullspace=left random_matrix_size=8000 m=128 n=128 seed=1 thr=2 simd=128
     TARGET_DEPENDENCIES mf_scan2
     AVOID_CONCURRENT 4
@@ -886,6 +886,7 @@ cado_define_test(SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/test-matcache.sh
     random_matrix build_matcache
     bench_matcache
     bwc_matmul_gf2
+    TIMEOUT 40
 )
 
 # checks that mm_bucket_heatmap writes a json file that agrees with the
@@ -909,7 +910,7 @@ cado_define_test(SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/test-matcache-heatmap.sh
 cado_define_test(test_bench_polmatmul
     PROGRAM
     $<TARGET_FILE:bench_polmatmul>
-    5000 4 4
+    --bench-time 0.002 5000 4 4
     TARGET_DEPENDENCIES bench_polmatmul TIMEOUT 40)
 
 #########################################################################

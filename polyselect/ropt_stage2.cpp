@@ -1,5 +1,5 @@
 /**
- * @file ropt_stage2.c
+ * @file ropt_stage2.cpp
  * Root sieve.
  */
 
@@ -1090,7 +1090,7 @@ rootsieve_one_sublattice ( ropt_poly const & poly,
 
 /**
  * Stage 2: root sieve on the sublattice points;
- * Call rootsieve_uv().
+ * Call rootsieve_one_sublattice().
  */
 void
 ropt_stage2 ( ropt_poly const & poly,

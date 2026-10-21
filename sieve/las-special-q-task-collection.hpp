@@ -62,7 +62,7 @@
  * enough and does not need much further detail.
  *
  * Creation of a task is done either from the las_todo_list object, or
- * antonomously from the recursion (in the descent case). When a task is
+ * autonomously from the recursion (in the descent case). When a task is
  * created, the counter `created` is increased by one.
  *
  * Pulling a task (via the `pull()` method) either picks a task from the

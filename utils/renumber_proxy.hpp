@@ -16,7 +16,7 @@
 
  renumber_proxy_t renumber;
  renumber_table_init(renumber, cpoly);
- renumber_table_read_from_file(renumber, renumberfilename);
+ renumber_table_read_from_file(renumber, renumberfilename, for_dl);
 
  * There is currently no way to build a renumber table from the C-level
  * interface.
