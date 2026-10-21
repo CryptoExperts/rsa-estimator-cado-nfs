@@ -102,7 +102,7 @@ double benchmark::do_one_run() {
     std::chrono::duration<double> duration
         = std::chrono::steady_clock::now() - begin;
 
-    return duration.count();  
+    return duration.count();
 }
 
 bench_result benchmark::bench() {
@@ -138,7 +138,7 @@ std::ostream& operator<<(std::ostream& o, bench_stats b) {
              << "\t+-" << std::sqrt(b.variance)
              << "\tmin=" << b.min
              << "\tmax=" << b.max
-             << "\truns=" << b.nruns << "x" << b.atom << ")\n";
+             << "\truns=" << b.nruns << "x" << b.atom << ")\tTIME_s\n";
 }
 
 }
