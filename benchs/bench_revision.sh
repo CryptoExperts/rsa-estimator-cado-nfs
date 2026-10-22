@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 
+if ! [ "$1" ] ; then
+    echo "Usage ./benchs/bench_revision.sh [revision]"
+    exit 1
+fi
+
 repocopy="$(mktemp -p /tmp -d cado-copy.XXXXXXXXX)"
 builddir="$(mktemp -p /tmp -d cado-build.XXXXXXXXX)"
 repo=$(pwd)
@@ -10,9 +15,12 @@ benchcode_rev=$(git log --pretty=oneline benchs \
 : ${resultfile:="$repo/bench_results"}
 
 exceptcmd=""
-for path in "$except" ; do
-    exceptcmd="$exceptcmd -path $builddir/benchs/$path -prune -o "
-done
+
+if [ "$except" ] ; then
+    for path in "$except" ; do
+        exceptcmd="$exceptcmd -path $builddir/benchs/$path -prune -o "
+    done
+fi
 
 git worktree add -d "$repocopy"
 git -C "$repocopy" checkout $1 --quiet --force
