@@ -125,9 +125,8 @@ tfile=$(mktemp)
   -batch-print-survivors-filesize $filesize                  \
   -q0 $q0 -q1 $q1                                            \
   -batch-print-survivors "$workdir/surv/surv.${q0}-${q1}" \
-  -v \
->  "$result_dir/log/las.${q0}-${q1}.out"
-2> "$result_dir/log/las.${q0}-${q1}.err"
+     >  "$result_dir/log/las.${q0}-${q1}.out" \
+    2> "$result_dir/log/las.${q0}-${q1}.err"
 
 echo -n "End las at " ; date
 
