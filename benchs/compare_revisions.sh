@@ -10,6 +10,9 @@ repo="$(pwd)"
 originrev=$(git rev-parse HEAD)
 masterrev=$(git rev-parse master)
 
+benchcode_rev=$(git log --pretty=oneline benchs \
+            | head -n 1 | cut --delimiter=' ' --fields=1)
+
 results="$(mktemp -p /tmp cado-measure.XXXXXXXXX)"
 
 git worktree add -d "$repocopy_head"
@@ -31,8 +34,8 @@ build_instrumented_revision() {
 
 # Collect measurements from rev $1 in results, builddir $2 and with selector $3
 collect_measurements() {
-"$repo/benchs/run_benchs.py" --currentrev $1 \
-    --originrev $originrev $(find "$2"/benchs -name benchlist.csv) \
+"$repo/benchs/run_benchs.py" --coderev $1 \
+    --benchrev $benchcode_rev $(find "$2"/benchs -name benchlist.csv) \
     --output "$results" ${3+--only $3};
 }
 
