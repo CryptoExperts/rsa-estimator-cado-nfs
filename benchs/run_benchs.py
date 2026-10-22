@@ -106,7 +106,7 @@ if __name__ == "__main__":
                     if (runlist is not None) and row["Name"] not in runlist:
                         continue
                     print("Running benchmark", row["Name"], "...", \
-                            file=sys.stderr, flush=True)
+                            file=sys.stderr, end='', flush=True)
 
                     try:
                         res = run_test(row)
@@ -114,7 +114,7 @@ if __name__ == "__main__":
                             v, vt = datum
                             report_datapoint( \
                                 datapoint(row["Name"], v, vt, exec_env), ofile)
-                        print("Ran benchmark", row["Name"], file=sys.stderr)
+                        print("OK")
                     except TypeError as e:
                         print("Unhandled bench", row["Name"], "skipping", file=sys.stderr)
                         if(args.strict):
