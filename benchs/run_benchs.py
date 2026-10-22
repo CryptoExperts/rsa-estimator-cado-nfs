@@ -50,13 +50,13 @@ def do_external_test(row):
 def get_environment(parser):
     hostname = os.uname().nodename
 
-    if(parser.originrev is None):
-        return exec_environment(parser.currentrev,
-                                parser.currentrev,
+    if(parser.benchrev is None):
+        return exec_environment(parser.coderev,
+                                parser.coderev,
                                 hostname)
     else:
-        return exec_environment(parser.currentrev,
-                                parser.originrev,
+        return exec_environment(parser.coderev,
+                                parser.benchrev,
                                 hostname)
 
 
@@ -79,9 +79,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         prog="run_benches.py",
         description="Collect benchmark results from a build tree")
-    parser.add_argument('--currentrev', required=True)
+    parser.add_argument('--coderev', required=True)
     parser.add_argument('files', nargs='+')
-    parser.add_argument('--originrev')
+    parser.add_argument('--benchrev')
     parser.add_argument('--output')
     parser.add_argument('--strict', action="store_true")
     parser.add_argument('--only', nargs='+') # run only some tests
@@ -121,6 +121,7 @@ if __name__ == "__main__":
                             exit(1)
                     except subprocess.SubprocessError as e:
                         print("Error running", row["Name"], "skipping", file=sys.stderr)
+                        print(e)
                         if(args.strict):
                             exit(1)
                 os.chdir(basepath)
