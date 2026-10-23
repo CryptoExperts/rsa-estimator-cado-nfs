@@ -244,19 +244,6 @@ LEXLE3(__clang_major__,__clang_minor__,__clang_patchlevel__,(X),(Y),(Z))
 #endif
 #endif
 
-#ifndef INTEL_CC_VERSION
-#define INTEL_CC_VERSION(X, Y, Z) 0
-#endif
-
-#ifndef INTEL_CC_VERSION_ATLEAST
-#define INTEL_CC_VERSION_ATLEAST(X, Y, Z) 0
-#endif
-
-#ifndef INTEL_CC_VERSION_ATMOST
-#define INTEL_CC_VERSION_ATMOST(X, Y, Z) 0
-#endif
-
-
 #ifndef GMP_VERSION_ATLEAST
 #ifndef __GNU_MP_VERSION
 #define GMP_VERSION_ATLEAST(X,Y,Z) 0
