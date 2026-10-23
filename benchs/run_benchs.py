@@ -126,4 +126,8 @@ if __name__ == "__main__":
                         print(e.stderr, file=sys.stderr)
                         if(args.strict):
                             exit(1)
+                    except BaseException as e:
+                        print(e)
+                        if(args.strict):
+                            exit(1)
                 os.chdir(basepath)
