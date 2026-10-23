@@ -26,28 +26,6 @@ else()
     set(VOLATILE_IF_GCC_UBUNTU_BUG 0)
 endif()
 
-if(HAVE_GCC_STYLE_AMD64_INLINE_ASM)
-    # Test for gcc bug 58805
-    try_run(gcc-bug-58805_runs gcc-bug-58805_compiles
-        ${PROJECT_BINARY_DIR}/config
-        ${PROJECT_SOURCE_DIR}/config/gcc-bug-58805.c)
-
-    if(gcc-bug-58805_compiles)
-        if (gcc-bug-58805_runs EQUAL 0)
-            set(VOLATILE_IF_GCC_58805_BUG 0)
-        else()
-            list(APPEND COMPILER_BUGS_LIST "gcc bug 58805")
-            set(VOLATILE_IF_GCC_58805_BUG 1)
-        endif()
-    else()
-        message(STATUS "Testing known compiler bugs -- Error (cannot compile)")
-        set(VOLATILE_IF_GCC_58805_BUG 0)
-    endif()
-else()
-    set(VOLATILE_IF_GCC_58805_BUG 0)
-endif()
-
-
 # test for libstdc++ bug 114153
 try_run(libstdc++-bug-114153_runs libstdc++-bug-114153_compiles
     ${PROJECT_BINARY_DIR}/config

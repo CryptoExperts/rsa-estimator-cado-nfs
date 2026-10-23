@@ -207,8 +207,6 @@ elseif(CMAKE_C_COMPILER_ID MATCHES "IntelLLVM")
     endif()
     set (CMAKE_CXX_FLAGS "-ffp-model=precise -std=c++20 ${CMAKE_CXX_FLAGS}")
     message(STATUS "Enabling C++20 support")
-elseif(CMAKE_C_COMPILER_ID MATCHES "Intel")
-    message(FATAL_ERROR "cado-nfs requires icx and does not work with older icc")
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "AppleClang" OR CMAKE_HOST_SYSTEM_NAME
         STREQUAL "Darwin" AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
     # 16 is probably a bit excessive. Vanilla clang-14 works, so it might
