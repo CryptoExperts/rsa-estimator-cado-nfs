@@ -31,8 +31,9 @@ echo "Running sieving bench..." 1>&2
   ../../sieve/las -poly rsa240.poly \
   -fb1 $DATA/rsa240.fb1.gz -lim0 1800000000 -lim1 2100000000 -lpb0 36 -lpb1 37\
   -q0 $q0 -q1 $q1 -sqside 1 -A 32 -mfb0 72 -mfb1 111 -lambda0 2.2 -lambda1 3.2 \
-  -random-sample 1024 -t auto -bkmult 1,1l:1.15,1s:1.4,2s:1.1 \
+  -random-sample 256 -t auto -bkmult 1,1l:1.15,1s:1.4,2s:1.1 \
    -bkthresh1 90000000 -adjust-strategy 2 -fbc $CACHEDIR/rsa240.fbc \
+   -production \
    1>$DATA/las_log 2>$DATA/las_err
 
 

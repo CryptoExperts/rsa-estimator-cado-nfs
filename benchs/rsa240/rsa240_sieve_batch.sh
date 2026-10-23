@@ -16,6 +16,7 @@ source intro.sh
 
 # A qrange of 100000 should (easily) fit in 2 hours.
 # Set default q0 and q1 outside the real range, for safety.
+# FIXME: For regular benchmark work, increase the q range.
 q0=2000000000
 q1=2000010000
 
@@ -91,6 +92,7 @@ loop_finishbatch() {
           -batchlpb0 31 -batchmfb0 72 -batchlpb1 30 -batchmfb1 74 -doecm\
           -ncurves 80 -t 8 -in "$workdir/running/$file.$id" \
           -mfb0 250 -mfb1 74 \
+          -production \
           > "$resdir/$file"
 
         echo -n "[ $id ]: End finishbatch on $file.$id at "; date
@@ -125,6 +127,7 @@ tfile=$(mktemp)
   -batch-print-survivors-filesize $filesize                  \
   -q0 $q0 -q1 $q1                                            \
   -batch-print-survivors "$workdir/surv/surv.${q0}-${q1}" \
+  -production \
      >  "$result_dir/log/las.${q0}-${q1}.out" \
     2> "$result_dir/log/las.${q0}-${q1}.err"
 

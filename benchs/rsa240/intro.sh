@@ -12,6 +12,7 @@ ensure_factor_bases() {
          -sqside 1 -A 32 -mfb0 72 -mfb1 111 -lambda0 2.2 -lambda1 3.2 \
          -random-sample 0 -t auto -bkmult 1,1l:1.15,1s:1.4,2s:1.1\
          -bkthresh1 90000000 -adjust-strategy 2\
+         -production \
          -fbc $CACHEDIR/rsa240.fbc
     fi
 }
