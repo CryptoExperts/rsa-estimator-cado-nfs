@@ -156,10 +156,6 @@ elseif(CMAKE_C_COMPILER_ID MATCHES "IntelLLVM")
     # way. We rarely depend on this in cado-nfs, so let's stick to usual
     # behavior.
     set (CMAKE_C_FLAGS   "-ffp-model=precise -std=c99 ${CMAKE_C_FLAGS}")
-elseif(CMAKE_C_COMPILER_ID MATCHES "Intel")
-    message(STATUS "Applying flags for icc")
-    set (CMAKE_C_FLAGS   "-W -Wall -wd13200,13203 ${CMAKE_C_FLAGS}")
-    set (CMAKE_C_FLAGS   "-std=c99 ${CMAKE_C_FLAGS}")
 elseif(CMAKE_C_COMPILER_ID MATCHES "AppleClang" OR CMAKE_HOST_SYSTEM_NAME
         STREQUAL "Darwin" AND CMAKE_C_COMPILER_ID MATCHES "Clang" )
     set (CMAKE_C_FLAGS   "-std=c99 -W -Wall ${CMAKE_C_FLAGS}")

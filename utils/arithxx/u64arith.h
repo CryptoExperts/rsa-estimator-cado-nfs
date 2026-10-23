@@ -109,24 +109,8 @@ CADO_INLINE void
 u64arith_add_2_2 (uint64_t *r1, uint64_t *r2, 
 		  const uint64_t a1, const uint64_t a2)
 {
-#if !defined (U64ARITH_NO_ASM) && defined(HAVE_GCC_STYLE_AMD64_INLINE_ASM) \
-    && ( defined(GENUINE_GNUC) && __GNUC__ <= 7 || defined(__INTEL_COMPILER) )
-#ifdef U64ARITH_VERBOSE_ASM
-  __asm__ ("# u64arith_add_2_2 (%0, %1, %2, %3)\n" : : 
-           "X" (*r1), "X" (*r2), "X" (a1), "X" (a2));
-#endif
-  __asm__ __VOLATILE (
-    "addq %2, %0\n\t"
-    "adcq %3, %1\n"
-    : "+&r" (*r1), "+r" (*r2)
-    : "rme" (a1), "rme" (a2)
-    : "cc");
-#else
-  /* On x86_64, Clang 6.0, 7.0, 8.0, 9.0, gcc 8.0 and 9.0 produce good code
-   * from this. Intel icc however produces terrible code. */
   *r1 += a1;
   *r2 += a2 + (*r1 < a1);
-#endif
 }
 
 /** Add r1:r2 += a with carry propagation
