@@ -64,9 +64,7 @@ config/fenv.cpp
 config/fmt.cmake
 config/fmtbase.h.in
 config/gas-assembly.cmake
-config/gcc-bug-58805.c
 config/gcc-inline-assembly.cmake
-config/gcc-ubuntu-bug.c
 config/gdb.cmake
 config/gf2x.cmake
 config/glibc.c
