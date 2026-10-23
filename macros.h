@@ -527,15 +527,7 @@ LEXLE3(__GNU_MP_VERSION,__GNU_MP_VERSION_MINOR,__GNU_MP_VERSION_PATCHLEVEL,(X),(
 #define ATTR_ASSUME_ALIGNED(x)
 #endif
 
-/* On 64 bit gcc (Ubuntu/Linaro 4.6.3-1ubuntu5) with -O3, the inline
-   asm in ularith_div_2ul_ul_ul_r() is wrongly optimized (Alex Kruppa
-   finds that gcc optimizes away the whole asm block and simply
-   leaves a constant). */
-/* In both cases we force gcc not to omit any asm() blocks by declaring them
-   volatile. */
-#if defined(VOLATILE_IF_GCC_UBUNTU_BUG)
-#define __VOLATILE __volatile__
-#else
+#ifndef __VOLATILE
 #define __VOLATILE
 #endif
 
