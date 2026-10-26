@@ -114,20 +114,20 @@ if __name__ == "__main__":
                             v, vt = datum
                             report_datapoint( \
                                 datapoint(row["Name"], v, vt, exec_env), ofile)
-                        print("OK")
+                        print("OK", file=sys.stderr)
                     except TypeError as e:
                         print("Unhandled bench", row["Name"], "skipping", file=sys.stderr)
                         if(args.strict):
                             exit(1)
                     except subprocess.SubprocessError as e:
                         print("Error running", row["Name"], "skipping", file=sys.stderr)
-                        print(e)
+                        print(e, file=sys.stderr)
                         print(e.stdout, file=sys.stderr)
                         print(e.stderr, file=sys.stderr)
                         if(args.strict):
                             exit(1)
                     except BaseException as e:
-                        print(e)
+                        print(e, file=sys.stderr)
                         if(args.strict):
                             exit(1)
                 os.chdir(basepath)
