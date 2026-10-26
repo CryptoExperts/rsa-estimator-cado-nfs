@@ -1,11 +1,11 @@
 /* This file is _NOT_ a standalone compilation unit. It is included by
- * bench_arith_vs_arithxx_old_*.cpp, after one of the mod*_default.h
+ * bench_arith_*.cpp, after one of the mod*_default.h
  * headers of the old arith layer, and written with the generic mod_*
  * names.
  */
 #include "cado.h" // IWYU pragma: keep
 
-#ifndef BENCH_ARITH_VS_ARITHXX_READY_TO_INCLUDE_IMPL_CODE
+#ifndef BENCH_ARITH_READY_TO_INCLUDE_IMPL_CODE
 #error "This file must not be used as a standalone compilation unit"
 #endif
 
