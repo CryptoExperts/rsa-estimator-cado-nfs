@@ -375,6 +375,7 @@ gf2x/toom-gpl.c
 gf2x/toom.c
 gf2x/toom128.c
 gf2x/version.sh.in
+internal.nix
 linalg/CMakeLists.txt
 linalg/Makefile
 linalg/bblas/CMakeLists.txt
@@ -946,7 +947,6 @@ scripts/run-clang-tidy.py
 scripts/scan-headers.py
 scripts/setup-venv.sh
 scripts/version.sh
-shell-nocc.nix
 shell.nix
 sieve/CMakeLists.txt
 sieve/Makefile

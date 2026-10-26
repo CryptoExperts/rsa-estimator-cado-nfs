@@ -308,6 +308,19 @@ checks with clangdev:
     - *checks-script
   <<: *checks-junit-report
 
+# Exercising a fully pure build has to be separate from checks,
+# because those need to probe the machine under test. This will catch
+# missing dependencies.
+checks on debian-testing system with nix-build:
+  <<: *common-template
+  image: debian:testing
+  stage: early
+  before_script:
+    - ci/ci/00-prepare-docker.sh
+  script:
+    - *checks-script
+  <<: *checks-junit-report
+
 # As of 2026, C++20 modules with Intel compilers are only possible with
 # clang-scan-deps manually pulled from clang-tools.
 checks with icc:
@@ -522,7 +535,7 @@ checks on osx system with apple clang:
   <<: *common-template
   stage: early
   variables:
-    CADO_NFS_NIX_FILE: shell-nocc.nix
+    CADO_NFS_NIX_FILE: shell.nix
   tags:
     - osx
   before_script:

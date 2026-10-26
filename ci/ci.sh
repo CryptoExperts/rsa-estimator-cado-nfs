@@ -88,6 +88,12 @@ case "$JOB_NAME" in
     *"ninja build"*)
         export ninja_build=1
         ;;
+    *"nix-build"*)
+        debian_packages="$debian_packages nix-setup-systemd"
+        nix_install=1
+        export nix_build=1
+        export build_system=nix-build
+        ;;
 esac
 
 case "$JOB_NAME" in
