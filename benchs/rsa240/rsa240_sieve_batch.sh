@@ -119,7 +119,7 @@ tfile=$(mktemp)
 /usr/bin/env time --output "$tfile" --format %M $CADO_BUILD/sieve/las    \
   -poly rsa240.poly     \
   -fb1  $DATA/rsa240.fb1.gz    \
-  -fbc  $wdir/rsa240.fbc       \
+  -fbc  $DATA/rsa240.fbc       \
   -lim0 0 -lim1 2100000000 -lpb0 36 -lpb1 37 -sqside 1 -A 32 \
   -mfb0 250 -mfb1 74 -lambda0 5.0 -lambda1 2.0               \
   -bkmult 1,1l:1.15,1s:1.5,2s:1.1 -bkthresh1 50000000        \
