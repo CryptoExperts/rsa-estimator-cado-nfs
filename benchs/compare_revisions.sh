@@ -39,6 +39,10 @@ collect_measurements() {
     --output "$results" ${3+--only $3};
 }
 
+export CFLAGS="-O2"
+export CXXFLAGS="-O2"
+export PTHREADS=1
+
 build_instrumented_revision $originrev "$builddir_head" "$repocopy_head"
 build_instrumented_revision $masterrev "$builddir_master" "$repocopy_master"
 
