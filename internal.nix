@@ -15,12 +15,12 @@
   python3,
   bc,
   git,
-  hwloc, fmt, gmp, mpfr, libmpc, ecm,
+  hwloc, fmt, gmp, mpfr, libmpc, ecm, openmpi,
   openssh, rsync, gzip,
 
   CFLAGS ? null,
   CXXFLAGS ? null,
-  MPI ? null,
+  MPI ? false,
   LDFLAGS ? null,
   FLAGS_SIZE ? null,
   BWC_GF2_ARITHMETIC_BACKENDS ? null,
@@ -32,7 +32,8 @@
   #CHECKS_EXPENSIVE
   #TIMEOUT_SCALE
   ...}:
-let runtimeLookedUpBins = [openssh rsync gzip coreutils hostname]; in
+let runtimeLookedUpBins = [openssh rsync gzip coreutils hostname]
+++ lib.optionals MPI [ openmpi ]; in
 stdenvNoCC.mkDerivation {
   pname = "cado-nfs";
   version = "3.0.0";
@@ -46,7 +47,8 @@ stdenvNoCC.mkDerivation {
     bc
     hostname
     makeWrapper
-  ] ++ lib.optionals useNixCC [ cc ];
+  ] ++ lib.optionals useNixCC [ cc ]
+    ++ lib.optionals (MPI || false) [ openmpi ];
 
   CFLAGS = CFLAGS;
   CXXFLAGS = CXXFLAGS;
@@ -89,5 +91,5 @@ stdenvNoCC.mkDerivation {
     hwloc fmt gmp mpfr libmpc ecm perl
     (python3.withPackages (ps: [ ps.flask ps.requests ]))
   ] ++ runtimeLookedUpBins
-    ++ lib.optionals (cc.isClang or false) [ llvmPackages.openmp ];
+    ++ lib.optionals (cc.isClang || false) [ llvmPackages.openmp ];
 }

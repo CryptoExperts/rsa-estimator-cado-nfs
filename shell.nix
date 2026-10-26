@@ -3,7 +3,7 @@
 
   CFLAGS ? null,
   CXXFLAGS ? null,
-  MPI ? null,
+  MPI ? false,
   LDFLAGS ? null,
   FLAGS_SIZE ? null,
   BWC_GF2_ARITHMETIC_BACKENDS ? null,
