@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+source ./benchs/bench_utils.sh
+
 # Compare current HEAD with master
 repocopy_head="$(mktemp -p /tmp -d cado-copy.XXXXXXXXX)"
 repocopy_master="$(mktemp -p /tmp -d cado-copy.XXXXXXXXX)"
@@ -15,33 +17,12 @@ benchcode_rev=$(git log --pretty=oneline benchs \
 
 results="$(mktemp -p /tmp cado-measure.XXXXXXXXX)"
 
-git worktree add -d "$repocopy_head"
-git worktree add -d "$repocopy_master"
-
-# Build revision $1, with instrumentation, at $2. Uses source directory at $3.
-build_instrumented_revision() {
-    git -C "$3" checkout $1 --quiet --force
-    cp "$repo/benchs" -r "$3"
-    if ! (grep "add_subdirectory[[:blank:]]*(benchs" "$3/CMakeLists.txt"); then
-        echo "Revision " $1 " does not support benchmarks, patching in..."
-        echo "add_subdirectory(benchs EXCLUDE_FROM_ALL)">>"$3/CMakeLists.txt"
-    fi
-
-    cmake -S "$3" -B "$2"
-    cmake --build "$2" -j 48
-    cmake --build "$2" --target benchmarks -- -k
-}
-
 # Collect measurements from rev $1 in results, builddir $2 and with selector $3
 collect_measurements() {
 "$repo/benchs/run_benchs.py" --coderev $1 \
     --benchrev $benchcode_rev $(find "$2"/benchs -name benchlist.csv) \
     --output "$results" ${3+--only $3};
 }
-
-export CFLAGS="-O2"
-export CXXFLAGS="-O2"
-export PTHREADS=1
 
 build_instrumented_revision $originrev "$builddir_head" "$repocopy_head"
 build_instrumented_revision $masterrev "$builddir_master" "$repocopy_master"
@@ -64,8 +45,9 @@ echo "Benchmarks done. Result:"
 
 "$repo"/benchs/analyze_results.py $originrev $masterrev "$results" --summarize
 ret=$?
-git worktree remove --force "$repocopy_head"
-git worktree remove --force "$repocopy_master"
+
+destroy_instrumented_revision "$builddir_head" "$repocopy_head"
+destroy_instrumented_revision "$builddir_master" "$repocopy_master"
 
 if [ $ret -gt 0 ]; then
 echo "Regressions are likely!"
