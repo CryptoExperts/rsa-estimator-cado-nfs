@@ -15,7 +15,7 @@ masterrev=$(git rev-parse master)
 benchcode_rev=$(git log --pretty=oneline benchs \
             | head -n 1 | cut --delimiter=' ' --fields=1)
 
-results="$(mktemp -p /tmp cado-measure.XXXXXXXXX)"
+results=${results:="$(mktemp -p /tmp cado-measure.XXXXXXXXX)"}
 
 # Collect measurements from rev $1 in results, builddir $2 and with selector $3
 collect_measurements() {
