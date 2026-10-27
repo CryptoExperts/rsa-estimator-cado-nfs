@@ -122,8 +122,8 @@ if __name__ == "__main__":
                     except subprocess.SubprocessError as e:
                         print("Error running", row["Name"], "skipping", file=sys.stderr)
                         print(e, file=sys.stderr)
-                        print(e.stdout, file=sys.stderr)
-                        print(e.stderr, file=sys.stderr)
+                        print(e.stdout.decode(), file=sys.stderr)
+                        print(e.stderr.decode(), file=sys.stderr)
                         if(args.strict):
                             exit(1)
                     except BaseException as e:
