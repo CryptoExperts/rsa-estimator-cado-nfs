@@ -6,4 +6,4 @@ target_link_libraries(double_poly_roots PUBLIC bench_harness utils)
 add_subdirectory(arith)
 add_subdirectory(arithxx)
 
-configure_file(benchlist.csv benchlist.csv ESCAPE_QUOTES @ONLY)
+add_benchfile(benchlist.csv)
