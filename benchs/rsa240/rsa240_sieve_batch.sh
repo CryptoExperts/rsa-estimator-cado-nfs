@@ -16,9 +16,8 @@ source intro.sh
 
 # A qrange of 100000 should (easily) fit in 2 hours.
 # Set default q0 and q1 outside the real range, for safety.
-# FIXME: For regular benchmark work, increase the q range.
 q0=2000000000
-q1=2000010000
+q1=2000100000
 
 while [ $# -ne 0 ] ; do
     if [ $# -gt 1 ] && [[ $2 =~ ^[0-9]+$ ]] && [[ $1 =~ ^-(q[01])$ ]] ; then
