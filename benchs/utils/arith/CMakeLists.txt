@@ -9,4 +9,4 @@ add_bench_executable(arith
 
 target_link_libraries(arith PUBLIC bench_harness utils)
 
-configure_file(benchlist.csv benchlist.csv ESCAPE_QUOTES @ONLY)
+add_benchfile(benchlist.csv)

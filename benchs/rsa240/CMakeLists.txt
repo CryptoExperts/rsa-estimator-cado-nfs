@@ -1,5 +1,6 @@
-configure_file(benchlist.csv benchlist.csv ESCAPE_QUOTES @ONLY)
-configure_file(rsa240_2sided_sieve.sh rsa240_2sided_sieve.sh ESCAPE_QUOTES @ONLY)
-configure_file(rsa240_sieve_batch.sh rsa240_sieve_batch.sh ESCAPE_QUOTES @ONLY)
-configure_file(rsa240.poly rsa240.poly ESCAPE_QUOTES @ONLY)
-configure_file(intro.sh intro.sh ESCAPE_QUOTES @ONLY)
+add_benchfile(benchlist.csv)
+
+add_benchscript(rsa240_2sided_sieve.sh)
+add_benchscript(rsa240_sieve_batch.sh)
+add_benchscript(rsa240.poly)
+add_benchscript(intro.sh)
