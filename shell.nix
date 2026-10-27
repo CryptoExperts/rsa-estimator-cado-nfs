@@ -1,5 +1,6 @@
 { pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/7993f34ee47e28a3d607a525aadc6c94b73be728.tar.gz") {},
   doCheck ? false,
+  doBench ? false,
 
   CFLAGS ? null,
   CXXFLAGS ? null,
@@ -25,4 +26,5 @@ pkgs.callPackage ./internal.nix {
   BWC_EXTRA_BACKENDS = BWC_EXTRA_BACKENDS;
 
   doCheck = doCheck;
+  doBench = doBench;
 }
