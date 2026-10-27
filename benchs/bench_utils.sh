@@ -17,6 +17,29 @@ build_instrumented_revision() {
         echo "add_subdirectory(benchs EXCLUDE_FROM_ALL)">>"$3/CMakeLists.txt"
     fi
 
+
+    if type -p nix > /dev/null 2>&1 && [ -f shell.nix ] ; then
+        echo "Trying to make a reproducible build..."
+        # This is useless for regular builds, but nix builds do need them
+        arch="$(gcc -march=native -Q --help=target | grep "march" | head -n 1 \
+                | cut --delimiter='=' --fields=2 | tr -d '[:space:]')"
+        echo "Detected architecture" $arch
+        CFLAGS="$CFLAGS -march=$arch -mtune=$arch"
+        CXXFLAGS="$CXXFLAGS -march=$arch -mtune=$arch"
+
+        nix-build shell.nix --argstr CFLAGS "$CFLAGS" \
+                            --argstr CXXFLAGS "$CXXFLAGS" \
+                            ${MPI:+ --arg MPI true} \
+                            --arg doBench true
+        if [ $? -eq 0 ] ; then
+            echo "Reproducible build succeeded!"
+            rm -rf "$2"
+            ln -s $(realpath result/lib/cado-nfs-*) "$2"
+            echo "$2" "is now a symlink to inside a nix-build."
+            return 0
+        fi
+    fi
+
     cmake -S "$3" -B "$2"
     cmake --build "$2"
     cmake --build "$2" --target benchmarks -- -k

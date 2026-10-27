@@ -787,6 +787,7 @@ sub detect_mpi {
         if (defined($mpi_ver)) {
             print STDERR "Using $mpi_ver, MPI_BINDIR=$mpi\n";
         } else {
+            $mpi_ver="UNKNOWN";
             print STDERR "Using UNKNOWN mpi, MPI_BINDIR=$mpi\n";
             if (defined($needs_mpd=$ENV{NEEDS_MPD})) {
                 warn "Assuming needs_mpd=$needs_mpd as per env variable.\n";
