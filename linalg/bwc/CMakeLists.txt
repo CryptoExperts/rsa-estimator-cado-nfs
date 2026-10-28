@@ -590,7 +590,11 @@ foreach(v ${internal_arithmetic_backends_gfp} b64)
         add_library(lingen_${v}_core OBJECT EXCLUDE_FROM_ALL ${lingen_${v}_core_sources})
         add_executable(lingen_${v} EXCLUDE_FROM_ALL ${lingen_${v}_main_sources})
     endif()
-    install(TARGETS lingen_${v}_support DESTINATION ${LIBSUFFIX}/linalg/bwc)
+
+    # There's no point installing static libraries.
+    if(ENABLE_SHARED)
+        install(TARGETS lingen_${v}_support DESTINATION ${LIBSUFFIX}/linalg/bwc)
+    endif()
 
     target_link_libraries(lingen_${v}_support PUBLIC lingen_common_support)
     target_link_libraries(lingen_${v}_core PUBLIC lingen_${v}_support)
