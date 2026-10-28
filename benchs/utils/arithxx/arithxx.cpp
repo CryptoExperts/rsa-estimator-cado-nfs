@@ -1,3 +1,4 @@
+#include "cado.h"       // IWYU pragma: keep
 #include "arithxx.hpp"
 #include <random>
 

@@ -1,3 +1,4 @@
+#include "cado.h"       // IWYU pragma: keep
 #include "benchmark.hpp"
 
 namespace cado::bench {

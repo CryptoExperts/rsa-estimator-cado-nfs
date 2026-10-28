@@ -1,3 +1,4 @@
+#include "cado.h"       // IWYU pragma: keep
 #include "arith.hpp"
 #include "arith/modredc_15ul.h"
 #include "arith/modredc_2ul2.h"
