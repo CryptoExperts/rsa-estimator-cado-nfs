@@ -28,7 +28,11 @@ ensure_primeproduct() {
 }
 
 cleanup() {
-    rm -f "$DATA/rsa240.fb1.gz"
-    rm -f "$CACHEDIR/rsa240.fbc"
-    rm -f "$DATA/rsa240.batch0"
+    if [ "$CACHEDIR" ]; then
+        rm -rf "$CACHEDIR" 2>&1 > /dev/null
+    fi
+
+    if [ "$DATA" ]; then
+        rm -rf "$DATA" 2>&1 > /dev/null
+    fi
 }

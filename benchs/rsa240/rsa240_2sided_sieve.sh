@@ -19,7 +19,7 @@ while [ $# -ne 0 ] ; do
 done
 
 
-DATA=${DATA:="$(mktemp -d)"}
+DATA="$(mktemp -d)"
 CACHEDIR="$DATA"
 
 ensure_factor_bases
