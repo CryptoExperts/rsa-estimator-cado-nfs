@@ -25,6 +25,8 @@ function(add_benchscript)
     install(PROGRAMS ${ARGV0} DESTINATION ${LIBSUFFIX}/${relpath})
 endfunction()
 
+add_benchscript(guards.sh)
+
 include_directories(.)
 
 add_subdirectory(polyselect)

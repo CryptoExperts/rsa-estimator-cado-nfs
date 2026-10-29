@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 
 source ./benchs/bench_utils.sh
+source ./benchs/guards.sh
+
+guard_hostfile
 
 # Compare current HEAD with master
 repocopy_head="$(mktemp -p /tmp -d cado-copy.XXXXXXXXX)"

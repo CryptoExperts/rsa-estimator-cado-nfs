@@ -6,6 +6,9 @@ if ! [ "$1" ] ; then
 fi
 
 source ./benchs/bench_utils.sh
+source ./benchs/guards.sh
+
+guard_hostfile
 
 repocopy="$(mktemp -p /tmp -d cado-copy.XXXXXXXXX)"
 builddir="$(mktemp -p /tmp -d cado-build.XXXXXXXXX)"
