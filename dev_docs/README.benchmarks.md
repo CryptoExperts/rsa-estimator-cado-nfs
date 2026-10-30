@@ -1,7 +1,7 @@
 # Integrated benchmarking module
 
 There are two main entry points for benchmarking cado,
-`benchs/bench_revision.sh` and `benchs/compare_revisions.sh`.
+`benches/bench_revision.sh` and `benches/compare_revisions.sh`.
 Usage of these scripts requires that the cado source is a git worktree.
 (I.e., if you got your source from a tarball, you're out of luck.)
 
@@ -14,26 +14,26 @@ the benchmarks' output.
 ### `bench_revision.sh`
 The synopsis is as follows, from the top of the source directory:
 ```bash
-$ ./benchs/bench_revision.sh rev_hash
+$ ./benches/bench_revision.sh rev_hash
 ```
 where `rev_hash` is the hash of the revision to be benched. A typical invocation
 could be
 ```bash
-$ ./benchs/bench_revision.sh $(git rev-parse master)
+$ ./benches/bench_revision.sh $(git rev-parse master)
 ```
 
 This script:
 1. Create another working copy of the repository, checked out at `rev_hash`.
-2. Copies the `benchs` subdirectory of the _original_ worktree to the copy.
+2. Copies the `benches` subdirectory of the _original_ worktree to the copy.
 3. Execute a build, then a build of utilities specific to benchmarking. Some
 targets in that second build may fail because of incompatibilities between
 the benchmarking code and the target revision.
-4. Run benchmarks specified in various `benchlist.csv` files under `benchs`.
+4. Run benchmarks specified in various `benchlist.csv` files under `benches`.
 5. Accumulate valid results in `bench_results` at the top of the original source tree.
 
 This script understands the following environment variables:
 - `EXCEPT_THESE_BENCH_PATHS`. Paths listed in `EXCEPT_THESE_BENCH_PATHS`
-are understood as paths inside `benchs` whose `benchlist.csv` should not be run.
+are understood as paths inside `benches` whose `benchlist.csv` should not be run.
 - `ONLY_THESE_BENCHS`. This environment variable selects which specific
 benchmarks should be run at all. The selected benchmarks must not have been
 excluded by `EXCEPT_THESE_BENCH_PATHS` and are selected by _benchmark name_.
@@ -42,7 +42,7 @@ excluded by `EXCEPT_THESE_BENCH_PATHS` and are selected by _benchmark name_.
 ### `compare_revisions.sh`
 This script is similar to `bench_revision.sh`. Here's its synopsis
 ```bash
-$ ./benchs/compare_revisions.sh
+$ ./benches/compare_revisions.sh
 ```
 
 It does much the same steps as `bench_revision.sh`, except that it benchmarks
@@ -66,7 +66,7 @@ either `TIME_s` or `MEMORY_kB`. The string `[name]` is the name of the benchmark
 Of course, a benchmark can report multiple types of measurement.
 
 The scripts described above give the benchmarking code's revision as the
-earliest ancestor of `HEAD` that has an up-to-date `benchs` subdirectory.
+earliest ancestor of `HEAD` that has an up-to-date `benches` subdirectory.
 
 By convention, `TIME_s` values represent walltimes and `MEMORY_kB` peak
 RSS values. Interpretation of data (conversion to core-seconds, time per
@@ -110,8 +110,8 @@ please keep in mind a few things:
 - If applicable, you should use the benchmarking harness defined in
 `benchmark.{hpp,cpp}` and `harness.cpp`. This ensures consistency in measuring
 methods, command-line interface and so on.
-- Avoid relying on things outside `benchs`. To parse arguments, there's
-`bench_params`. Since the `benchs` subdirectory may be transplanted on an older
+- Avoid relying on things outside `benches`. To parse arguments, there's
+`bench_params`. Since the `benches` subdirectory may be transplanted on an older
 revision of cado, any unnecessary dependency will cause your benchmark to fail
 when it could've otherwise been meaningful.
 - For consistency, when timing parts of a script, use the system's `time`

@@ -11,10 +11,10 @@ build_instrumented_revision() {
     git worktree add -d "$3"
 
     git -C "$3" checkout $1 --quiet --force
-    cp "$repo/benchs" -r "$3"
-    if ! (grep "add_subdirectory[[:blank:]]*(benchs" "$3/CMakeLists.txt"); then
+    cp "$repo/benches" -r "$3"
+    if ! (grep "add_subdirectory[[:blank:]]*(benches" "$3/CMakeLists.txt"); then
         echo "Revision " $1 " does not support benchmarks, patching in..."
-        echo "add_subdirectory(benchs EXCLUDE_FROM_ALL)">>"$3/CMakeLists.txt"
+        echo "add_subdirectory(benches EXCLUDE_FROM_ALL)">>"$3/CMakeLists.txt"
     fi
 
 
@@ -57,7 +57,7 @@ build_find_cmdline() {
     local exceptcmd=""
     if [ "$EXCEPT_THESE_BENCH_PATHS" ] ; then
         for path in "$EXCEPT_THESE_BENCH_PATHS" ; do
-            exceptcmd="$exceptcmd -path $builddir/benchs/$path -prune -o "
+            exceptcmd="$exceptcmd -path $builddir/benches/$path -prune -o "
         done
     fi
     findcmd="$exceptcmd -name benchlist.csv -print"

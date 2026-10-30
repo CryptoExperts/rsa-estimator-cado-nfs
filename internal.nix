@@ -83,7 +83,7 @@ stdenvNoCC.mkDerivation {
 
   postInstall = (if doBench then
   ''
-    cmake --install benchs
+    cmake --install benches
   '' else "") +
   ''
     wrapProgram $out/bin/cado-nfs.py \
