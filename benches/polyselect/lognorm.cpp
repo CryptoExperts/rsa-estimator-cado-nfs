@@ -53,11 +53,11 @@ struct lognorm_tester : public benchmark {
             pl.fail("skewbits != 0 is not yet implemented");
 
         // FIXME Consider moving this upstream in param.hpp at some point
-        const std::array<std::string, 4> legal_benchs =
+        const std::array<std::string, 4> legal_benches =
             {"l2_lognorm",
              "l2_skewness", "l2_combined_skewness2", "l2_skew_lognorm"};
-        if(std::find(legal_benchs.begin(), legal_benchs.end(), bench())
-           == legal_benchs.end()) {
+        if(std::find(legal_benches.begin(), legal_benches.end(), bench())
+           == legal_benches.end()) {
             pl.fail("Unknown benchmark '{}' requested", bench());
         }
 

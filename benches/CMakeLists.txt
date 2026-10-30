@@ -34,7 +34,7 @@ add_subdirectory(rsa240)
 add_benchfile(benchlist.csv)
 
 # We know that ${BINSUFFIX} already holds these scripts, because our install
-# target is excluded from all (and it is expected that cmake --install benchs
+# target is excluded from all (and it is expected that cmake --install benches
 # is called after the default cmake --install)
 install(CODE "
     file(CREATE_LINK ${CMAKE_INSTALL_PREFIX}/${BINSUFFIX}/cado-nfs.py

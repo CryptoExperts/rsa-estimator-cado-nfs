@@ -54,11 +54,11 @@ struct double_poly_roots_tester : public benchmark {
             pl.fail("skewbits != 0 is not yet implemented");
 
         // FIXME Consider moving this upstream in param.hpp at some point
-        const std::array<std::string, 4> legal_benchs =
+        const std::array<std::string, 4> legal_benches =
             {"eval",
              "legacy_eval", "positive_roots", "legacy_positive_roots"};
-        if(std::find(legal_benchs.begin(), legal_benchs.end(), bench())
-           == legal_benchs.end()) {
+        if(std::find(legal_benches.begin(), legal_benches.end(), bench())
+           == legal_benches.end()) {
             pl.fail("Unknown benchmark '{}' requested", bench());
         }
 

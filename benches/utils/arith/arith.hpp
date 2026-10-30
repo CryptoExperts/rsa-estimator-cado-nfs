@@ -30,11 +30,11 @@ struct bench_arith_params {
     : bench(pl),
       iter(pl),
       bits(pl) {
-        const std::array<std::string, 10> legal_benchs =
+        const std::array<std::string, 10> legal_benches =
             {"mul", "sqr", "add+sub", "dadd", "div3", "pow", "2pow", "inv",
              "gcd", "isprime"};
-        if(std::find(legal_benchs.begin(), legal_benchs.end(), bench())
-           == legal_benchs.end()) {
+        if(std::find(legal_benches.begin(), legal_benches.end(), bench())
+           == legal_benches.end()) {
             pl.fail("Unknown benchmark '{}' requested", bench());
         }
     }
