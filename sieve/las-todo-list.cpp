@@ -206,11 +206,12 @@ void todo_list_base::print_todo_list(cxx_param_list const & pl, int nthreads) co
         nthreads = 1;
     }
 
-    if (nq_max < SIZE_MAX) {
+    if (nq_max < SIZE_MAX || todo_list_fd) {
         /* Apart from the issue above, it is in general difficult to split
          * the work in nthreads > 1 chunks in a way that preserves the results
          * (and their distribution). We restrict multi-threading to the
-         * case where we want to exhaustively enumerate [q0, q1)
+         * case where we want to exhaustively enumerate [q0, q1).
+         * See issue #30134.
          */
         nthreads = 1;
     }
