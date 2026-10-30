@@ -4,6 +4,7 @@ source ./benchs/bench_utils.sh
 source ./benchs/guards.sh
 
 guard_hostfile
+build_find_cmdline
 
 # Compare current HEAD with master
 repocopy_head="$(mktemp -p /tmp -d cado-copy.XXXXXXXXX)"
@@ -24,7 +25,7 @@ results=${results:="$(mktemp -p /tmp cado-measure.XXXXXXXXX)"}
 collect_measurements() {
 local onlylist="$ONLY_THESE_BENCHS $3"
 "$repo/benchs/run_benchs.py" --coderev $1 \
-    --benchrev $benchcode_rev $(find "$2"/benchs -name benchlist.csv) \
+    --benchrev $benchcode_rev $(find "$2"/benchs $findcmd) \
     --output "$results" ${onlylist+--only $onlylist};
 }
 

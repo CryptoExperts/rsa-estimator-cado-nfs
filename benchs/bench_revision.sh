@@ -9,6 +9,7 @@ source ./benchs/bench_utils.sh
 source ./benchs/guards.sh
 
 guard_hostfile
+build_find_cmdline
 
 repocopy="$(mktemp -p /tmp -d cado-copy.XXXXXXXXX)"
 builddir="$(mktemp -p /tmp -d cado-build.XXXXXXXXX)"
@@ -19,17 +20,10 @@ benchcode_rev=$(git log --pretty=oneline benchs \
 
 : ${resultfile:="$repo/bench_results"}
 
-exceptcmd=""
-
-if [ "$except" ] ; then
-    for path in "$except" ; do
-        exceptcmd="$exceptcmd -path $builddir/benchs/$path -prune -o "
-    done
-fi
 
 build_instrumented_revision "$1" "$builddir" "$repocopy"
 
-benchfiles="$(find "$builddir/benchs" $exceptcmd -name benchlist.csv -print)"
+benchfiles="$(find "$builddir/benchs" $findcmd)"
 echo $benchfiles
 "$repocopy/benchs/run_benchs.py" --coderev $1 --benchrev "$benchcode_rev" \
     --output "$resultfile" $benchfiles \

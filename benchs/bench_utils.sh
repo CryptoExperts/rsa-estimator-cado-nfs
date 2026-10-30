@@ -50,3 +50,15 @@ destroy_instrumented_revision() {
     rm -rf "$1"
     git worktree remove --force "$2"
 }
+
+# Build the trailing part of a find commandline in findcmd, understands
+# `EXCEPT_THESE_BENCH_PATHS` to prune subpaths.
+build_find_cmdline() {
+    local exceptcmd=""
+    if [ "$EXCEPT_THESE_BENCH_PATHS" ] ; then
+        for path in "$EXCEPT_THESE_BENCH_PATHS" ; do
+            exceptcmd="$exceptcmd -path $builddir/benchs/$path -prune -o "
+        done
+    fi
+    findcmd="$exceptcmd -name benchlist.csv -print"
+}
