@@ -22,9 +22,10 @@ results=${results:="$(mktemp -p /tmp cado-measure.XXXXXXXXX)"}
 
 # Collect measurements from rev $1 in results, builddir $2 and with selector $3
 collect_measurements() {
+local onlylist="$ONLY_THESE_BENCHS $3"
 "$repo/benchs/run_benchs.py" --coderev $1 \
     --benchrev $benchcode_rev $(find "$2"/benchs -name benchlist.csv) \
-    --output "$results" ${3+--only $3};
+    --output "$results" ${onlylist+--only $onlylist};
 }
 
 build_instrumented_revision $originrev "$builddir_head" "$repocopy_head"

@@ -32,6 +32,8 @@ build_instrumented_revision "$1" "$builddir" "$repocopy"
 benchfiles="$(find "$builddir/benchs" $exceptcmd -name benchlist.csv -print)"
 echo $benchfiles
 "$repocopy/benchs/run_benchs.py" --coderev $1 --benchrev "$benchcode_rev" \
-    --output "$resultfile" $benchfiles 2>&1 # Get progress reports on stdout
+    --output "$resultfile" $benchfiles \
+    ${ONLY_THESE_BENCHS:+--only $ONLY_THESE_BENCHS} 2>&1
+    # Get progress reports on stdout
 
 destroy_instrumented_revision "$builddir" "$repocopy"
