@@ -18,7 +18,6 @@ while [ $# -ne 0 ] ; do
     fi
 done
 
-
 DATA="$(mktemp -d)"
 CACHEDIR="$DATA"
 

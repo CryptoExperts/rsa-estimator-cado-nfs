@@ -16,7 +16,7 @@ repo="$(pwd)"
 originrev=$(git rev-parse HEAD)
 masterrev=$(git rev-parse master)
 
-benchcode_rev=$(git log --pretty=oneline benches \
+benchcode_rev=$(git log --pretty=oneline -- benches \
             | head -n 1 | cut --delimiter=' ' --fields=1)
 
 results=${results:="$(mktemp -p /tmp cado-measure.XXXXXXXXX)"}
