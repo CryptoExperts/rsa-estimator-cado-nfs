@@ -11,7 +11,7 @@ repocopy="$(mktemp -p /tmp -d cado-copy.XXXXXXXXX)"
 builddir="$(mktemp -p /tmp -d cado-build.XXXXXXXXX)"
 repo=$(pwd)
 
-benchcode_rev=$(git log --pretty=oneline benches \
+benchcode_rev=$(git log --pretty=oneline -- benches \
             | head -n 1 | cut --delimiter=' ' --fields=1)
 
 : ${resultfile:="$repo/bench_results"}
