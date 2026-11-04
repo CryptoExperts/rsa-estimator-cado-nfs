@@ -49,13 +49,13 @@ build_instrumented_revision() {
 
                 echo "Copying the build to $rhost..."
                 rdir=$($SSH $rhost "mktemp -d")
-                scp -s $SSH -r result "$rhost":"$rdir"
+                scp -S $SSH -r result "$rhost":"$rdir"
                 $SSH $rhost bash -c "ln -s $rdir'/lib/cado-nfs-*'" "$2"
 
                 # This ensures that runtime dependencies are downloaded in
                 # the store.
                 echo "Ensuring that runtime dependencies are available on $rhost..."
-                scp -s $SSH -r "$3/*.nix" "$rhost":"$rdir"
+                scp -S $SSH -r "$3/*.nix" "$rhost":"$rdir"
                 $SSH $rhost "nix-shell $rdir/shell.nix"
             done
 
@@ -74,7 +74,7 @@ build_instrumented_revision() {
         fi
 
         echo "Copying the build to $rhost..."
-        scp -s $SSH -r "$2" "$rhost":"$2" 1>/dev/null
+        scp -S $SSH -r "$2" "$rhost":"$2" 1>/dev/null
     done
 }
 
