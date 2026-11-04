@@ -18,6 +18,7 @@ guard_hostfile() {
         echo "Note that in this case the result tagging system cannot ensure" \
              "full traceability"
     fi
+    export HOSTFILE
 }
 
 
