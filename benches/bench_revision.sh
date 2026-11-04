@@ -12,7 +12,11 @@ guard_hostfile
 build_find_cmdline
 
 repocopy="$(mktemp -p /tmp -d cado-copy.XXXXXXXXX)"
-builddir="$(mktemp -p /tmp -d cado-build.XXXXXXXXX)"
+
+# The build directory will be the same among all hosts. To be sure that
+# there are no problems, we should ensure that the created directory does not
+# exist _anywhere_. In practice this is probably fine.
+builddir="$(mktemp -u -p /tmp -d cado-build.XXXXXXXXX)"
 repo=$(pwd)
 
 benchcode_rev=$(git log --pretty=oneline -- benches \

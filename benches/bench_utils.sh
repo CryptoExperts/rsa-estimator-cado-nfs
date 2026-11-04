@@ -2,6 +2,9 @@ export CFLAGS="-O2 -DNDEBUG"
 export CXXFLAGS="-O2 -DNDEBUG"
 export PTHREADS=1
 
+: ${SSH:=ssh}
+export SSH
+
 repo=$(pwd)
 
 # Consider setting CMAKE_BUILD_PARALLEL_LEVEL to an appropriate value
@@ -20,8 +23,7 @@ build_instrumented_revision() {
         echo "add_subdirectory(benches EXCLUDE_FROM_ALL)">>"$3/CMakeLists.txt"
     fi
 
-
-    if type -p nix > /dev/null 2>&1 && [ -f shell.nix ] ; then
+    if type -p nix > /dev/null 2>&1 && [ -f "$3/shell.nix" ] ; then
         echo "Trying to make a reproducible build..."
         # This is useless for regular builds, but nix builds do need them
         arch="$(gcc -march=native -Q --help=target | grep "march" | head -n 1 \
@@ -30,7 +32,7 @@ build_instrumented_revision() {
         CFLAGS="$CFLAGS -march=$arch -mtune=$arch"
         CXXFLAGS="$CXXFLAGS -march=$arch -mtune=$arch"
 
-        nix-build shell.nix --argstr CFLAGS "$CFLAGS" \
+        nix-build "$3/shell.nix" --argstr CFLAGS "$CFLAGS" \
                             --argstr CXXFLAGS "$CXXFLAGS" \
                             ${MPI:+ --arg MPI true} \
                             --arg doBench true
@@ -39,6 +41,24 @@ build_instrumented_revision() {
             rm -rf "$2"
             ln -s $(realpath result/lib/cado-nfs-*) "$2"
             echo "$2" "is now a symlink to inside a nix-build."
+
+            for rhost in $(uniq $HOSTFILE); do
+                if [ $rhost == $(hostname) ]; then
+                    continue
+                fi
+
+                echo "Copying the build to $rhost..."
+                rdir=$($SSH $rhost "mktemp -d")
+                scp -s $SSH -r result "$rhost":"$rdir"
+                $SSH $rhost bash -c "ln -s $rdir'/lib/cado-nfs-*'" "$2"
+
+                # This ensures that runtime dependencies are downloaded in
+                # the store.
+                echo "Ensuring that runtime dependencies are available on $rhost..."
+                scp -s $SSH -r "$3/*.nix" "$rhost":"$rdir"
+                $SSH $rhost "nix-shell $rdir/shell.nix"
+            done
+
             return 0
         fi
     fi
@@ -46,6 +66,16 @@ build_instrumented_revision() {
     cmake -S "$3" -B "$2"
     cmake --build "$2"
     cmake --build "$2" --target benchmarks -- -k
+
+    # Propagate the build to all hosts, at the same location.
+    for rhost in $(uniq $HOSTFILE); do
+        if [ $rhost == $(hostname) ]; then
+            continue
+        fi
+
+        echo "Copying the build to $rhost..."
+        scp -s $SSH -r "$2" "$rhost":"$2" 1>/dev/null
+    done
 }
 
 # Cleanup build directory at $1 and git worktree at $2
