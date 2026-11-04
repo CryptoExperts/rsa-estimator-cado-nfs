@@ -1,13 +1,16 @@
 export CFLAGS="-O2 -DNDEBUG"
 export CXXFLAGS="-O2 -DNDEBUG"
 export PTHREADS=1
-export MPI=1
 
 repo=$(pwd)
 
 # Consider setting CMAKE_BUILD_PARALLEL_LEVEL to an appropriate value
 # Build revision $1, with instrumentation, at $2. Uses source directory at $3.
 build_instrumented_revision() {
+    local MPI=1 # Force a build with MPI support, for reproductibility.
+    # This is a local variable because we want the calling script to be able
+    # to set MPI to the MPI binaries' directory if need be.
+
     git worktree add -d "$3"
 
     git -C "$3" checkout $1 --quiet --force

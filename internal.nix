@@ -93,7 +93,8 @@ stdenvNoCC.mkDerivation {
         --set PATH ${lib.makeBinPath runtimeLookedUpBins}
 
     wrapProgram $out/lib/cado-nfs-3.0.0/linalg/bwc/bwc.pl \
-        --set NEEDS_MPD 0
+        --set NEEDS_MPD 0 \
+        --set PATH ${lib.makeBinPath runtimeLookedUpBins}
 
     patchShebangs --host $out/lib
   ''; # We need to patchShebangs in lib too, because we install scripts there.
