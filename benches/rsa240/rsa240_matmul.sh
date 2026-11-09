@@ -59,7 +59,7 @@ cargs=(
 tfile=$(mktemp)
 /usr/bin/env time --output "$tfile" --format "%e %M" \
 ${mpi[@]} ../../linalg/bwc/krylov "${cargs[@]}" start=0 interval=128 end=128 \
-1>$DATA/krylov_log 2>$DATA/krylov_err
+1>$DATA/krylov_log
 
 t=$(cut --delimiter=' ' --fields=1 < "$tfile")
 m=$(cut --delimiter=' ' --fields=2 < "$tfile")

@@ -33,7 +33,7 @@ echo "Running sieving bench..." 1>&2
   -random-sample 1024 -t auto -bkmult 1,1l:1.15,1s:1.4,2s:1.1 \
    -bkthresh1 90000000 -adjust-strategy 2 -fbc $CACHEDIR/rsa240.fbc \
    -production \
-   1>$DATA/las_log 2>$DATA/las_err
+   1>$DATA/las_log
 
 
 t=$(cut --delimiter=' ' --fields=1 < "$tfile")
