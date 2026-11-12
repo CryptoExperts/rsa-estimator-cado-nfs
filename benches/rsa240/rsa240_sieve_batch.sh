@@ -34,7 +34,8 @@ ensure_primeproduct
 
 echo "Setup done"
 
-trap 'kill $(jobs -p)' EXIT # Avoid lingering finishbatches
+# Avoid lingering finishbatches
+trap 'js=$(jobs -p); if [ "$js" ]; then kill $(jobs -p); fi' EXIT
 
 # batch that number of survivors per file, to be sent to finishbatch
 # 16M survivors create a product tree 0.75 times the product tree of the primes
