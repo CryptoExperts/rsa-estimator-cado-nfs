@@ -23,14 +23,14 @@ build_instrumented_revision() {
         echo "add_subdirectory(benches EXCLUDE_FROM_ALL)">>"$3/CMakeLists.txt"
     fi
 
+    arch="$(gcc -march=native -Q --help=target | grep "march" | head -n 1 \
+            | cut --delimiter='=' --fields=2 | tr -d '[:space:]')"
+    echo "Detected architecture" $arch
+    CFLAGS="$CFLAGS -march=$arch -mtune=$arch"
+    CXXFLAGS="$CXXFLAGS -march=$arch -mtune=$arch"
+
     if type -p nix > /dev/null 2>&1 && [ -f "$3/shell.nix" ] ; then
         echo "Trying to make a reproducible build..."
-        # This is useless for regular builds, but nix builds do need them
-        arch="$(gcc -march=native -Q --help=target | grep "march" | head -n 1 \
-                | cut --delimiter='=' --fields=2 | tr -d '[:space:]')"
-        echo "Detected architecture" $arch
-        CFLAGS="$CFLAGS -march=$arch -mtune=$arch"
-        CXXFLAGS="$CXXFLAGS -march=$arch -mtune=$arch"
 
         nix-build "$3/shell.nix" --argstr CFLAGS "$CFLAGS" \
                             --argstr CXXFLAGS "$CXXFLAGS" \
