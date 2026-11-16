@@ -61,6 +61,7 @@ config/excess-precision.cpp
 config/execinfo.cmake
 config/fenv.cmake
 config/fenv.cpp
+config/fma.c
 config/fmt.cmake
 config/fmtbase.h.in
 config/gas-assembly.cmake
