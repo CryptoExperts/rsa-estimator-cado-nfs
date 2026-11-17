@@ -236,7 +236,7 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "^Clang")
     endif()
     message(STATUS "Enabling C++20 support")
 else()
-    message(WARNING "C++ compiler not recognized. Setting -std=c++20 as a wild guess")
+    message(WARNING "C++ compiler (${CMAKE_CXX_COMPILER_ID}) not recognized. Setting -std=c++20 as a wild guess")
     set (CMAKE_CXX_FLAGS   "-std=c++20 ${CMAKE_CXX_FLAGS}")
 endif()
 
