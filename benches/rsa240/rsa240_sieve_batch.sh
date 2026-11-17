@@ -34,9 +34,8 @@ ensure_primeproduct
 
 echo "Setup done"
 
-set +e
-
-trap 'kill $(jobs -p)' EXIT # Avoid lingering finishbatches
+# Avoid lingering finishbatches
+trap 'js=$(jobs -p); if [ "$js" ]; then kill $(jobs -p); fi' EXIT
 
 # batch that number of survivors per file, to be sent to finishbatch
 # 16M survivors create a product tree 0.75 times the product tree of the primes
@@ -75,15 +74,16 @@ loop_finishbatch() {
         fi
 
         # mark the file as taken
-        mv "$workdir/surv/$file" "$workdir/running/$file.$id" 2> /dev/null
-        if [ $? != 0 ]; then
+        if ! mv "$workdir/surv/$file" "$workdir/running/$file.$id" 2> /dev/null;
+        then
             # oops, someone took it before us !
             sleep $((RANDOM / 10000 + 1))
             continue;
         fi
 
         # run finishbatch on it
-        echo -n "[ $id ]: Starting finishbatch on $file.$id at "; date
+        echo -n "[ $id ]: Starting finishbatch on $file.$id at " 1>&2;
+        date 1>&2
 
         $CADO_BUILD/sieve/ecm/finishbatch -poly              \
            rsa240.poly -lim0 0 -lim1 2100000000   \
@@ -91,10 +91,10 @@ loop_finishbatch() {
           -batchlpb0 31 -batchmfb0 72 -batchlpb1 30 -batchmfb1 74 -doecm\
           -ncurves 80 -t 8 -in "$workdir/running/$file.$id" \
           -mfb0 250 -mfb1 74 \
-          -production \
           > "$resdir/$file"
 
-        echo -n "[ $id ]: End finishbatch on $file.$id at "; date
+        echo -n "[ $id ]: End finishbatch on $file.$id at " 1>&2;
+        date 1>&2
 
         # clean-up
 
@@ -111,7 +111,7 @@ done
 
 bdate=$(date +%s.%N);
 
-echo -n "Starting las at "; date
+echo -n "Starting las at " 1>&2; date 1>&2
 
 tfile=$(mktemp)
 
@@ -127,10 +127,9 @@ tfile=$(mktemp)
   -q0 $q0 -q1 $q1                                            \
   -batch-print-survivors "$workdir/surv/surv.${q0}-${q1}" \
   -production \
-     >  "$result_dir/log/las.${q0}-${q1}.out" \
-    2> "$result_dir/log/las.${q0}-${q1}.err"
+     >  "$result_dir/log/las.${q0}-${q1}.out"
 
-echo -n "End las at " ; date
+echo -n "End las at " 1>&2; date 1>&2
 
 touch "$workdir/las_done" ; wait
 

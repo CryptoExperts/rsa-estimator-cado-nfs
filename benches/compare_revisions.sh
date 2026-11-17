@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 
 source ./benches/bench_utils.sh
+source ./benches/guards.sh
+
+guard_hostfile
+build_find_cmdline
 
 # Compare current HEAD with master
 repocopy_head="$(mktemp -p /tmp -d cado-copy.XXXXXXXXX)"
@@ -19,9 +23,10 @@ results=${results:="$(mktemp -p /tmp cado-measure.XXXXXXXXX)"}
 
 # Collect measurements from rev $1 in results, builddir $2 and with selector $3
 collect_measurements() {
+local onlylist="$ONLY_THESE_BENCHS $3"
 "$repo/benches/run_benches.py" --coderev $1 \
-    --benchrev $benchcode_rev $(find "$2"/benches -name benchlist.csv) \
-    --output "$results" ${3+--only $3};
+    --benchrev $benchcode_rev $(find "$2"/benches $findcmd) \
+    --output "$results" ${onlylist+--only $onlylist};
 }
 
 build_instrumented_revision $originrev "$builddir_head" "$repocopy_head"

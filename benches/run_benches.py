@@ -24,7 +24,7 @@ class datapoint:
 def do_embedded_test(row):
     env_str = "" if ("Environment" not in row) else "env " + row["Environment"]
     t = subprocess.run(env_str + row["Command line"],\
-        shell=True, capture_output=True, check=True)
+        shell=True, stdout=subprocess.PIPE, stderr=sys.stderr, check=True)
     lines = t.stdout.decode().splitlines()
     results = []
     for l in lines:
@@ -106,7 +106,7 @@ if __name__ == "__main__":
                     if (runlist is not None) and row["Name"] not in runlist:
                         continue
                     print("Running benchmark", row["Name"], "...", \
-                            file=sys.stderr, end='', flush=True)
+                            file=sys.stderr)
 
                     try:
                         res = run_test(row)
@@ -114,7 +114,7 @@ if __name__ == "__main__":
                             v, vt = datum
                             report_datapoint( \
                                 datapoint(row["Name"], v, vt, exec_env), ofile)
-                        print("OK", file=sys.stderr)
+                        print(row["Name"], "OK", file=sys.stderr)
                     except TypeError as e:
                         print("Unhandled bench", row["Name"], "skipping", file=sys.stderr)
                         if(args.strict):
@@ -122,8 +122,10 @@ if __name__ == "__main__":
                     except subprocess.SubprocessError as e:
                         print("Error running", row["Name"], "skipping", file=sys.stderr)
                         print(e, file=sys.stderr)
+                        print(row["Name"], "stdout was:", file=sys.stderr)
                         print(e.stdout.decode(), file=sys.stderr)
-                        print(e.stderr.decode(), file=sys.stderr)
+                        if(e.stderr is not None):
+                            print(e.stderr.decode(), file=sys.stderr)
                         if(args.strict):
                             exit(1)
                     except BaseException as e:

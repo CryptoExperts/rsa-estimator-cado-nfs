@@ -32,8 +32,11 @@ the benchmarking code and the target revision.
 5. Accumulate valid results in `bench_results` at the top of the original source tree.
 
 This script understands the following environment variables:
-- `exclude`. Paths listed in `exclude` are understood as paths inside
-`benches` whose `benchlist.csv` should not be run.
+- `EXCEPT_THESE_BENCH_PATHS`. Paths listed in `EXCEPT_THESE_BENCH_PATHS`
+are understood as paths inside `benches` whose `benchlist.csv` should not be run.
+- `ONLY_THESE_BENCHS`. This environment variable selects which specific
+benchmarks should be run at all. The selected benchmarks must not have been
+excluded by `EXCEPT_THESE_BENCH_PATHS` and are selected by _benchmark name_.
 - `CMAKE_BUILD_PARALLEL_LEVEL`. Determines the parallelism level of the build.
 
 ### `compare_revisions.sh`
