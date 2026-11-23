@@ -206,6 +206,16 @@ void todo_list_base::print_todo_list(cxx_param_list const & pl, int nthreads) co
         nthreads = 1;
     }
 
+    if (nq_max < SIZE_MAX || todo_list_fd) {
+        /* Apart from the issue above, it is in general difficult to split
+         * the work in nthreads > 1 chunks in a way that preserves the results
+         * (and their distribution). We restrict multi-threading to the
+         * case where we want to exhaustively enumerate [q0, q1).
+         * See issue #30134.
+         */
+        nthreads = 1;
+    }
+
     std::vector<std::vector<special_q>> lists(nthreads);
 
     auto segment = [&, this](unsigned int i) {
@@ -213,12 +223,7 @@ void todo_list_base::print_todo_list(cxx_param_list const & pl, int nthreads) co
         for(;;) {
             auto doing = todo2->feed_and_pop();
             if (!doing) break;
-            if (nthreads == 1) {
-                verbose_fmt_print(0, 1, "{} {} {}\n",
-                        doing.side, doing.p, doing.r);
-            } else {
-                lists[i].push_back(doing);
-            }
+            lists[i].push_back(doing);
         }
     };
 
@@ -232,6 +237,12 @@ void todo_list_base::print_todo_list(cxx_param_list const & pl, int nthreads) co
     for(int subjob = 0 ; subjob < nthreads ; ++subjob)
         subjobs.emplace_back(segment, subjob);
     for(auto & t : subjobs) t.join();
+
+    /* If we did multi-threading, then each subjob gave a sorted list of the
+     * special qs in their assigned subrange. Since they form a partition of
+     * [q0, q1) we can merge this way.
+     */
+
     for(auto const & v : lists) {
         for(auto const & doing : v) {
             verbose_fmt_print(0, 1, "{} {} {}\n",

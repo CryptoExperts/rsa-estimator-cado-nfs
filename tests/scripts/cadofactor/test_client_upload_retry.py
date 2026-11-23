@@ -8,12 +8,17 @@ import os
 import threading
 import types
 import importlib.machinery
+import importlib.util
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 # the client locates its python modules relative to sys.argv[0]
 sys.argv = sys.argv[1:]
-client = importlib.machinery.SourceFileLoader(
-    "cado_nfs_client", sys.argv[0]).load_module()
+# (the client has no .py suffix, hence the explicit loader; load_module()
+# is gone from recent pythons)
+loader = importlib.machinery.SourceFileLoader("cado_nfs_client", sys.argv[0])
+client = importlib.util.module_from_spec(
+    importlib.util.spec_from_loader("cado_nfs_client", loader))
+loader.exec_module(client)
 
 PAYLOAD = b"c40 results payload\n" * 64
 bodies = []
@@ -40,7 +45,8 @@ result = os.path.join(wdir, "result.txt")
 with open(result, "wb") as f:
     f.write(PAYLOAD)
 
-server = client.Server(0, f"http://127.0.0.1:{httpd.server_port}")
+settings = { "NO_CN_CHECK" : False }
+server = client.Server(0, f"http://127.0.0.1:{httpd.server_port}", settings)
 wu = types.SimpleNamespace(is_stale=lambda: False,
                            get_id=lambda: "fake_wu",
                            get_peer=lambda: server)

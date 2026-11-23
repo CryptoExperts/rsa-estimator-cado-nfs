@@ -1,23 +1,30 @@
-{ pkgs ? import <nixpkgs> {} }:
+{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/7993f34ee47e28a3d607a525aadc6c94b73be728.tar.gz") {},
+  doCheck ? false,
+  doBench ? false,
 
-pkgs.mkShell {
-  nativeBuildInputs = [
-    pkgs.cmake
-    pkgs.perl
-    pkgs.bc
-    (pkgs.python3.withPackages (ps: [ ps.flask ps.requests ]))
-  ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
-    pkgs.hostname
-  ];
+  CFLAGS ? null,
+  CXXFLAGS ? null,
+  MPI ? false,
+  LDFLAGS ? null,
+  FLAGS_SIZE ? null,
+  BWC_GF2_ARITHMETIC_BACKENDS ? null,
+  BWC_GF2_MATMUL_BACKENDS ? null,
+  BWC_GFP_ARITHMETIC_BACKENDS ? null,
+  BWC_GFP_MATMUL_BACKENDS ? null,
+  BWC_EXTRA_BACKENDS ? null
+}:
+pkgs.callPackage ./internal.nix {
+  CFLAGS = CFLAGS;
+  CXXFLAGS = CXXFLAGS;
+  MPI = MPI;
+  LDFLAGS = LDFLAGS;
+  FLAGS_SIZE = FLAGS_SIZE;
+  BWC_GF2_ARITHMETIC_BACKENDS = BWC_GF2_ARITHMETIC_BACKENDS;
+  BWC_GF2_MATMUL_BACKENDS = BWC_GF2_MATMUL_BACKENDS;
+  BWC_GFP_ARITHMETIC_BACKENDS = BWC_GFP_ARITHMETIC_BACKENDS;
+  BWC_GFP_MATMUL_BACKENDS = BWC_GFP_MATMUL_BACKENDS;
+  BWC_EXTRA_BACKENDS = BWC_EXTRA_BACKENDS;
 
-  buildInputs = [
-    pkgs.hwloc
-    pkgs.fmt
-    pkgs.gmp
-    pkgs.mpfr
-    pkgs.libmpc
-    pkgs.ecm
-  ] ++ pkgs.lib.optionals pkgs.stdenv.cc.isClang [
-    pkgs.llvmPackages.openmp
-  ];
+  doCheck = doCheck;
+  doBench = doBench;
 }

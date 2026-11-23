@@ -19,12 +19,11 @@
 # Type "make ?" for more options.
 ########################################################################
 
-: ${CADO_NFS_NIX_FILE:=$PWD/shell.nix}
-
 if type -p nix > /dev/null 2>&1 && ! [ "$IN_NIX_SHELL" ] && [ -f "${CADO_NFS_NIX_FILE}" ] ; then
     # note that we need some env variables. So -i isn't really an option.
-    exec nix develop -f "${CADO_NFS_NIX_FILE}" -c "$0" "$@"
+    exec nix develop -f "${CADO_NFS_NIX_FILE}" --unset-env-var NIX_ENFORCE_NO_NATIVE -c "$0" "$@"
 fi
+
 
 : ${CMAKE_GENERATOR="Unix Makefiles"}
 export CMAKE_GENERATOR

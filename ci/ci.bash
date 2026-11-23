@@ -37,6 +37,12 @@ step_configure() {
     # if [ "$specific_checks" = "bwc.sagemath" ] ; then
     #     export FORCE_BWC_EXTERNAL_CHECKS_OUTPUT_ON_FD3=1
     # fi
+
+    # nix-build builds the sandbox, configures, and builds in one step
+    if [ "$nix_build" ]; then
+        return
+    fi
+
     if [ "$specific_checks" = "including_mpi" ] ; then
         export MPI=1
         # sigh. when we run in containers, running as root isn't much of
@@ -79,7 +85,29 @@ step_configure() {
 build_steps="build1 build2"
 build_step_name_build1="Building"
 
+
 step_build1() {
+    if [ "$nix_build" ] ; then
+        if [ "$checks" ] ; then
+            echo "Doing tests while building."
+        fi
+
+        (cd $source_tree;
+        nix-build shell.nix ${CFLAGS+ --argstr CFLAGS "$CFLAGS"} \
+                  ${CXXFLAGS+ --argstr CXXFLAGS "$CXXFLAGS"}\
+                  ${MPI:+ --arg MPI true}\
+                  ${LDFLAGS+ --argstr LDFLAGS "$LDFLAGS"}\
+                  ${FLAGS_SIZE+ --argstr FLAGS_SIZE "$FLAGS_SIZE"}\
+                  ${BWC_GF2_ARITHMETIC_BACKENDS+ --argstr BWC_GF2_ARITHMETIC_BACKENDS "$BWC_GF2_ARITHMETIC_BACKENDS"}\
+                  ${BWC_GF2_MATMUL_BACKENDS+ --argstr BWC_GF2_MATMUL_BACKENDS "$BWC_GF2_MATMUL_BACKENDS"}\
+                  ${BWC_GFP_ARITHMETIC_BACKENDS+ --argstr BWC_GFP_ARITHMETIC_BACKENDS "$BWC_GFP_ARITHMETIC_BACKENDS"}\
+                  ${BWC_GFP_MATMUL_BACKENDS+ --argstr BWC_GFP_MATMUL_BACKENDS "$BWC_GFP_MATMUL_BACKENDS"}\
+                  ${BWC_EXTRA_BACKENDS+ --argstr BWC_EXTRA_BACKENDS "$BWC_EXTRA_BACKENDS"}\
+                  ${checks:+ --arg doCheck true}
+        )
+        return
+    fi
+
     target=all
     if [ "$specific_checks" = "bwc.sagemath" ] ; then
         target=all_sagemath_test_dependencies
@@ -94,6 +122,10 @@ step_build1() {
 
 build_step_name_build2="Building test dependencies"
 step_build2() {
+    if [ "$nix_build" ]; then
+        return
+    fi
+
     target=all_test_dependencies
     if [ "$specific_checks" = "bwc.sagemath" ] ; then
         # already covered in build1 anyway
@@ -181,7 +213,7 @@ check_environment() {
     if [ "$valgrind" ] ; then
         prepare_valgrind_environment
     fi
-    
+
 }
 
 # Third-party or generated code that has no business showing up in our
@@ -472,6 +504,11 @@ postprocess_valgrind() {
 }
 
 step_check() {
+    # When using nix-build, checks are done as part of the build.
+    if [ "$nix_build" ]; then
+        return 0
+    fi
+
     # --no-compress-output is perhaps better for test uploading, as ctest
     # likes to store as zlib but headerless, which is a bit of a pain
     #
